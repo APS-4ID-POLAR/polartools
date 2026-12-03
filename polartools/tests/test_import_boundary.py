@@ -25,11 +25,15 @@ LIBRARY_MODULES = [
     "polartools.area_detector_handlers",
     "polartools.dichro_maps",
     "polartools.diffraction",
+    "polartools.image_stack",
     "polartools.load_data",
     "polartools.manage_database",
+    "polartools.master_file",
+    "polartools.mca",
     "polartools.pressure_calibration",
     "polartools.process_flyscan",
     "polartools.process_images",
+    "polartools.scan_analysis",
     "polartools.spectrum_fit",
 ]
 

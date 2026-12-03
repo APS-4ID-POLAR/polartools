@@ -74,7 +74,9 @@ Not covered, for want of a data file:
 - `process_rxes_mcd` — needs a scan whose image count is divisible by 4
   (lambda250k has 50, which is not)
 - every GUI module except `gui/xmcd` and `gui/xanes` — all are in the
-  coverage `omit` list
+  coverage `omit` list. Their Qt-free code is in `master_file`,
+  `scan_analysis`, `mca` and `image_stack`, which are covered only in part
+  (no dichro, lock-in or mesh master file yet)
 
 ## CI workflows
 

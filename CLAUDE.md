@@ -48,11 +48,15 @@ polartools/
   process_images.py         area-detector reduction (dask)
   process_flyscan.py        flyscan reduction: position stream + detector ROI
   dichro_maps.py            CR/CL pairing, regridding, difference maps
+  master_file.py            NeXus master files: listing, streams, hints, metadata, detector files
+  scan_analysis.py          scan-viewer analysis: grids, dichro/lock-in, averaging, peak fits
+  mca.py                    Vortex MCA cubes (SpectrumData) and the trend reduction
+  image_stack.py            area-detector stacks (ImageData) and box-ROI metrics
   manage_database.py        databroker-pack / suitcase import-export
   area_detector_handlers.py Lambda / Eiger / SPE asset handlers
   _larch.py  _pyrixs.py     hoisted upstream helpers — do not reformat
   gui/                      PyQt6 apps; may import the library, never the reverse
-    _scan_viewer_base.py    the scan browser (~10300 lines)
+    _scan_viewer_base.py    the scan browser (~6300 lines)
     scan_viewer.py          rebinds the base; `scan-viewer`
     spectrum_viewer.py      Vortex MCA cubes, behind Spc; `spectrum-viewer`
     image_viewer.py         area-detector stacks (pyqtgraph), behind Img; `image-viewer`
@@ -82,4 +86,9 @@ polartools/
    It is tracked separately — leave it alone.
 8. **The library never imports the GUIs.** No module outside `gui/` may import
    `polartools.gui`, PyQt6 or pyqtgraph; `tests/test_import_boundary.py` enforces
-   it.
+   it. Analysis a GUI runs belongs in a library module, not in `gui/`.
+9. **`_scan_viewer_base` imports backend names one by one**
+   (`from ..master_file import read_scan_info`), never as `master_file.X`.
+   `scan_viewer` swaps those as base globals; a name the browser no longer
+   looks up there makes the swap a silent no-op. `tests/gui/test_layout.py`
+   checks it.

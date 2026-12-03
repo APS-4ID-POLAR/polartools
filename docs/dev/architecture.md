@@ -16,6 +16,10 @@ The package is organized around data sources and processing stages.
 | `process_images.py` | Area-detector images: thresholding, curvature extraction, dask for large stacks. |
 | `process_flyscan.py` | Flyscan reduction: position stream → per-image x/y/I0, detector file → per-image ROI sum. Addresses files as `{folder}/{stream}/scan_{n:06d}.h5` (`FNAME_FORMAT`). |
 | `dichro_maps.py` | Pairs CR/CL flyscans, regrids onto a common grid, differences, aligns, stitches, animates. Builds on `process_flyscan.py`. |
+| `master_file.py` | NeXus master files (`*_master.hdf`): listing, streams and fields, `hints`, `read_scan_info`, `read_stream`, baseline and metadata, and the image/spectrum files a master names. |
+| `scan_analysis.py` | What the scan viewer computes: mesh grids, dichro (four-quadrant) and lock-in reduction, grouping and averaging of repeats, `curve_stats`, scipy peak fits, curve arithmetic, trends, export. Builds on `master_file.py`. |
+| `mca.py` | Vortex MCA cubes: `SpectrumData` (dead time, frame→point map, polarization halves, ROI trends) and the per-point trend / monitor reduction. |
+| `image_stack.py` | Area-detector stacks: `ImageData`, `read_scan_channels` (master primary stream by time), `box_series` ROI metrics. |
 | `manage_database.py` | Import/export databroker data to msgpack or CSV/JSON via `databroker-pack` and `suitcase`. |
 | `area_detector_handlers.py` | Databroker asset handlers for Lambda HDF5, Eiger and SPE. |
 | `_larch.py` | Hoisted from xraylarch (`finde0`, `index_nearest`) to avoid the heavy larch install. |
@@ -40,8 +44,10 @@ module may import `gui/`, PyQt6 or pyqtgraph (`tests/test_import_boundary.py`).
 | `spectrum-viewer` | `gui/spectrum_viewer.py` | Vortex MCA spectrum cubes |
 | `image-viewer` | `gui/image_viewer.py` | Area-detector image stacks |
 
-**`_scan_viewer_base.py`** (~10300 lines) is the scan browser itself — listing,
-field table, plots, fits, XMCD panels, colour maps. It is what the beamline
+**`_scan_viewer_base.py`** (~6300 lines) is the scan browser itself — listing,
+field table, plots, fits, XMCD panels, colour maps. What it computes lives in
+`master_file.py` and `scan_analysis.py`; it imports each name it uses *by
+name*, which is what keeps `scan_viewer.py`'s rebinding working (below). It is what the beamline
 runs every day; treat it as load-bearing.
 
 **`scan_viewer.py`** (~950 lines) is a *rebind* of that base, not a fork. It
@@ -49,7 +55,11 @@ imports the base and swaps module globals — `SpectrumViewerWindow` so the
 browser opens the softglue spectrum viewer, `list_hdf_files` so directories are
 listed with `scandir` (0.05 s against 82 s on a 2714-scan directory). Browser
 behaviour therefore belongs in the base, where both editions get it; copying a
-466 KB file would mean making every later fix twice.
+320 KB file would mean making every later fix twice. A swap only works while
+the base looks the name up as its own global: a function in `master_file.py`
+calling `read_scan_info` sees the real one, not the swap.
+`tests/gui/test_layout.py` checks that every swapped name is still a base
+global the browser reads.
 
 **`spectrum_viewer.py`** (Vortex MCA cubes) and **`image_viewer.py`**
 (area-detector stacks, pyqtgraph) are opened by the browser's `Spc` and `Img`

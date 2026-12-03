@@ -23,6 +23,7 @@ def qapp():
 @pytest.fixture
 def fitted(qapp, tmp_path):
     """A viewer on a synthetic 4-element cube, fitted with three peaks."""
+    from polartools import mca
     from polartools.gui import spectrum_viewer as sv
 
     bins = np.arange(4096)
@@ -33,7 +34,7 @@ def fitted(qapp, tmp_path):
     rng = np.random.default_rng(0)
     path = tmp_path / "scan_0001.h5"
     with h5py.File(path, "w") as f:
-        f[sv.SPECTRUM_DATA_PATH] = rng.poisson(
+        f[mca.SPECTRUM_DATA_PATH] = rng.poisson(
             np.tile(spectrum, (20, 4, 1))
         ).astype("uint16")
 

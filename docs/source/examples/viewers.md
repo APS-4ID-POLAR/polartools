@@ -5,7 +5,8 @@ directory: a scan browser, a fluorescence-spectrum viewer, and an image-stack
 viewer. They were developed at the beamline as standalone scripts and are now
 part of the package, so they install and update with everything else.
 
-Only the browser has a console script; it opens the other two itself.
+The browser opens the other two itself; each also has its own console script
+(`spectrum-viewer`, `image-viewer`).
 
 ```bash
 scan-viewer [directory]
@@ -156,6 +157,27 @@ shared between the panels.
 
 Compressed frames (LZ4, bitshuffle) need `hdf5plugin`, which is a dependency
 of the package and imported for its codec registration.
+
+## From a notebook
+
+The reading and reduction behind the three windows are ordinary library
+modules, importable without Qt:
+
+| Module | What the viewers use it for |
+| --- | --- |
+| {mod}`polartools.master_file` | listing, `read_scan_info`, `read_stream`, baseline and metadata, finding the `Img`/`Spc` files |
+| {mod}`polartools.scan_analysis` | mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits |
+| {mod}`polartools.mca` | `SpectrumData` and the spectrum viewer's trend |
+| {mod}`polartools.image_stack` | `ImageData` and box-ROI metrics |
+
+```python
+from polartools import master_file
+
+info = master_file.read_scan_info("scan_000025_master.hdf")
+columns = master_file.read_stream("scan_000025_master.hdf", ["preamp1_count"])
+```
+
+These are the functions the windows call, so a notebook gets the same numbers.
 
 ## Troubleshooting
 
