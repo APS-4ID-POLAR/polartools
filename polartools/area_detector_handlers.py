@@ -30,11 +30,11 @@ from imageio.v3 import imread
 
 
 class SPEHandler(HandlerBase):
-    specs = {"AD_SPE_APSPolar"} | HandlerBase.specs
-
     """
     Handler for the Princeton detector SPE files.
     """
+
+    specs = {"AD_SPE_APSPolar"} | HandlerBase.specs
 
     def __init__(self, fpath, template, filename, frame_per_point=1):
         self._path = join(fpath, "")
@@ -68,11 +68,11 @@ class SPEHandler(HandlerBase):
 
 
 class LambdaHDF5Handler(AreaDetectorHDF5SingleHandler):
-    specs = {"AD_HDF5_Lambda250k_APSPolar"}
-
     """
     Handler for the Lambda detector HDF5 files.
     """
+
+    specs = {"AD_HDF5_Lambda250k_APSPolar"}
 
     def __call__(self, point_number):
         return from_array(super().__call__(point_number))
