@@ -112,10 +112,9 @@ def _load_multi(scans, return_mean, load_one):
 
     if not return_mean:
         return (energy, *stacks)
-    if stacks[0].ndim == 2:
-        means, errors = zip(*(_mean_over_scans(s) for s in stacks))
-        return (energy, *means, *errors)
-    return (energy, *stacks, *(np.zeros(s.size) for s in stacks))
+    # One scan goes through the same average, so its error is NaN, not 0.
+    means, errors = zip(*(_mean_over_scans(np.atleast_2d(s)) for s in stacks))
+    return (energy, *means, *errors)
 
 
 def _select_default_names(source, **kwargs):
@@ -450,6 +449,8 @@ def load_multi_xas(
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
@@ -530,9 +531,13 @@ def load_multi_dichro(
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
@@ -612,9 +617,13 @@ def load_multi_lockin(
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------

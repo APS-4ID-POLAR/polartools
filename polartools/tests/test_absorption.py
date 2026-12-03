@@ -34,6 +34,21 @@ def test_load_multi_xas_skips_non_finite(monkeypatch):
     assert np.isnan(xas_std[1])
 
 
+def test_load_multi_single_scan_error_is_nan(monkeypatch):
+    # One scan has no spread to estimate an error from; 0 would read as a
+    # perfectly known point.
+    energy = np.linspace(7.0, 7.1, 3)
+    xanes, xmcd = np.array([1.0, 2.0, 3.0]), np.array([0.1, 0.2, 0.3])
+    monkeypatch.setattr(
+        absorption,
+        "load_dichro",
+        lambda scan, *args, **kwargs: (energy, xanes, xmcd),
+    )
+    _, x, z, x_err, z_err = absorption.load_multi_dichro([1], "fake.dat")
+    assert allclose(x, xanes) and allclose(z, xmcd)
+    assert np.isnan(x_err).all() and np.isnan(z_err).all()
+
+
 def test_load_multi_empty_scan_list():
     with pytest.raises(ValueError, match="No scans"):
         absorption.load_multi_xas([], "fake.dat")
