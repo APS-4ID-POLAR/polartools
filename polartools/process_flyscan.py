@@ -5,7 +5,6 @@ import re
 from h5py import File
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
-import matplotlib.pyplot as plt
 
 FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 
@@ -284,17 +283,6 @@ def reduce_position_stream(scan_number, folder, fname_format=FNAME_FORMAT):
     )
 
 
-def process_position_stream(scan_number, folder, fname_format=FNAME_FORMAT):
-    """``(i0s, xs, ys, dxs, dys)`` from :func:`reduce_position_stream`.
-
-    Kept for callers that predate :class:`PositionGroups`; new code should
-    use :func:`reduce_position_stream` so it also gets the trigger values
-    and the partial-group flags.
-    """
-    g = reduce_position_stream(scan_number, folder, fname_format=fname_format)
-    return g.i0s, g.xs, g.ys, g.dxs, g.dys
-
-
 @dataclass
 class ScanGeometry:
     """Beam and detector geometry recorded for a scan.
@@ -399,36 +387,6 @@ def read_scan_geometry(folder, scan_number, fname_format=FNAME_FORMAT):
     return geo
 
 
-def process_images_v0(scan_number, folder, fname_format=FNAME_FORMAT):
-    """Sum a fixed ROI across all Eiger images in a scan (eager version).
-
-    Loads the entire image stack into memory before slicing. Kept as a
-    reference implementation; use :func:`process_images` for large scans
-    to avoid running out of memory.
-
-    Parameters
-    ----------
-    scan_number : int
-        Scan number used to build the HDF5 file name.
-    folder : str
-        Root folder containing the ``eiger`` subfolder.
-    fname_format : str, optional
-        Format string for the HDF5 path. Defaults to :data:`FNAME_FORMAT`.
-
-    Returns
-    -------
-    sums : ndarray, shape (n_images,)
-        ROI intensity sum for each image.
-    """
-    fname = fname_format.format(folder, "eiger", scan_number)
-    images = File(fname)["entry/data/data"][()]
-    rois = ((678, 888), (333, 480))
-    sums = images[:, rois[1][0] : rois[1][1], rois[0][0] : rois[0][1]].sum(
-        axis=(1, 2)
-    )
-    return sums
-
-
 def process_images(
     scan_number,
     folder,
@@ -518,58 +476,3 @@ def process_vortex(
             j = min(i + batch, n)
             sums[i:j] = dset[i:j, :, e0:e1].sum(axis=(1, 2))
     return sums
-
-
-def plot_data(x, y, z, i0=None, scatter=False, **kwargs):
-    """Plot a scalar field ``z(x, y)`` from a flyscan as scatter or contour.
-
-    Drops the first sample and, if needed, the last ``z`` value so the
-    three arrays align. Optionally normalizes by an incident-intensity
-    monitor ``i0``.
-
-    Parameters
-    ----------
-    x, y : array_like
-        Per-image x and y positions, typically the means returned by
-        :func:`process_position_stream`.
-    z : array_like
-        Per-image scalar values (e.g. ROI sum from :func:`process_images`).
-        May be one shorter than ``x``/``y`` when image triggers and
-        position samples differ by one; in that case it is used as-is.
-    i0 : array_like or None, optional
-        Per-image incident intensity. When provided, ``z`` is divided by
-        ``i0`` element-wise before plotting.
-    scatter : bool, optional
-        If True, use ``plt.scatter`` with one marker per point. If False
-        (default), use ``plt.tricontourf`` for a filled contour plot.
-    **kwargs
-        Forwarded to the underlying matplotlib call.
-
-    Returns
-    -------
-    fig : matplotlib.figure.Figure
-    ax : matplotlib.axes.Axes
-    cbar : matplotlib.colorbar.Colorbar
-    """
-    # Drop the first position sample; the detector skips the first trigger.
-    xi = x[1:]
-    yi = y[1:]
-
-    # `z` may already match `yi` in length; otherwise trim its trailing element.
-    zi = z[:-1] if z.size != yi.size else z
-
-    if i0 is not None:
-        # Align i0 to z the same way before normalizing.
-        i0i = i0[:-1] if i0.size != zi.size else i0
-        zi /= i0i
-
-    fig, ax = plt.subplots()
-
-    if scatter:
-        plt.scatter(xi, yi, c=zi, **kwargs)
-    else:
-        plt.tricontourf(xi, yi, zi, **kwargs)
-
-    cbar = plt.colorbar()
-
-    return fig, ax, cbar
