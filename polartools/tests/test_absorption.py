@@ -1,6 +1,7 @@
 # Copyright (c) 2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+import pytest
 from polartools import absorption
 import numpy as np
 from numpy import allclose
@@ -31,6 +32,11 @@ def test_load_multi_xas_skips_non_finite(monkeypatch):
     _, xas, xas_std = absorption.load_multi_xas([1, 2], "fake.dat")
     assert allclose(xas, [2.0, 4.0, 4.0, 5.0, 6.0])
     assert np.isnan(xas_std[1])
+
+
+def test_load_multi_empty_scan_list():
+    with pytest.raises(ValueError, match="No scans"):
+        absorption.load_multi_xas([], "fake.dat")
 
 
 def test_load_multi_dichro():
