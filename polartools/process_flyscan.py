@@ -175,9 +175,10 @@ def groups_for_frames(trigs, n_frames):
     frames = np.arange(int(n_frames))
     if trigs.size == 0 or frames.size == 0:
         return frames[:0], np.zeros(0, dtype=np.intp)
-    # Count from the first group's trigger value rather than from a literal 1,
-    # so this still works when the MCS counter was not zeroed at the start of
-    # the scan (scan 12 in the 26-3 test folder starts at 834).
+    # Absolute trigger values, which needs the counter zeroed at the scan
+    # start (see FIRST_TRIGGER). A scan whose counter was not zeroed (scan 12
+    # in the 26-3 test folder starts at 834) matches no frames; offsetting by
+    # the first group's value would fix that but mis-shift a late start.
     want = FIRST_TRIGGER + frames
     # Don't assume the column is sorted: it is non-decreasing in a normal
     # scan, but a counter that wraps mid-scan is not. Sorting first also
