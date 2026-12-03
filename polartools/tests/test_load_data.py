@@ -223,6 +223,24 @@ def test_load_catalog_tiled():
     mock_cat.register_handler.assert_not_called()
 
 
+def test_load_catalog_unknown_name():
+    from unittest.mock import patch
+    from tiled.profiles import ProfileNotFound
+
+    with (
+        patch(
+            "polartools.load_data.getDatabase",
+            side_effect=KeyError("not found"),
+        ),
+        patch(
+            "polartools.load_data.from_profile",
+            side_effect=ProfileNotFound("nope"),
+        ),
+        pytest.raises(ValueError, match="nope_db"),
+    ):
+        load_data.load_catalog(name="nope_db")
+
+
 def test_load_databroker_tiled():
     pytest.importorskip("tiled")
     from unittest.mock import MagicMock, patch
