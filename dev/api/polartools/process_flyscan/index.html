@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=cde9b827"></script>
+    <script src="../../../_static/documentation_options.js?v=f33b4194"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post19+ga1f952bdd" />
+  <meta name="docsearch:version" content="0.7.0.post29+gfd1696e18" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -655,23 +655,14 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.process_flyscan.reduce_position_stream" title="polartools.process_flyscan.reduce_position_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_position_stream</span></code></a>(scan_number, folder[, fname_format])</p></td>
 <td><p>Aggregate the position stream into per-image x, y, and I0 values.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.process_flyscan.process_position_stream" title="polartools.process_flyscan.process_position_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_position_stream</span></code></a>(scan_number, folder[, ...])</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">(i0s,</span> <span class="pre">xs,</span> <span class="pre">ys,</span> <span class="pre">dxs,</span> <span class="pre">dys)</span></code> from <a class="reference internal" href="#polartools.process_flyscan.reduce_position_stream" title="polartools.process_flyscan.reduce_position_stream"><code class="xref py py-func docutils literal notranslate"><span class="pre">reduce_position_stream()</span></code></a>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.process_flyscan.read_scan_geometry" title="polartools.process_flyscan.read_scan_geometry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_scan_geometry</span></code></a>(folder, scan_number[, fname_format])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.process_flyscan.read_scan_geometry" title="polartools.process_flyscan.read_scan_geometry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_scan_geometry</span></code></a>(folder, scan_number[, fname_format])</p></td>
 <td><p>Beam centre, wavelength and detector distance for one scan.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.process_flyscan.process_images_v0" title="polartools.process_flyscan.process_images_v0"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_images_v0</span></code></a>(scan_number, folder[, fname_format])</p></td>
-<td><p>Sum a fixed ROI across all Eiger images in a scan (eager version).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.process_flyscan.process_images" title="polartools.process_flyscan.process_images"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_images</span></code></a>(scan_number, folder[, roi, batch, ...])</p></td>
 <td><p>Sum a fixed ROI across all Eiger images, reading in batches.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.process_flyscan.process_vortex" title="polartools.process_flyscan.process_vortex"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_vortex</span></code></a>(scan_number, folder[, roi, batch, ...])</p></td>
 <td><p>Sum a Vortex fluorescence ROI across all spectra in a scan.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.process_flyscan.plot_data" title="polartools.process_flyscan.plot_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_data</span></code></a>(x, y, z[, i0, scatter])</p></td>
-<td><p>Plot a scalar field <code class="docutils literal notranslate"><span class="pre">z(x,</span> <span class="pre">y)</span></code> from a flyscan as scatter or contour.</p></td>
 </tr>
 </tbody>
 </table>
@@ -923,15 +914,6 @@ which is true for normal flyscan acquisition. The reduction uses
 of the number of images.</p>
 </dd></dl>
 
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.process_flyscan.process_position_stream">
-<span class="sig-prename descclassname"><span class="pre">polartools.process_flyscan.</span></span><span class="sig-name descname"><span class="pre">process_position_stream</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_number</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">FNAME_FORMAT</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/process_flyscan.html#process_position_stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.process_flyscan.process_position_stream" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">(i0s,</span> <span class="pre">xs,</span> <span class="pre">ys,</span> <span class="pre">dxs,</span> <span class="pre">dys)</span></code> from <a class="reference internal" href="#polartools.process_flyscan.reduce_position_stream" title="polartools.process_flyscan.reduce_position_stream"><code class="xref py py-func docutils literal notranslate"><span class="pre">reduce_position_stream()</span></code></a>.</p>
-<p>Kept for callers that predate <a class="reference internal" href="#polartools.process_flyscan.PositionGroups" title="polartools.process_flyscan.PositionGroups"><code class="xref py py-class docutils literal notranslate"><span class="pre">PositionGroups</span></code></a>; new code should
-use <a class="reference internal" href="#polartools.process_flyscan.reduce_position_stream" title="polartools.process_flyscan.reduce_position_stream"><code class="xref py py-func docutils literal notranslate"><span class="pre">reduce_position_stream()</span></code></a> so it also gets the trigger values
-and the partial-group flags.</p>
-</dd></dl>
-
 <dl class="py class">
 <dt class="sig sig-object py" id="polartools.process_flyscan.ScanGeometry">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.process_flyscan.</span></span><span class="sig-name descname"><span class="pre">ScanGeometry</span></span><a class="reference internal" href="../../../_modules/polartools/process_flyscan.html#ScanGeometry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.process_flyscan.ScanGeometry" title="Link to this definition">#</a></dt>
@@ -988,33 +970,6 @@ are written. Any field that could not be read is None.</p>
 <dd><p>Beam centre, wavelength and detector distance for one scan.</p>
 <p>Reads whatever it can and leaves the rest None — the two files are
 written by different parts of the acquisition and either may be absent.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.process_flyscan.process_images_v0">
-<span class="sig-prename descclassname"><span class="pre">polartools.process_flyscan.</span></span><span class="sig-name descname"><span class="pre">process_images_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_number</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fname_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">FNAME_FORMAT</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/process_flyscan.html#process_images_v0"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.process_flyscan.process_images_v0" title="Link to this definition">#</a></dt>
-<dd><p>Sum a fixed ROI across all Eiger images in a scan (eager version).</p>
-<p>Loads the entire image stack into memory before slicing. Kept as a
-reference implementation; use <a class="reference internal" href="#polartools.process_flyscan.process_images" title="polartools.process_flyscan.process_images"><code class="xref py py-func docutils literal notranslate"><span class="pre">process_images()</span></code></a> for large scans
-to avoid running out of memory.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>scan_number</strong><span class="classifier">int</span></dt><dd><p>Scan number used to build the HDF5 file name.</p>
-</dd>
-<dt><strong>folder</strong><span class="classifier">str</span></dt><dd><p>Root folder containing the <code class="docutils literal notranslate"><span class="pre">eiger</span></code> subfolder.</p>
-</dd>
-<dt><strong>fname_format</strong><span class="classifier">str, optional</span></dt><dd><p>Format string for the HDF5 path. Defaults to <a class="reference internal" href="#polartools.process_flyscan.FNAME_FORMAT" title="polartools.process_flyscan.FNAME_FORMAT"><code class="xref py py-data docutils literal notranslate"><span class="pre">FNAME_FORMAT</span></code></a>.</p>
-</dd>
-</dl>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><dl class="simple">
-<dt><strong>sums</strong><span class="classifier">ndarray, shape (n_images,)</span></dt><dd><p>ROI intensity sum for each image.</p>
-</dd>
-</dl>
-</dd>
-</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -1076,43 +1031,6 @@ energy window (channel range) per spectrum. Memory use is bounded by
 <dd class="field-even"><dl class="simple">
 <dt><strong>sums</strong><span class="classifier">ndarray, shape (n_spectra,)</span></dt><dd><p>Integrated counts in the energy window for each spectrum.</p>
 </dd>
-</dl>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.process_flyscan.plot_data">
-<span class="sig-prename descclassname"><span class="pre">polartools.process_flyscan.</span></span><span class="sig-name descname"><span class="pre">plot_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">i0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scatter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/process_flyscan.html#plot_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.process_flyscan.plot_data" title="Link to this definition">#</a></dt>
-<dd><p>Plot a scalar field <code class="docutils literal notranslate"><span class="pre">z(x,</span> <span class="pre">y)</span></code> from a flyscan as scatter or contour.</p>
-<p>Drops the first sample and, if needed, the last <code class="docutils literal notranslate"><span class="pre">z</span></code> value so the
-three arrays align. Optionally normalizes by an incident-intensity
-monitor <code class="docutils literal notranslate"><span class="pre">i0</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>x, y</strong><span class="classifier">array_like</span></dt><dd><p>Per-image x and y positions, typically the means returned by
-<a class="reference internal" href="#polartools.process_flyscan.process_position_stream" title="polartools.process_flyscan.process_position_stream"><code class="xref py py-func docutils literal notranslate"><span class="pre">process_position_stream()</span></code></a>.</p>
-</dd>
-<dt><strong>z</strong><span class="classifier">array_like</span></dt><dd><p>Per-image scalar values (e.g. ROI sum from <a class="reference internal" href="#polartools.process_flyscan.process_images" title="polartools.process_flyscan.process_images"><code class="xref py py-func docutils literal notranslate"><span class="pre">process_images()</span></code></a>).
-May be one shorter than <code class="docutils literal notranslate"><span class="pre">x</span></code>/<code class="docutils literal notranslate"><span class="pre">y</span></code> when image triggers and
-position samples differ by one; in that case it is used as-is.</p>
-</dd>
-<dt><strong>i0</strong><span class="classifier">array_like or None, optional</span></dt><dd><p>Per-image incident intensity. When provided, <code class="docutils literal notranslate"><span class="pre">z</span></code> is divided by
-<code class="docutils literal notranslate"><span class="pre">i0</span></code> element-wise before plotting.</p>
-</dd>
-<dt><strong>scatter</strong><span class="classifier">bool, optional</span></dt><dd><p>If True, use <code class="docutils literal notranslate"><span class="pre">plt.scatter</span></code> with one marker per point. If False
-(default), use <code class="docutils literal notranslate"><span class="pre">plt.tricontourf</span></code> for a filled contour plot.</p>
-</dd>
-<dt><strong>**kwargs</strong></dt><dd><p>Forwarded to the underlying matplotlib call.</p>
-</dd>
-</dl>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><dl class="simple">
-<dt><strong>fig</strong><span class="classifier">matplotlib.figure.Figure</span></dt><dd></dd>
-<dt><strong>ax</strong><span class="classifier">matplotlib.axes.Axes</span></dt><dd></dd>
-<dt><strong>cbar</strong><span class="classifier">matplotlib.colorbar.Colorbar</span></dt><dd></dd>
 </dl>
 </dd>
 </dl>
@@ -1209,7 +1127,6 @@ position samples differ by one; in that case it is used as-is.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.groups_for_frames"><code class="docutils literal notranslate"><span class="pre">groups_for_frames()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.group_for_frame"><code class="docutils literal notranslate"><span class="pre">group_for_frame()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.reduce_position_stream"><code class="docutils literal notranslate"><span class="pre">reduce_position_stream()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.process_position_stream"><code class="docutils literal notranslate"><span class="pre">process_position_stream()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.ScanGeometry"><code class="docutils literal notranslate"><span class="pre">ScanGeometry</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.ScanGeometry.beam_center_x"><code class="docutils literal notranslate"><span class="pre">ScanGeometry.beam_center_x</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.ScanGeometry.beam_center_y"><code class="docutils literal notranslate"><span class="pre">ScanGeometry.beam_center_y</span></code></a></li>
@@ -1222,10 +1139,8 @@ position samples differ by one; in that case it is used as-is.</p>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.read_scan_geometry"><code class="docutils literal notranslate"><span class="pre">read_scan_geometry()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.process_images_v0"><code class="docutils literal notranslate"><span class="pre">process_images_v0()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.process_images"><code class="docutils literal notranslate"><span class="pre">process_images()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.process_vortex"><code class="docutils literal notranslate"><span class="pre">process_vortex()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.process_flyscan.plot_data"><code class="docutils literal notranslate"><span class="pre">plot_data()</span></code></a></li>
 </ul>
 </li>
 </ul>

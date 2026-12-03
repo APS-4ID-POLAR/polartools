@@ -39,6 +39,7 @@ Classes
 
 .. autoapisummary::
 
+   polartools.xmcd_gui.SourceFormMixin
    polartools.xmcd_gui.MainWindow
 
 
@@ -117,10 +118,58 @@ Module Contents
    :value: 50
 
 
+.. py:class:: SourceFormMixin
+
+   
+   Data-source form and input parsing shared with ``xanes_gui``.
+
+   The two windows build the same source widgets (SPEC, HDF5, CSV,
+   databroker, tiled) and parse scans and entries the same way.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
 .. py:class:: MainWindow
 
-   Bases: :py:obj:`PyQt6.QtWidgets.QMainWindow`
+   Bases: :py:obj:`SourceFormMixin`, :py:obj:`PyQt6.QtWidgets.QMainWindow`
 
+
+   
+   Data-source form and input parsing shared with ``xanes_gui``.
+
+   The two windows build the same source widgets (SPEC, HDF5, CSV,
+   databroker, tiled) and parse scans and entries the same way.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
 
 .. py:function:: main()
 

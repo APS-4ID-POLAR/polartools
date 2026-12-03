@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=cde9b827"></script>
+    <script src="../../../_static/documentation_options.js?v=f33b4194"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post19+ga1f952bdd" />
+  <meta name="docsearch:version" content="0.7.0.post29+gfd1696e18" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -646,7 +646,7 @@
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.xanes_gui.MainWindow" title="polartools.xanes_gui.MainWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MainWindow</span></code></a></p></td>
-<td><p></p></td>
+<td><p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -728,7 +728,10 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="polartools.xanes_gui.MainWindow">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.xanes_gui.</span></span><span class="sig-name descname"><span class="pre">MainWindow</span></span><a class="headerlink" href="#polartools.xanes_gui.MainWindow" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QMainWindow</span></code></p>
+<dd><p>Bases: <a class="reference internal" href="../xmcd_gui/index.html#polartools.xmcd_gui.SourceFormMixin" title="polartools.xmcd_gui.SourceFormMixin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">polartools.xmcd_gui.SourceFormMixin</span></code></a>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QMainWindow</span></code></p>
+<p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p>
+<p>The two windows build the same source widgets (SPEC, HDF5, CSV,
+databroker, tiled) and parse scans and entries the same way.</p>
 </dd></dl>
 
 <dl class="py function">
