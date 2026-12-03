@@ -1380,7 +1380,7 @@ def is_image_file(path: Path) -> bool:
 # Resolution opens the file to read its metadata, and the browser re-resolves
 # the whole selection on every selection change, so remember the answer per
 # (path, mtime, size) -- cheap locally, but worth it over a beamline mount.
-_RESOLVE_CACHE: dict[tuple, "Path | None"] = {}
+_IMAGE_RESOLVE_CACHE: dict[tuple, "Path | None"] = {}
 
 
 def resolve_image_file(path: Path) -> Path | None:
@@ -1395,14 +1395,14 @@ def resolve_image_file(path: Path) -> Path | None:
         key = (str(path), stat.st_mtime, stat.st_size)
     except OSError:
         key = None
-    if key is not None and key in _RESOLVE_CACHE:
-        return _RESOLVE_CACHE[key]
+    if key is not None and key in _IMAGE_RESOLVE_CACHE:
+        return _IMAGE_RESOLVE_CACHE[key]
 
     resolved = image_path_for_master(path)
     if resolved is None and is_image_file(path):
         resolved = path
     if key is not None:
-        _RESOLVE_CACHE[key] = resolved
+        _IMAGE_RESOLVE_CACHE[key] = resolved
     return resolved
 
 
@@ -1424,7 +1424,7 @@ def spectrum_path_for_master(master: Path) -> Path | None:
 
     The ``<master dir>/vortex/<stem minus "_master">.h5`` convention is tried
     first and the path the master records only second -- the reverse of
-    :func:`image_viewer.image_path_for_master`, because here the recorded value
+    :func:`image_path_for_master`, because here the recorded value
     is wrong far more often than it is right (52 of 66 in the 2026-3 run; see
     the module docstring). Everything is resolved against the master's own
     directory either way.
@@ -1491,7 +1491,7 @@ def is_spectrum_file(path: Path) -> bool:
 
 # Keyed by (path, mtime, size), like image_viewer's: the browser re-resolves
 # the whole selection whenever it changes, and these sit on a beamline mount.
-_RESOLVE_CACHE: dict[tuple, "Path | None"] = {}
+_SPECTRUM_RESOLVE_CACHE: dict[tuple, "Path | None"] = {}
 
 
 def resolve_spectrum_file(path: Path) -> Path | None:
@@ -1503,7 +1503,7 @@ def resolve_spectrum_file(path: Path) -> Path | None:
     added to a listing of 97 scans, and far worse cold over NFS. So the
     column's tick means "the file is there", and whether it holds a cube this
     viewer can read is settled by :class:`SpectrumData`, which raises. That is
-    the same division :func:`image_viewer.image_path_for_master` makes, and for
+    the same division :func:`image_path_for_master` makes, and for
     the same reason.
 
     A file selected directly is the exception: nothing else would resolve it,
@@ -1522,8 +1522,8 @@ def resolve_spectrum_file(path: Path) -> Path | None:
         key = (str(path), stat.st_mtime, stat.st_size)
     except OSError:
         key = None
-    if key is not None and key in _RESOLVE_CACHE:
-        return _RESOLVE_CACHE[key]
+    if key is not None and key in _SPECTRUM_RESOLVE_CACHE:
+        return _SPECTRUM_RESOLVE_CACHE[key]
 
     resolved = spectrum_path_for_master(path)
     if (
@@ -1534,7 +1534,7 @@ def resolve_spectrum_file(path: Path) -> Path | None:
     ):
         resolved = path
     if key is not None:
-        _RESOLVE_CACHE[key] = resolved
+        _SPECTRUM_RESOLVE_CACHE[key] = resolved
     return resolved
 
 

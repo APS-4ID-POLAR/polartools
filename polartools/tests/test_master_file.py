@@ -4,6 +4,7 @@
 from pathlib import Path
 
 import h5py
+import pytest
 import numpy as np
 import yaml
 
@@ -72,3 +73,26 @@ def test_reads_the_master_fixture():
     columns = master_file.read_stream(path, ["preamp1_count", "Time"])
     assert set(columns) == {"preamp1_count", "Time"}
     assert all(column.size == 2 for column in columns.values())
+
+
+@pytest.mark.parametrize("image_first", [True, False])
+def test_image_and_spectrum_resolve_separately(tmp_path, image_first):
+    # The two resolvers came from different GUI modules, each with its own
+    # cache; sharing one would hand the image to the spectrum viewer.
+    master = tmp_path / "scan_000005_master.hdf"
+    with h5py.File(master, "w") as f:
+        f.create_group(METADATA_PATH)
+    image = tmp_path / "pva_scan_000005.h5"
+    spectrum = tmp_path / "vortex" / "scan_000005.h5"
+    spectrum.parent.mkdir()
+    for path, shape in ((image, (2, 4, 4)), (spectrum, (2, 1, 16))):
+        with h5py.File(path, "w") as f:
+            f[master_file.IMAGE_DATA_PATH] = np.zeros(shape)
+
+    calls = [master_file.resolve_image_file, master_file.resolve_spectrum_file]
+    if not image_first:
+        calls.reverse()
+    for call in calls:
+        call(master)
+    assert master_file.resolve_image_file(master) == image
+    assert master_file.resolve_spectrum_file(master) == spectrum
