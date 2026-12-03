@@ -42,7 +42,9 @@ Module Contents
 
 
    
-   Handler for the Princeton detector SPE files.
+   Base-class for Handlers to provide the boiler plate to
+   make them usable in context managers by provding stubs of
+   ``__enter__``, ``__exit__`` and ``close``
 
 
 
@@ -63,6 +65,27 @@ Module Contents
        !! processed by numpydoc !!
 
    .. py:attribute:: specs
+
+      
+      Handler for the Princeton detector SPE files.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
 
 
    .. py:method:: get_file_list(datum_kwarg_gen)
@@ -74,9 +97,22 @@ Module Contents
 
 
    
-   Handler for the Lambda detector HDF5 files.
+   Handler for hdf5 data stored 1 image per file by areadetector
 
 
+   :Parameters:
+
+       **fpath** : string
+           filepath
+
+       **template** : string
+           filename template string.
+
+       **filename** : string
+           filename
+
+       **frame_per_point** : float
+           the number of frames per point.
 
 
 
@@ -95,6 +131,27 @@ Module Contents
        !! processed by numpydoc !!
 
    .. py:attribute:: specs
+
+      
+      Handler for the Lambda detector HDF5 files.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
 
 
 .. py:class:: EigerHandler(fpath, images_per_file=None, frame_per_point=None)

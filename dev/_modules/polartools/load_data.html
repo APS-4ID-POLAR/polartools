@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=f33b4194"></script>
+    <script src="../../_static/documentation_options.js?v=f0434eb8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+gfd1696e18" />
+  <meta name="docsearch:version" content="0.7.0.post22+gd897dfc88" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -580,6 +580,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">join</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spec2nexus.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpecDataFile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyRestTable</span><span class="w"> </span><span class="kn">import</span> <span class="n">Table</span>
@@ -628,12 +629,9 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="n">cat</span> <span class="o">=</span> <span class="n">getDatabase</span><span class="p">(</span><span class="n">catalog_name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">cat</span> <span class="o">=</span> <span class="n">from_profile</span><span class="p">(</span><span class="n">name</span><span class="p">)[</span><span class="n">tiled_path</span><span class="p">]</span>
-        <span class="k">except</span> <span class="n">ProfileNotFound</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"No databroker catalog or tiled profile named </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">."</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="n">cat</span> <span class="o">=</span> <span class="n">from_profile</span><span class="p">(</span><span class="n">name</span><span class="p">)[</span><span class="n">tiled_path</span><span class="p">]</span>
+    <span class="k">except</span> <span class="n">ProfileNotFound</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No database </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> was not found!"</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">query</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">cat</span> <span class="o">=</span> <span class="n">db_query</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">query</span><span class="p">)</span>
@@ -925,14 +923,14 @@
 <span class="sd">    :func:`polartools.load_data.load_spec`</span>
 <span class="sd">    """</span>
 
-    <span class="n">_kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">_kwargs</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">folder</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"folder"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">source</span> <span class="o">==</span> <span class="s2">"csv"</span><span class="p">:</span>
-        <span class="n">name_format</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"name_format"</span><span class="p">,</span> <span class="s2">"scan_</span><span class="si">{}</span><span class="s2">_primary.csv"</span><span class="p">)</span>
+        <span class="n">name_format</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"name_format"</span><span class="p">,</span> <span class="s2">"scan_</span><span class="si">{}</span><span class="s2">_primary.csv"</span><span class="p">)</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">folder</span><span class="p">,</span> <span class="n">name_format</span><span class="o">=</span><span class="n">name_format</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">source</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hdf5"</span><span class="p">,</span> <span class="s2">"h5"</span><span class="p">,</span> <span class="s2">"hdf"</span><span class="p">):</span>
-        <span class="n">fname_format</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"fname_format"</span><span class="p">,</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">)</span>
-        <span class="n">h5_location</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"h5_location"</span><span class="p">,</span> <span class="n">BLUESKY_DEFAULT_LOCATION</span><span class="p">)</span>
+        <span class="n">fname_format</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"fname_format"</span><span class="p">,</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">)</span>
+        <span class="n">h5_location</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"h5_location"</span><span class="p">,</span> <span class="n">BLUESKY_DEFAULT_LOCATION</span><span class="p">)</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">load_hdf5_data</span><span class="p">(</span>
             <span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">=</span><span class="n">fname_format</span><span class="p">,</span> <span class="n">h5_location</span><span class="o">=</span><span class="n">h5_location</span>
         <span class="p">)</span>
@@ -1012,7 +1010,6 @@
 <span class="sd">    :func:`databroker.catalog.search`</span>
 <span class="sd">    """</span>
 
-    <span class="n">query</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>  <span class="c1"># callers reuse their dict; don't strip since/until</span>
     <span class="n">since</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"since"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">until</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"until"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
