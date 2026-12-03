@@ -128,3 +128,26 @@ def test_process_rxes(cat):
     )
     assert spectra.shape == (50, 529, 2)
     assert positioner.shape == (50,)
+
+
+def test_process_rxes_mcd_drops_incomplete_cycle(cat):
+    # Scan 276 has 50 images: 12 full +--+ cycles and 2 left over.
+    curvature = [-8.28334263e-05, 1.33928571e-02, 1.64000000e02]
+    with pytest.warns(UserWarning, match="last 2 image"):
+        rxes, mcd, positioner = process_images.process_rxes_mcd(
+            [276],
+            cat,
+            "lambda250k_image",
+            curvature,
+            positioner="rxes_motors_arot",
+        )
+    assert rxes.shape == mcd.shape == (12, 529, 2)
+    assert positioner.shape == (12,)
+    arot = cat[276].primary.read()["rxes_motors_arot"].values
+    assert allclose(positioner, arot[:48].reshape(-1, 4).mean(axis=1))
+
+    with pytest.warns(UserWarning, match="last 2 image"):
+        rxes, mcd = process_images.process_rxes_mcd(
+            [276], cat, "lambda250k_image", curvature
+        )
+    assert rxes.shape == mcd.shape == (529, 2)

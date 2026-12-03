@@ -9,6 +9,8 @@ Functions to process image files.
    ~get_spectra
 """
 
+from warnings import warn
+
 import dask.array as da
 import numpy as np
 import matplotlib.pyplot as plt
@@ -440,6 +442,16 @@ def process_rxes_mcd(
         normalize=normalize,
         positioner=positioner,
     )
+
+    # Each point is a +--+ cycle of 4 images; an aborted scan can stop
+    # mid-cycle, so drop the incomplete tail rather than fail to reshape.
+    n = images.shape[0] // 4 * 4
+    if n != images.shape[0]:
+        warn(
+            f"Dropping the last {images.shape[0] - n} image(s), which do not "
+            "complete a 4-image dichro cycle."
+        )
+        images, positions = images[:n], positions[:n]
 
     ims = images.reshape((-1, 4, images.shape[1], images.shape[2]))
     ims_plus = ims[:, [0, 3], :, :].mean(axis=1)

@@ -380,10 +380,17 @@ def load_dichro(
         x0, y0 = load_absorption(
             scan, source, positioner, detector, monitor, transmission, **kwargs
         )
+        # Each energy is a +--+ cycle of 4 points; an aborted scan can stop
+        # mid-cycle, so drop the incomplete tail rather than fail to reshape.
         size = x0.size // 4
+        if x0.size % 4:
+            warn(
+                f"Scan {scan}: dropping the last {x0.size % 4} point(s), "
+                "which do not complete a 4-point dichro cycle."
+            )
 
-        x0 = x0.reshape(size, 4)
-        y0 = y0.reshape(size, 4)
+        x0 = x0[: size * 4].reshape(size, 4)
+        y0 = y0[: size * 4].reshape(size, 4)
 
         x = x0.mean(axis=1)
         xanes = y0.mean(axis=1)
