@@ -1174,3 +1174,490 @@ class SpectrumData:
                 f[SPECTRUM_DATA_PATH], lo, hi, mask
             )
         return corrected if dead_time and corrected is not None else raw
+
+
+# The monitors this viewer computes rather than reads: name -> the element
+# each is taken from, counting from 1 as the detector does. Each is that
+# element of the cube summed over a window chosen in its own monitor-ROI
+# dialog.
+#
+# Not in MONITOR_CANDIDATES, and gated differently: nothing records them, so
+# what decides whether one is offered is the cube having that element with
+# counts in it, not the master having a field of that name.
+#
+# Named "el" and not "roi". The obvious names would have been
+# vortex_total_roi1 and vortex_total_roi7, and the first of those is what
+# this monitor was called until 2026-10-18 -- but in the IOC
+# vortex_total_roiN means "ROI N summed over all seven elements", not
+# "element N". Element 1 got away with the borrowed name because only stats
+# plugin 1 reads, so the two coincide (element 1 is 99.93% of the recorded
+# vortex_total_roi1 on scan 597). Element 7 would not: configure ROI 7 and
+# the master grows a channel of that name meaning something else entirely.
+#
+# Why these two and not all seven: element 1 carries the signal, so it is the
+# monitor that matches what the recorded channel always was, and element 7 is
+# the one that carries almost none of it, so dividing by it is not dividing
+# the line by itself -- see the warning in MonitorRoiWindow about what each of
+# them costs. Both open on the same band (DEFAULT_MONITOR_BINS); what
+# distinguishes them is the element, not the window. Adding another is a line
+# here, but six more would bury gI0 in the list.
+COMPUTED_MONITORS = {"vortex_total_el1": 1, "vortex_total_el7": 7}
+
+
+# The trend's X axis when no scan axis can be read, and the label it carries.
+TREND_POINT_AXIS = "scan point"
+TREND_FRAME_AXIS = "frame"
+
+
+# -- the trend: per-frame values reduced to scan points ---------------------
+
+
+def frame_pairs(values, index_of, odd, first):
+    """Each odd frame against the even frame beside it, within its point.
+
+    The per-frame reading of "odd - even", and the only one the frame axis
+    can carry: a point's mean is not a frame. Pairing is by position
+    within the half, so frame 1 goes with frame 2, 3 with 4, and a point
+    whose halves came out unequal drops its unpartnered tail rather than
+    pairing across a point boundary.
+
+    Returns ``(x, y)`` with *x* in the scan's own frame numbers.
+    """
+    rows = np.arange(values.shape[0])
+    xs, ys = [], []
+    # At most a few dozen points, so a loop costs less than the index
+    # arithmetic that would avoid it, and says plainly what it pairs.
+    for p in np.unique(index_of):
+        here = index_of == p
+        o = rows[here & odd]
+        e = rows[here & ~odd]
+        k = min(o.size, e.size)
+        if k:
+            xs.append(o[:k] + first)
+            ys.append(values[o[:k]] - values[e[:k]])
+    if not xs:
+        return np.empty(0), np.empty((0, values.shape[1]))
+    return np.concatenate(xs).astype(float), np.concatenate(ys)
+
+
+def divide_spectrum(data, totals, sums, divisors, part, first, last, dead_time):
+    """*totals* divided as the trend divides: each half by its own monitor.
+
+    The difference is rebuilt from its halves rather than divided whole,
+    since it has no single divisor -- (odd / mon_odd) - (even / mon_even),
+    the same arithmetic as the trend's normalised difference.
+    """
+    if part == "all":
+        return totals / divisors["all"]
+    if part in ("odd", "even"):
+        return totals / divisors[part]
+    odd = data.range_sum(first, last, dead_time, "odd")
+    return odd / divisors["odd"] - (sums - odd) / divisors["even"]
+
+
+def recorded_scale(data, mon, monitor):
+    """A monitor read from the master, spread from its points over frames.
+
+    One value per scan point, so every frame of a point gets the same
+    number. ``(scale, note)``, or ``(None, why)`` when the pairing cannot
+    be made. *mon* is the column read from the master, or ``None`` when
+    it recorded none.
+    """
+    if mon is None:
+        return (
+            None,
+            f"{data.path.name}: no {monitor} recorded, not normalized",
+        )
+    # Through the row and not the plotted point: a recorded monitor has
+    # one reading per primary row, and a slow dichro point is several.
+    index_of = data.row_index
+    if index_of is None:
+        return (
+            None,
+            f"{data.path.name}: frames cannot be paired with {monitor}",
+        )
+
+    scale = np.full(data.n_frames, np.nan)
+    inside = index_of < mon.size
+    scale[inside] = mon[index_of[inside]]
+    note = (
+        None
+        if inside.all()
+        else f"{data.path.name}: {int((~inside).sum())} frames past the "
+        f"last recorded {monitor}"
+    )
+    return scale, note
+
+
+def computed_scale(data, monitor, bins, part, dead_time, window=None):
+    """A computed monitor, reduced over the frames the trend reduces.
+
+    A monitor in :data:`COMPUTED_MONITORS` is not a recorded channel: it
+    is that element of this cube over the window its own monitor-ROI
+    dialog chose -- *bins*, the inclusive ``(lo, hi)`` the window's
+    ``monitor_bins`` gives. That makes it a per-*frame* number, and the granularity
+    it is reduced to before dividing is the whole of whether the Combine
+    box still says anything.
+
+    Reduced to one value per scan point **per parity**, over exactly the
+    frames on show, and then spread back over those frames. *window* is
+    the shown frame range as ``(first, stop)`` inclusive, defaulting to
+    all of them. It has to be known here: a point only half inside the
+    range would otherwise have its signal totalled over the shown frames
+    and its monitor over all of them, which is a 0.1-0.2% error on the
+    partial point of scan 597 at frames 10-5455.
+
+    Reducing this way is what lets :func:`trend_points` total the half's
+    spectra, total this monitor over those same frames, and divide the
+    two totals. That is now the arithmetic the pane performs, rather than
+    a different one that happened to agree with it.
+
+    What the rule does to a difference is worth knowing before reading
+    one. Either computed monitor is an element of the cube the signal
+    came out of, so it alternates itself, and dividing each half by its
+    own parity carries that alternation into the result. Measured on
+    scan 597 at the 7.41 keV line, which reads -2.048% raw: element 1
+    alternates -2.414% over the band both monitors open on and -2.379%
+    over the whole spectrum, so dividing by it gives +0.366% and
+    +0.333% -- the asymmetry pulled most of the way out, since element 1
+    is where the signal is. Element 7 holds almost none of the line, but
+    it alternates about three times harder (-7.396% over that band,
+    -7.134% whole) and so overshoots the other way, to +6.621% and
+    +6.189%: the sign flips.
+    Dividing both halves by the point's whole monitor would leave it at
+    -2.053%, but that is not what was asked for: "sum ROI from odd
+    numbered file, and the same for the even numbered". Neither element
+    is a quiet reference; read the raw columns the export writes beside
+    the normalized ones to see what the division did.
+
+    Spreading back over frames rather than returning one value per point
+    is what lets :func:`trend_points` take this exactly as it takes the
+    values: it totals the divisor over a point's frames and divides the
+    totalled signal by it, once. So Sum divides each point by all of its
+    frames, and Odd only, Even only and Odd - even divide each half by
+    its own half, without a second reduction table to keep in step with
+    the first.
+
+    **A mean here, and not a sum** -- even though the pane now plots
+    sums. What this returns is a per-*frame* divisor, and the reduction
+    totals it over the point's ``n`` frames to reach ``n*m``, which is
+    the denominator wanted. Summing here as well would make it
+    ``n**2 * m``. The mean is not a leftover of the days when the pane
+    averaged, and turning it into a sum is not the tidy-up it looks like.
+    """
+    element = COMPUTED_MONITORS[monitor]
+    if data.n_elements < element:
+        return None, (
+            f"{data.path.name}: no element {element} to take "
+            f"{monitor} from, not normalized"
+        )
+    lo, hi = bins
+    # A cache slot per monitor, so that neither range evicts the other's
+    # nor the ROI's -- each eviction is a full pass over the cube on every
+    # redraw, and with two computed monitors a single shared "monitor"
+    # slot would thrash between their two bands.
+    raw, corrected = data.roi_trend(lo, hi, slot=f"monitor:{monitor}")
+    use = corrected if dead_time and corrected is not None else raw
+    per_frame = use[:, element - 1]
+
+    index_of = data.point_index
+    if index_of is None:
+        # No frame-to-point map, so the frame is the point and there is
+        # nothing coarser to average over. _trend_points plots by frame in
+        # this case too, so the two still agree.
+        return per_frame, None
+
+    points = int(index_of[-1]) + 1
+    odd = data.half_mask if part != "all" else None
+    shown = np.zeros(data.n_frames, dtype=bool)
+    first, stop = (0, data.n_frames - 1) if window is None else window
+    shown[first : stop + 1] = True
+    halves = [shown] if odd is None else [odd & shown, ~odd & shown]
+    scale = np.full(data.n_frames, np.nan)
+    for keep in halves:
+        idx = index_of[keep]
+        n = np.bincount(idx, minlength=points).astype(float)
+        summed = np.bincount(idx, weights=per_frame[keep], minlength=points)
+        # NaN where this parity has no frame at a point, matching what
+        # _trend_points does with the values themselves: nothing was
+        # measured there, so there is no monitor reading either.
+        mean = np.where(n > 0, summed / np.maximum(n, 1.0), np.nan)
+        scale[keep] = mean[idx]
+    return scale, None
+
+
+def monitor_scale(
+    data,
+    monitor,
+    mon=None,
+    bins=None,
+    part="all",
+    dead_time=False,
+    window=None,
+):
+    """The per-frame divisor for one scan. ``(scale, note)``.
+
+    It does not divide anything. *scale* is one number per frame of the
+    whole scan, for the caller to hand to :func:`trend_points`, which
+    totals it over a point's frames and divides the totalled signal by
+    the total once. Numerator and denominator reduced over the same
+    frames and divided at the end -- not divided frame by frame and then
+    added, which would multiply every point by its own frame count.
+
+    ``(None, why)`` when nothing can be divided: no such channel, no
+    frame-to-point map, or a monitor that is zero throughout. The caller
+    then plots raw and says so, and -- this is why both panes come
+    through here -- the exported ``mon_`` column drops out at exactly the
+    same moment the normalized one does.
+
+    *window*, the shown frame range as ``(first, stop)`` inclusive, is
+    passed on to :func:`computed_scale` so that a point only half inside
+    the range divides by the monitor of the frames that are shown. A
+    recorded monitor has one value per point however many frames are on
+    show, so it ignores the window.
+
+    Where the divisor comes from is the difference between the two kinds
+    of monitor -- see :func:`recorded_scale` and :func:`computed_scale`.
+    *mon* is the recorded column, for a recorded monitor; *bins* the
+    window, for one in :data:`COMPUTED_MONITORS`.
+    """
+    if monitor in COMPUTED_MONITORS:
+        scale, note = computed_scale(
+            data, monitor, bins, part, dead_time, window
+        )
+    else:
+        scale, note = recorded_scale(data, mon, monitor)
+    if scale is None:
+        return None, note
+
+    # A zero or negative monitor is a point that took no beam. NaN leaves
+    # a gap in the curve; dividing would throw it off the top of the axis
+    # and rescale everything else into a flat line.
+    scale = np.where(scale > 0, scale, np.nan)
+    if not np.any(np.isfinite(scale)):
+        # Nothing would be left to plot. The picker only offers monitors
+        # with beam in them, so this is a scan whose monitor died partway
+        # through a window opened on several -- or, for the computed one,
+        # a monitor window sitting on a part of the spectrum with no
+        # counts in it at all.
+        return (
+            None,
+            f"{data.path.name}: {monitor} is zero throughout, not normalized",
+        )
+    return scale, note
+
+
+def trend_points(
+    data,
+    values,
+    first,
+    kind,
+    field,
+    x_values=None,
+    part="all",
+    scale=None,
+    half_names=("odd", "even"),
+):
+    """``(x, y, xlabel, notes)`` for one scan: the ROI against the axis.
+
+    *values* is per frame and already cut to the frames on show; *first*
+    says which frame of the scan its first row is, so the frames can be
+    put back against the points they belong to. *y* comes back per scan
+    point, **totalled** over the shown frames the detector took there --
+    one frame on every motor scan and on the whole 2025-1 vintage, 20 or
+    80 on the 2026-3 energy scans, and fewer than that at either end of a
+    restricted frame range.
+
+    *scale* is the per-frame divisor from :func:`monitor_scale`, cut to
+    the same frames as *values*, or ``None`` to total without dividing.
+    It is totalled over each point's frames alongside the values and
+    divided in once at the end, so what comes back is a ratio of two
+    totals over the same frames. Passing values that have already been
+    divided, and a *scale* as well, would divide twice.
+
+    *part* is the Combine box: with anything but ``"all"`` the frames of a
+    point are split by :attr:`SpectrumData.half_mask` and each half
+    totalled on its own, the difference being of the two sums -- which is
+    what the spectrum pane next door has always shown, so the two panes
+    now agree. The cost is that a point which ended up with 44 odd frames
+    and 43 even ones reports the extra frame as signal in the *raw*
+    difference; a note below says so, and the normalized difference
+    divides each half by its own monitor and is unaffected.
+
+    The result is as long as the whole scan, not as long as the part of it
+    that has frames: a point outside the window comes back NaN. That is
+    what keeps several scans averageable point by point, and what keeps
+    the y values paired with the x column the master recorded.
+
+    *x_values* is the master's *field* column, for *kind* ``"field"``;
+    *half_names* are what the two halves are called in the notes.
+    """
+    n_frames = values.shape[0]
+    index_all = data.point_index
+    full_mask = data.half_mask if part != "all" else None
+    odd = None if full_mask is None else full_mask[first : first + n_frames]
+
+    if scale is not None and (kind == "frame" or index_all is None):
+        # One row per frame on these axes, so there is no point's worth of
+        # frames to total over and the divisor is simply applied. Clearing
+        # *scale* afterwards is what stops the reduction below -- which
+        # these branches do not reach today, but would if either grew a
+        # path to it -- from dividing a second time.
+        values = values / scale[:, None]
+        scale = None
+
+    if kind == "frame":
+        # Numbered from *first*, not from zero: these are the scan's own
+        # frame numbers, the ones the two frame boxes are set to.
+        frames = np.arange(first, first + n_frames, dtype=float)
+        if odd is None:
+            return frames, values, TREND_FRAME_AXIS, []
+        if part == "difference":
+            x, y = frame_pairs(
+                values, index_all[first : first + n_frames], odd, first
+            )
+            return x, y, TREND_FRAME_AXIS, []
+        keep = odd if part == "odd" else ~odd
+        return frames[keep], values[keep], TREND_FRAME_AXIS, []
+
+    if index_all is None:
+        return (
+            np.arange(first, first + n_frames, dtype=float),
+            values,
+            TREND_FRAME_AXIS,
+            [f"{data.path.name}: no frame-to-point map, so plotted by frame"],
+        )
+
+    notes = []
+    points = int(index_all[-1]) + 1
+    index_of = index_all[first : first + n_frames]
+
+    def totals_over(keep):
+        """Total per scan point over the frames *keep* selects.
+
+        Divided by the total of *scale* over those same frames when there
+        is one. NaN where no frame of a point is in the window, or where
+        the monitor was not known over the frames that are.
+        """
+        idx = index_of if keep is None else index_of[keep]
+        rows = values if keep is None else values[keep]
+        n = np.bincount(idx, minlength=points).astype(float)
+        # bincount per element rather than np.add.at, which is an order
+        # slower; there are at most seven of them.
+        summed = np.stack(
+            [
+                np.bincount(idx, weights=rows[:, e], minlength=points)
+                for e in range(values.shape[1])
+            ],
+            axis=1,
+        )
+        # NaN and not zero where the window holds no frame of a point:
+        # nothing was measured there, and a zero would be read as a
+        # measurement of no counts -- and would drag the mean over scans
+        # down with it. A half that came out empty is the same case.
+        if scale is None:
+            return np.where(n[:, None] > 0, summed, np.nan), n
+        den = np.bincount(
+            idx,
+            weights=scale if keep is None else scale[keep],
+            minlength=points,
+        )
+        # A NaN denominator compares False here, which is what is wanted:
+        # the monitor was not known over those frames, so the ratio is not
+        # known either. The substitution has to sit *inside* the division
+        # -- moved outside it, a NaN denominator would hand back the
+        # undivided total, which plots as a spike of raw counts.
+        good = (n > 0) & (den > 0)
+        return (
+            np.where(
+                good[:, None],
+                summed / np.where(good, den, 1.0)[:, None],
+                np.nan,
+            ),
+            n,
+        )
+
+    lopsided = 0
+    if odd is None:
+        grouped, counts = totals_over(None)
+    elif part == "difference":
+        odd_sum, odd_n = totals_over(odd)
+        even_sum, even_n = totals_over(~odd)
+        # NaN propagates on its own where either half is empty, which is
+        # the behaviour wanted: a point measured on one side only is not a
+        # difference, and plotting it as the half it has would read as a
+        # huge asymmetry.
+        grouped = odd_sum - even_sum
+        counts = odd_n + even_n
+        lopsided = int(
+            np.count_nonzero((odd_n > 0) & (even_n > 0) & (odd_n != even_n))
+        )
+    else:
+        grouped, counts = totals_over(odd if part == "odd" else ~odd)
+
+    whole = np.bincount(index_all, minlength=points).astype(float)
+    if odd is not None and part in ("odd", "even"):
+        # Half the frames are the whole of this half, or every point would
+        # be reported as partly averaged.
+        whole = np.bincount(
+            index_all[full_mask if part == "odd" else ~full_mask],
+            minlength=points,
+        ).astype(float)
+    partial = int(np.count_nonzero((counts > 0) & (counts < whole)))
+    if partial:
+        # Not an error: the total of the frames that are in the window is
+        # exactly what was asked for. But on totals this is a step and no
+        # longer a wobble -- a point built from one frame sits eighty
+        # times lower than its neighbours built from eighty, rather than
+        # merely nine times noisier. The normalized curve divides by the
+        # monitor over those same frames and is level regardless.
+        notes.append(
+            f"{data.path.name}: {partial} point(s) total fewer frames "
+            f"than the rest, so their raw values sit low in proportion"
+        )
+    first_half, second_half = half_names
+    if lopsided and scale is None:
+        # On totals, a point with one more odd frame than even carries
+        # that whole frame's counts into the difference as signal -- of
+        # order a thousand counts against a real asymmetry of tens. The
+        # partial test above cannot see it: 44 and 43 frames is 87 of 87.
+        # Raw only, hence the scale check: the normalized difference
+        # divides each half by its own half's monitor, and the frame
+        # count cancels.
+        notes.append(
+            f"{data.path.name}: {lopsided} point(s) hold unequal numbers "
+            f"of {first_half} and {second_half} frames, so their raw "
+            f"difference carries the extra frame as signal; the "
+            f"normalised difference does not"
+        )
+
+    if kind == "point":
+        return (
+            np.arange(points, dtype=float),
+            grouped,
+            TREND_POINT_AXIS,
+            notes,
+        )
+
+    x = x_values
+    if x is None:
+        return (
+            np.arange(points, dtype=float),
+            grouped,
+            TREND_POINT_AXIS,
+            notes + [f"{data.path.name}: no {field} recorded"],
+        )
+    # One value per plotted point: the mean over a slow dichro point's
+    # rows, the column itself everywhere else.
+    x = data.reduce_rows(x)
+    # The detector and the scan need not have written the same number of
+    # points: scan 125 was aborted after 9 rows with ten complete 80-frame
+    # blocks already on disk. Pair what pairs and say what was left over,
+    # rather than let numpy broadcast two different scans together.
+    n = min(points, x.size)
+    if points != x.size:
+        notes.append(
+            f"{data.path.name}: {points} detector points against "
+            f"{x.size} recorded, pairing the first {n}"
+        )
+    return x[:n], grouped[:n], field, notes

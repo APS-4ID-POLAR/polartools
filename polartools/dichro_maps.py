@@ -17,6 +17,8 @@ import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import RegularGridInterpolator, griddata
+from scipy.ndimage import gaussian_filter
+from scipy.ndimage import median_filter
 from scipy.signal import savgol_filter
 
 from .process_flyscan import (
@@ -24,8 +26,6 @@ from .process_flyscan import (
     process_images,
     reduce_position_stream,
 )
-from scipy.ndimage import gaussian_filter
-from scipy.ndimage import median_filter
 
 # Phase-plate PZT. The two members of a pair differ in this and nothing else.
 SWITCH_KEY = "pr2_pzt_localdc"
@@ -1350,3 +1350,42 @@ def _smooth_diff(diff, smooth_mode, smooth_param):
             k += 1
         return median_filter(diff, size=k, mode="nearest")
     return diff
+
+
+def grid_difference(
+    trimmed,
+    grid_n,
+    interp_method="linear",
+    diff_mode="sub",
+    smooth_mode="none",
+    smooth_param=1.5,
+):
+    """Grid a CR/CL pair on their overlap and combine them.
+
+    *trimmed* maps ``"cr"`` and ``"cl"`` to ``(x, y, z)`` from
+    :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a
+    ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by
+    :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by
+    :func:`_smooth_diff`.
+
+    Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed
+    ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.
+    """
+    xi_cr, yi_cr, zi_cr = trimmed["cr"]
+    xi_cl, yi_cl, zi_cl = trimmed["cl"]
+    xlo = max(xi_cr.min(), xi_cl.min())
+    xhi = min(xi_cr.max(), xi_cl.max())
+    ylo = max(yi_cr.min(), yi_cl.min())
+    yhi = min(yi_cr.max(), yi_cl.max())
+    if not (xhi > xlo and yhi > ylo):
+        return None
+    xg = np.linspace(xlo, xhi, grid_n)
+    yg = np.linspace(ylo, yhi, grid_n)
+    XG, YG = np.meshgrid(xg, yg)
+    zcr_g = griddata((xi_cr, yi_cr), zi_cr, (XG, YG), method=interp_method)
+    zcl_g = griddata((xi_cl, yi_cl), zi_cl, (XG, YG), method=interp_method)
+    diff = _combine_diff(zcr_g, zcl_g, diff_mode)
+    mean = 0.5 * (zcr_g + zcl_g)
+    if smooth_mode != "none":
+        diff = _smooth_diff(diff, smooth_mode, smooth_param)
+    return XG, YG, diff, mean

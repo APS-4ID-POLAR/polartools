@@ -104,6 +104,7 @@ from PyQt6 import QtWidgets
 
 import pyqtgraph as pg
 from ..image_stack import ImageData
+from ..image_stack import box_series
 from ..image_stack import _empty_series
 from ..image_stack import _reduce_sub
 
@@ -247,23 +248,7 @@ def roi_series(
                 series[key][i] = value
         return series
 
-    x0, x1, y0, y1 = roi_bbox(roi, (stack.shape[1], stack.shape[2]))
-    if x1 <= x0 or y1 <= y0:
-        return _empty_series(n_frames)
-
-    sub = stack[:, x0:x1, y0:y1]
-    sums = sub.sum(axis=(1, 2), dtype=np.float64)
-    weights = np.where(sums != 0.0, sums, 1.0)
-    return {
-        "sum": sums,
-        "mean": sub.mean(axis=(1, 2), dtype=np.float64),
-        "min": sub.min(axis=(1, 2)).astype(float),
-        "max": sub.max(axis=(1, 2)).astype(float),
-        "comx": (sub.sum(axis=2, dtype=np.float64) @ np.arange(x1 - x0))
-        / weights,
-        "comy": (sub.sum(axis=1, dtype=np.float64) @ np.arange(y1 - y0))
-        / weights,
-    }
+    return box_series(stack, *roi_bbox(roi, (stack.shape[1], stack.shape[2])))
 
 
 # -- ROIs, shared across every open image -----------------------------------

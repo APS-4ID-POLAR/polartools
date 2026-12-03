@@ -384,3 +384,32 @@ def _reduce_sub(
         comx,
         comy,
     )
+
+
+def box_series(
+    stack: np.ndarray, x0: int, x1: int, y0: int, y1: int
+) -> dict[str, np.ndarray]:
+    """Per-frame metrics of the box ``stack[:, x0:x1, y0:y1]``.
+
+    ``sum``, ``mean``, ``min``, ``max`` and the centre of mass ``comx`` /
+    ``comy`` (in pixels from the box's own corner), one value per frame. The
+    bounds are pixel indices, already clipped to the frame; an empty box
+    gives zeros throughout.
+    """
+    n_frames = int(stack.shape[0])
+    if x1 <= x0 or y1 <= y0:
+        return _empty_series(n_frames)
+
+    sub = stack[:, x0:x1, y0:y1]
+    sums = sub.sum(axis=(1, 2), dtype=np.float64)
+    weights = np.where(sums != 0.0, sums, 1.0)
+    return {
+        "sum": sums,
+        "mean": sub.mean(axis=(1, 2), dtype=np.float64),
+        "min": sub.min(axis=(1, 2)).astype(float),
+        "max": sub.max(axis=(1, 2)).astype(float),
+        "comx": (sub.sum(axis=2, dtype=np.float64) @ np.arange(x1 - x0))
+        / weights,
+        "comy": (sub.sum(axis=1, dtype=np.float64) @ np.arange(y1 - y0))
+        / weights,
+    }

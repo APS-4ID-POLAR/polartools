@@ -32,7 +32,6 @@ import sys
 
 import hdf5plugin  # noqa: F401  -- registers HDF5 codecs (LZ4, Bitshuffle, ...)
 import numpy as np
-from scipy.interpolate import griddata
 
 # Before matplotlib, which picks its Qt binding from whatever is already
 # imported -- see the longer note in image_viewer.py.
@@ -58,10 +57,9 @@ from ..process_flyscan import _parse_scan_list
 from ..process_flyscan import _read_eiger_frame
 from ..process_flyscan import _read_vortex_spectrum
 from ..process_flyscan import _resolve_h5
-from ..dichro_maps import _combine_diff
 from ..dichro_maps import _is_i0_usable
 from ..dichro_maps import _mean_scan_arrays
-from ..dichro_maps import _smooth_diff
+from ..dichro_maps import grid_difference
 from ..dichro_maps import _sum_scan_arrays
 from ..dichro_maps import _trim_for_grid
 
@@ -753,27 +751,17 @@ def _draw_diff(
     mean = None
     xg = None
     if "cr" in trimmed and "cl" in trimmed:
-        xi_cr, yi_cr, zi_cr = trimmed["cr"]
-        xi_cl, yi_cl, zi_cl = trimmed["cl"]
-        xlo = max(xi_cr.min(), xi_cl.min())
-        xhi = min(xi_cr.max(), xi_cl.max())
-        ylo = max(yi_cr.min(), yi_cl.min())
-        yhi = min(yi_cr.max(), yi_cl.max())
-        if xhi > xlo and yhi > ylo:
-            xg = np.linspace(xlo, xhi, grid_n)
-            yg = np.linspace(ylo, yhi, grid_n)
-            XG, YG = np.meshgrid(xg, yg)
+        gridded = grid_difference(
+            trimmed,
+            grid_n,
+            interp_method,
+            diff_mode,
+            smooth_mode,
+            smooth_param,
+        )
+        if gridded is not None:
+            XG, YG, diff, mean = gridded
             xg = XG[0]
-            zcr_g = griddata(
-                (xi_cr, yi_cr), zi_cr, (XG, YG), method=interp_method
-            )
-            zcl_g = griddata(
-                (xi_cl, yi_cl), zi_cl, (XG, YG), method=interp_method
-            )
-            diff = _combine_diff(zcr_g, zcl_g, diff_mode)
-            mean = 0.5 * (zcr_g + zcl_g)
-            if smooth_mode != "none":
-                diff = _smooth_diff(diff, smooth_mode, smooth_param)
             diff_canvas.clear_axis()
             limits = _scale_kwargs(diff, scale_mode, vmin, vmax)
             pcm = diff_canvas.ax.pcolormesh(

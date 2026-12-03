@@ -1,10 +1,13 @@
 # Copyright (c) 2020, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+from pathlib import Path
+
 import h5py
 import numpy as np
 import yaml
 
+from polartools import master_file
 from polartools.master_file import METADATA_PATH
 from polartools.master_file import read_metadata
 
@@ -52,3 +55,20 @@ def test_read_metadata_without_group_is_empty(tmp_path):
     with h5py.File(path, "w") as f:
         f["data"] = np.zeros(3)
     assert read_metadata(path) == {}
+
+
+def test_reads_the_master_fixture():
+    # The scan viewer's file layer, now importable without Qt (#135).
+    path = Path(__file__).parent / "data_for_test" / "scan_000025_master.hdf"
+    info = master_file.read_scan_info(path)
+    assert info["is_scan"] and info["plan"] == "count"
+    assert info["points"] == "2"
+    assert master_file.scan_number(path) == "000025"
+    assert master_file.list_hdf_files(path.parent) == [path]
+    assert "primary" in master_file.scan_streams(path)
+    fields = master_file.stream_fields(path, "primary")
+    assert "preamp1_count" in fields
+    assert master_file.scan_y_fields(path, fields) == ["preamp1_count"]
+    columns = master_file.read_stream(path, ["preamp1_count", "Time"])
+    assert set(columns) == {"preamp1_count", "Time"}
+    assert all(column.size == 2 for column in columns.values())
