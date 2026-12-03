@@ -6,6 +6,7 @@ from h5py import File
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
 import matplotlib.pyplot as plt
+import h5py
 
 FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 
@@ -572,3 +573,117 @@ def plot_data(x, y, z, i0=None, scatter=False, **kwargs):
     cbar = plt.colorbar()
 
     return fig, ax, cbar
+
+
+_FNAME_PATTERNS = (
+    "{}/{}/scan_{:06d}.h5",
+    "{}/{}/scan_{:d}.h5",
+)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _resolve_h5(folder, stream, scan_number):
+    for fmt in _FNAME_PATTERNS:
+        path = fmt.format(folder, stream, scan_number)
+        if os.path.exists(path):
+            return path, fmt
+    return None, None
+
+
+def _parse_scan_list(text):
+    """Parse a scan spec into a list of scan numbers.
+
+    Accepts comma/whitespace-separated integers and inclusive ranges
+    ``a-b`` (optionally with a step ``a-b:s``). Examples::
+
+        "490"              -> [490]
+        "490, 492, 494"    -> [490, 492, 494]
+        "754-765"          -> [754, 755, ..., 765]
+        "754-764:2"        -> [754, 756, 758, 760, 762, 764]
+    """
+    scans = []
+    for token in re.split(r"[,\s]+", text.strip()):
+        if not token:
+            continue
+        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", token)
+        if m:
+            a = int(m.group(1))
+            b = int(m.group(2))
+            step = int(m.group(3)) if m.group(3) else 1
+            if step <= 0:
+                raise ValueError(f"step must be > 0 in '{token}'")
+            scans.extend(range(a, b + 1, step))
+        else:
+            scans.append(int(token))
+    return scans
+
+
+def _offset_scan_spec(text, delta):
+    """Shift every scan number in a spec by ``delta``, keeping its syntax.
+
+    The field accepts more than a bare number, so stepping it cannot just add
+    to an int -- the ranges and separators have to survive::
+
+        "490"            -> "491"
+        "490, 492, 494"  -> "491, 493, 495"
+        "754-764:2"      -> "755-765:2"
+
+    The step of a stepped range is a stride, not a scan number, so it is left
+    alone. Returns ``None`` if the text is not a spec this can step, or if the
+    shift would take any scan below zero -- callers leave the field untouched
+    rather than mangle what the user typed.
+    """
+    if not text.strip():
+        return None
+    out = []
+    for part in re.split(r"([,\s]+)", text.strip()):
+        if not part or re.fullmatch(r"[,\s]+", part):
+            out.append(part)
+            continue
+        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", part)
+        if m:
+            a = int(m.group(1)) + delta
+            b = int(m.group(2)) + delta
+            if a < 0 or b < 0:
+                return None
+            out.append(f"{a}-{b}" + (f":{m.group(3)}" if m.group(3) else ""))
+        elif re.fullmatch(r"\d+", part):
+            v = int(part) + delta
+            if v < 0:
+                return None
+            out.append(str(v))
+        else:
+            return None
+    return "".join(out)
+
+
+def _read_eiger_frame(folder, scan_number, index=0):
+    path, _ = _resolve_h5(folder, "eiger", scan_number)
+    if path is None:
+        return None
+    with h5py.File(path, "r") as f:
+        return f["entry/data/data"][index].astype(np.float32)
+
+
+def _read_vortex_spectrum(folder, scan_number, index=0):
+    path, _ = _resolve_h5(folder, "vortex", scan_number)
+    if path is None:
+        return None
+    with h5py.File(path, "r") as f:
+        frame = f["entry/data/data"][index]
+    return frame.astype(np.float64).sum(axis=0)
+
+
+def _get_frame_count(folder, stream, scan_number):
+    path, _ = _resolve_h5(folder, stream, scan_number)
+    if path is None:
+        return 0
+    try:
+        with h5py.File(path, "r") as f:
+            return int(f["entry/data/data"].shape[0])
+    except Exception:
+        return 0

@@ -49,6 +49,8 @@ from PyQt6 import QtWidgets
 
 from . import _scan_viewer_base as _base
 from . import spectrum_viewer
+from .. import master_file
+from .. import mca
 
 # Blue, and nothing else about the row: the scan number is the cell the eye
 # goes to down a listing, and a colour says "look here" without taking a
@@ -58,17 +60,17 @@ from . import spectrum_viewer
 SOFTGLUE_COLOR = QtGui.QColor("blue")
 
 # The same idea for the scans whose ``polarization`` hint says the retarder
-# was doing something: the two values :func:`_base.reduce_mode` and the
+# was doing something: the two values :func:`master_file.reduce_mode` and the
 # reduce tab care about. ``fixed``, which nearly every scan says, gets nothing.
 # These win over the softglue blue on a scan that is both, since the hint is
 # what the macro meant -- though no softglue scan seen so far says anything
 # but ``fixed``.
 POLARIZATION_COLORS = {
-    spectrum_viewer.DICHRO_HINT: (
+    mca.DICHRO_HINT: (
         QtGui.QColor("red"),
         "A dichro scan: the retarder was stepped between helicities.",
     ),
-    _base.LOCKIN_HINT: (
+    master_file.LOCKIN_HINT: (
         QtGui.QColor("green"),
         "A lock-in scan: the retarder was modulated against the lock-in.",
     ),
@@ -173,7 +175,8 @@ def _scandir_hdf_files(directory: Path) -> list[Path]:
         return sorted(
             Path(entry.path)
             for entry in entries
-            if os.path.splitext(entry.name)[1].lower() in _base.HDF_SUFFIXES
+            if os.path.splitext(entry.name)[1].lower()
+            in master_file.HDF_SUFFIXES
             and entry.is_file()
         )
 
@@ -596,7 +599,7 @@ class SgHdfViewer(_base.HdfViewer):
         own, as it used to be: it needs the same ``resolve_spectrum_file`` the
         "Spc" cell just asked for, and one pass over the listing is one set of
         opens instead of two.
-        Both that and :func:`spectrum_viewer.is_multi_frame_scan` cache on
+        Both that and :func:`mca.is_multi_frame_scan` cache on
         (path, mtime, size), so the second ask costs a dict lookup and a
         refresh of an unchanged directory reopens nothing at all.
         """
@@ -609,8 +612,8 @@ class SgHdfViewer(_base.HdfViewer):
             item.setForeground(QtGui.QBrush(color))
             item.setToolTip(tip)
             return
-        cube = spectrum_viewer.resolve_spectrum_file(path)
-        if cube is None or not spectrum_viewer.is_multi_frame_scan(cube):
+        cube = master_file.resolve_spectrum_file(path)
+        if cube is None or not mca.is_multi_frame_scan(cube):
             return
         item.setForeground(QtGui.QBrush(SOFTGLUE_COLOR))
         item.setToolTip(

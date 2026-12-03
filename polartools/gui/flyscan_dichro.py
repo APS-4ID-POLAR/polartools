@@ -28,14 +28,11 @@ session never writes somewhere forgotten. Run with::
 import argparse
 import json
 import os
-import re
 import sys
 
-import h5py
 import hdf5plugin  # noqa: F401  -- registers HDF5 codecs (LZ4, Bitshuffle, ...)
 import numpy as np
 from scipy.interpolate import griddata
-from scipy.ndimage import gaussian_filter, median_filter
 
 # Before matplotlib, which picks its Qt binding from whatever is already
 # imported -- see the longer note in image_viewer.py.
@@ -55,6 +52,18 @@ from ..process_flyscan import (
     process_vortex,
 )
 from ..dichro_maps import interior_columns
+from ..process_flyscan import _get_frame_count
+from ..process_flyscan import _offset_scan_spec
+from ..process_flyscan import _parse_scan_list
+from ..process_flyscan import _read_eiger_frame
+from ..process_flyscan import _read_vortex_spectrum
+from ..process_flyscan import _resolve_h5
+from ..dichro_maps import _combine_diff
+from ..dichro_maps import _is_i0_usable
+from ..dichro_maps import _mean_scan_arrays
+from ..dichro_maps import _smooth_diff
+from ..dichro_maps import _sum_scan_arrays
+from ..dichro_maps import _trim_for_grid
 
 #: How the difference colour scale is chosen. "Interior" exists because a
 #: thick sample's absorption edges carry a far larger (and spurious)
@@ -74,135 +83,6 @@ FOLDER_HISTORY_MAX = 20
 # Polarization keys; the difference is computed as POL_KEYS[1] - POL_KEYS[0].
 POL_KEYS = ("cr", "cl")
 POL_LABEL = {"cr": "CR", "cl": "CL"}
-
-_FNAME_PATTERNS = (
-    "{}/{}/scan_{:06d}.h5",
-    "{}/{}/scan_{:d}.h5",
-)
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-def _resolve_h5(folder, stream, scan_number):
-    for fmt in _FNAME_PATTERNS:
-        path = fmt.format(folder, stream, scan_number)
-        if os.path.exists(path):
-            return path, fmt
-    return None, None
-
-
-def _parse_scan_list(text):
-    """Parse a scan spec into a list of scan numbers.
-
-    Accepts comma/whitespace-separated integers and inclusive ranges
-    ``a-b`` (optionally with a step ``a-b:s``). Examples::
-
-        "490"              -> [490]
-        "490, 492, 494"    -> [490, 492, 494]
-        "754-765"          -> [754, 755, ..., 765]
-        "754-764:2"        -> [754, 756, 758, 760, 762, 764]
-    """
-    scans = []
-    for token in re.split(r"[,\s]+", text.strip()):
-        if not token:
-            continue
-        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", token)
-        if m:
-            a = int(m.group(1))
-            b = int(m.group(2))
-            step = int(m.group(3)) if m.group(3) else 1
-            if step <= 0:
-                raise ValueError(f"step must be > 0 in '{token}'")
-            scans.extend(range(a, b + 1, step))
-        else:
-            scans.append(int(token))
-    return scans
-
-
-def _offset_scan_spec(text, delta):
-    """Shift every scan number in a spec by ``delta``, keeping its syntax.
-
-    The field accepts more than a bare number, so stepping it cannot just add
-    to an int -- the ranges and separators have to survive::
-
-        "490"            -> "491"
-        "490, 492, 494"  -> "491, 493, 495"
-        "754-764:2"      -> "755-765:2"
-
-    The step of a stepped range is a stride, not a scan number, so it is left
-    alone. Returns ``None`` if the text is not a spec this can step, or if the
-    shift would take any scan below zero -- callers leave the field untouched
-    rather than mangle what the user typed.
-    """
-    if not text.strip():
-        return None
-    out = []
-    for part in re.split(r"([,\s]+)", text.strip()):
-        if not part or re.fullmatch(r"[,\s]+", part):
-            out.append(part)
-            continue
-        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", part)
-        if m:
-            a = int(m.group(1)) + delta
-            b = int(m.group(2)) + delta
-            if a < 0 or b < 0:
-                return None
-            out.append(f"{a}-{b}" + (f":{m.group(3)}" if m.group(3) else ""))
-        elif re.fullmatch(r"\d+", part):
-            v = int(part) + delta
-            if v < 0:
-                return None
-            out.append(str(v))
-        else:
-            return None
-    return "".join(out)
-
-
-def _sum_scan_arrays(arrays):
-    """Truncate a list of 1-D arrays to the shortest length and sum them."""
-    n = min(a.size for a in arrays)
-    return np.sum(
-        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
-    )
-
-
-def _mean_scan_arrays(arrays):
-    """Truncate a list of 1-D arrays to the shortest length and average them."""
-    n = min(a.size for a in arrays)
-    return np.mean(
-        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
-    )
-
-
-def _read_eiger_frame(folder, scan_number, index=0):
-    path, _ = _resolve_h5(folder, "eiger", scan_number)
-    if path is None:
-        return None
-    with h5py.File(path, "r") as f:
-        return f["entry/data/data"][index].astype(np.float32)
-
-
-def _read_vortex_spectrum(folder, scan_number, index=0):
-    path, _ = _resolve_h5(folder, "vortex", scan_number)
-    if path is None:
-        return None
-    with h5py.File(path, "r") as f:
-        frame = f["entry/data/data"][index]
-    return frame.astype(np.float64).sum(axis=0)
-
-
-def _get_frame_count(folder, stream, scan_number):
-    path, _ = _resolve_h5(folder, stream, scan_number)
-    if path is None:
-        return 0
-    try:
-        with h5py.File(path, "r") as f:
-            return int(f["entry/data/data"].shape[0])
-    except Exception:
-        return 0
 
 
 def _default_config_path():
@@ -231,79 +111,6 @@ def _save_config(cfg, path):
     except Exception as e:
         return repr(e)
     return None
-
-
-def _align_and_normalize(x, y, z, i0=None):
-    """Trim ``x``/``y``/``z`` to a common length (dropping the first position
-    sample) and optionally divide by ``i0`` element-wise. Used for the raw
-    per-scan maps where no interpolation is needed.
-    """
-    xi = np.asarray(x[1:])
-    yi = np.asarray(y[1:])
-    zi = np.asarray(z, dtype=np.float64).copy()
-    n = min(xi.size, yi.size, zi.size)
-    xi, yi, zi = xi[:n], yi[:n], zi[:n]
-    if i0 is not None and i0.size:
-        i0i = np.asarray(i0[1 : 1 + n] if i0.size >= n + 1 else i0[:n])
-        if i0i.size == n:
-            with np.errstate(divide="ignore", invalid="ignore"):
-                zi /= np.where(i0i != 0, i0i, np.nan)
-    return xi, yi, zi
-
-
-def _is_i0_usable(i0):
-    if i0 is None or i0.size == 0:
-        return False
-    return bool(np.any(np.isfinite(i0)) and np.nanmax(np.abs(i0)) > 0)
-
-
-def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
-    """Trim per-image arrays for interpolation.
-
-    Drops the first position sample (skipped trigger), the next
-    ``n_skip`` aligned points (edge artifacts), and truncates to a common
-    length in case image and position counts differ by more than one.
-    Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,
-    or ``(None, None, None)`` if there are too few samples left.
-    """
-    n = min(xs.size - 1, ys.size - 1, sums.size, i0s.size - 1) - n_skip
-    if n <= 0:
-        return None, None, None
-    s = 1 + n_skip
-    xi = np.asarray(xs[s : s + n])
-    yi = np.asarray(ys[s : s + n])
-    zi = np.asarray(sums[n_skip : n_skip + n], dtype=np.float64).copy()
-    if normalize:
-        i0i = np.asarray(i0s[s : s + n], dtype=np.float64)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            zi = zi / np.where(i0i != 0, i0i, np.nan)
-    return xi, yi, zi
-
-
-def _grid_pair(cr, cl, n_skip=3, grid_n=200, normalize=True):
-    """Interpolate two scans' ``(xs, ys, sums, i0s)`` tuples onto a common grid.
-
-    Returns ``(XG, YG, zcr, zcl, diff)``, or ``(None,)*5`` if either scan
-    is empty or the (x, y) overlap is degenerate.
-    """
-    a = _trim_for_grid(*cr, n_skip=n_skip, normalize=normalize)
-    b = _trim_for_grid(*cl, n_skip=n_skip, normalize=normalize)
-    if a[0] is None or b[0] is None:
-        return None, None, None, None, None
-    xi_cr, yi_cr, zi_cr = a
-    xi_cl, yi_cl, zi_cl = b
-    xlo = max(xi_cr.min(), xi_cl.min())
-    xhi = min(xi_cr.max(), xi_cl.max())
-    ylo = max(yi_cr.min(), yi_cl.min())
-    yhi = min(yi_cr.max(), yi_cl.max())
-    if xhi <= xlo or yhi <= ylo:
-        return None, None, None, None, None
-    xg = np.linspace(xlo, xhi, grid_n)
-    yg = np.linspace(ylo, yhi, grid_n)
-    XG, YG = np.meshgrid(xg, yg)
-    zcr_g = griddata((xi_cr, yi_cr), zi_cr, (XG, YG), method="linear")
-    zcl_g = griddata((xi_cl, yi_cl), zi_cl, (XG, YG), method="linear")
-    return XG, YG, zcr_g, zcl_g, zcl_g - zcr_g
 
 
 # ---------------------------------------------------------------------------
@@ -920,39 +727,6 @@ def _draw_pair(
     for canvas in map_canvases.values():
         canvas.draw_idle()
     return trimmed
-
-
-def _combine_diff(zcr_g, zcl_g, diff_mode):
-    """Combine gridded CR/CL according to ``diff_mode``."""
-    if diff_mode == "norm_mean":
-        with np.errstate(divide="ignore", invalid="ignore"):
-            summed = zcl_g + zcr_g
-            return np.where(summed != 0, 2.0 * (zcl_g - zcr_g) / summed, np.nan)
-    if diff_mode == "asymmetry":
-        with np.errstate(divide="ignore", invalid="ignore"):
-            summed = zcl_g + zcr_g
-            return np.where(summed != 0, (zcl_g - zcr_g) / summed, np.nan)
-    return zcl_g - zcr_g
-
-
-def _smooth_diff(diff, smooth_mode, smooth_param):
-    """Apply the chosen filter to ``diff``, preserving NaN masking."""
-    if smooth_mode == "gaussian":
-        sigma = max(0.1, float(smooth_param))
-        mask = (~np.isnan(diff)).astype(np.float64)
-        filled = np.where(np.isnan(diff), 0.0, diff)
-        num = gaussian_filter(filled, sigma=sigma, mode="nearest")
-        denom = gaussian_filter(mask, sigma=sigma, mode="nearest")
-        with np.errstate(divide="ignore", invalid="ignore"):
-            out = np.where(denom > 1e-6, num / denom, np.nan)
-        return out
-    if smooth_mode == "median":
-        # Force odd, >= 3
-        k = max(3, int(round(smooth_param)))
-        if k % 2 == 0:
-            k += 1
-        return median_filter(diff, size=k, mode="nearest")
-    return diff
 
 
 def _draw_diff(

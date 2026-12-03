@@ -24,6 +24,8 @@ from .process_flyscan import (
     process_images,
     reduce_position_stream,
 )
+from scipy.ndimage import gaussian_filter
+from scipy.ndimage import median_filter
 
 # Phase-plate PZT. The two members of a pair differ in this and nothing else.
 SWITCH_KEY = "pr2_pzt_localdc"
@@ -1270,3 +1272,81 @@ def common_y_range(first_scans, folder, group=4):
     if not seen or not np.isfinite(lo) or not np.isfinite(hi) or hi <= lo:
         return None
     return lo, hi
+
+
+def _sum_scan_arrays(arrays):
+    """Truncate a list of 1-D arrays to the shortest length and sum them."""
+    n = min(a.size for a in arrays)
+    return np.sum(
+        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
+    )
+
+
+def _mean_scan_arrays(arrays):
+    """Truncate a list of 1-D arrays to the shortest length and average them."""
+    n = min(a.size for a in arrays)
+    return np.mean(
+        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
+    )
+
+
+def _is_i0_usable(i0):
+    if i0 is None or i0.size == 0:
+        return False
+    return bool(np.any(np.isfinite(i0)) and np.nanmax(np.abs(i0)) > 0)
+
+
+def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
+    """Trim per-image arrays for interpolation.
+
+    Drops the first position sample (skipped trigger), the next
+    ``n_skip`` aligned points (edge artifacts), and truncates to a common
+    length in case image and position counts differ by more than one.
+    Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,
+    or ``(None, None, None)`` if there are too few samples left.
+    """
+    n = min(xs.size - 1, ys.size - 1, sums.size, i0s.size - 1) - n_skip
+    if n <= 0:
+        return None, None, None
+    s = 1 + n_skip
+    xi = np.asarray(xs[s : s + n])
+    yi = np.asarray(ys[s : s + n])
+    zi = np.asarray(sums[n_skip : n_skip + n], dtype=np.float64).copy()
+    if normalize:
+        i0i = np.asarray(i0s[s : s + n], dtype=np.float64)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            zi = zi / np.where(i0i != 0, i0i, np.nan)
+    return xi, yi, zi
+
+
+def _combine_diff(zcr_g, zcl_g, diff_mode):
+    """Combine gridded CR/CL according to ``diff_mode``."""
+    if diff_mode == "norm_mean":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            summed = zcl_g + zcr_g
+            return np.where(summed != 0, 2.0 * (zcl_g - zcr_g) / summed, np.nan)
+    if diff_mode == "asymmetry":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            summed = zcl_g + zcr_g
+            return np.where(summed != 0, (zcl_g - zcr_g) / summed, np.nan)
+    return zcl_g - zcr_g
+
+
+def _smooth_diff(diff, smooth_mode, smooth_param):
+    """Apply the chosen filter to ``diff``, preserving NaN masking."""
+    if smooth_mode == "gaussian":
+        sigma = max(0.1, float(smooth_param))
+        mask = (~np.isnan(diff)).astype(np.float64)
+        filled = np.where(np.isnan(diff), 0.0, diff)
+        num = gaussian_filter(filled, sigma=sigma, mode="nearest")
+        denom = gaussian_filter(mask, sigma=sigma, mode="nearest")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = np.where(denom > 1e-6, num / denom, np.nan)
+        return out
+    if smooth_mode == "median":
+        # Force odd, >= 3
+        k = max(3, int(round(smooth_param)))
+        if k % 2 == 0:
+            k += 1
+        return median_filter(diff, size=k, mode="nearest")
+    return diff
