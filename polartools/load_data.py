@@ -71,9 +71,12 @@ def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
     try:
         cat = getDatabase(catalog_name=name)
     except KeyError:
-        cat = from_profile(name)[tiled_path]
-    except ProfileNotFound:
-        raise ValueError(f"No database {name} was not found!")
+        try:
+            cat = from_profile(name)[tiled_path]
+        except ProfileNotFound:
+            raise ValueError(
+                f"No databroker catalog or tiled profile named {name!r}."
+            ) from None
 
     if query is not None:
         cat = db_query(cat, query)
