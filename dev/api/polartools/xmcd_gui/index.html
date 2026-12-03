@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=f33b4194"></script>
+    <script src="../../../_static/documentation_options.js?v=cb5c12e8"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -53,11 +53,11 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="Release history" href="../../../release-history.html" />
-    <link rel="prev" title="polartools.xanes_gui" href="../xanes_gui/index.html" />
+    <link rel="prev" title="polartools.spectrum_viewer" href="../spectrum_viewer/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+gfd1696e18" />
+  <meta name="docsearch:version" content="0.6.0.post45+g0ff979574" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -219,13 +219,6 @@
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../../examples/xmcd_gui.html">
     XMCD GUI
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xanes_gui.html">
-    XANES GUI
   </a>
 </li>
 
@@ -429,13 +422,6 @@
 </li>
 
 
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../examples/xanes_gui.html">
-    XANES GUI
-  </a>
-</li>
-
-
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="../index.html">
     polartools
@@ -532,7 +518,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../scan_viewer/index.html">polartools.scan_viewer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../spectrum_viewer/index.html">polartools.spectrum_viewer</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../xanes_gui/index.html">polartools.xanes_gui</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">polartools.xmcd_gui</a></li>
 </ul>
 </div>
@@ -657,11 +642,8 @@
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.xmcd_gui.SourceFormMixin" title="polartools.xmcd_gui.SourceFormMixin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceFormMixin</span></code></a></p></td>
-<td><p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.xmcd_gui.MainWindow" title="polartools.xmcd_gui.MainWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MainWindow</span></code></a></p></td>
-<td><p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.xmcd_gui.MainWindow" title="polartools.xmcd_gui.MainWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MainWindow</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -761,20 +743,9 @@
 <dd></dd></dl>
 
 <dl class="py class">
-<dt class="sig sig-object py" id="polartools.xmcd_gui.SourceFormMixin">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.xmcd_gui.</span></span><span class="sig-name descname"><span class="pre">SourceFormMixin</span></span><a class="headerlink" href="#polartools.xmcd_gui.SourceFormMixin" title="Link to this definition">#</a></dt>
-<dd><p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p>
-<p>The two windows build the same source widgets (SPEC, HDF5, CSV,
-databroker, tiled) and parse scans and entries the same way.</p>
-</dd></dl>
-
-<dl class="py class">
 <dt class="sig sig-object py" id="polartools.xmcd_gui.MainWindow">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.xmcd_gui.</span></span><span class="sig-name descname"><span class="pre">MainWindow</span></span><a class="headerlink" href="#polartools.xmcd_gui.MainWindow" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <a class="reference internal" href="#polartools.xmcd_gui.SourceFormMixin" title="polartools.xmcd_gui.SourceFormMixin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceFormMixin</span></code></a>, <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QMainWindow</span></code></p>
-<p>Data-source form and input parsing shared with <code class="docutils literal notranslate"><span class="pre">xanes_gui</span></code>.</p>
-<p>The two windows build the same source widgets (SPEC, HDF5, CSV,
-databroker, tiled) and parse scans and entries the same way.</p>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QMainWindow</span></code></p>
 </dd></dl>
 
 <dl class="py function">
@@ -797,12 +768,12 @@ databroker, tiled) and parse scans and entries the same way.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../xanes_gui/index.html"
+       href="../spectrum_viewer/index.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">polartools.xanes_gui</p>
+        <p class="prev-next-title">polartools.spectrum_viewer</p>
       </div>
     </a>
     <a class="right-next"
@@ -853,7 +824,6 @@ databroker, tiled) and parse scans and entries the same way.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.C_MEAN_XMCD"><code class="docutils literal notranslate"><span class="pre">C_MEAN_XMCD</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.C_ARTIFACT"><code class="docutils literal notranslate"><span class="pre">C_ARTIFACT</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.NORM_DELAY_MS"><code class="docutils literal notranslate"><span class="pre">NORM_DELAY_MS</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.SourceFormMixin"><code class="docutils literal notranslate"><span class="pre">SourceFormMixin</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.MainWindow"><code class="docutils literal notranslate"><span class="pre">MainWindow</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.xmcd_gui.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
 </ul>
