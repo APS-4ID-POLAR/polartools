@@ -56,11 +56,13 @@ cycles, so both are probed for rather than assumed.
 
 **`xmcd_gui.py`** is deliberately thin; the processing lives in
 `absorption.py`. **`xanes_gui.py`** is its single-spectrum counterpart, built
-on the same layout, method names and helpers (copied, not shared), plus a
-column-file source and a reference overlay. Keep the two in step: a fix to a
-helper in one usually belongs in the other. They are the only GUI modules with
-tests (`tests/test_xmcd_gui.py`, `tests/test_xanes_gui.py`, each building a
-session-scoped `QApplication`).
+on the same layout and method names, plus a column-file source and a
+reference overlay. The helpers that were identical in both — the data-source
+widgets and the scan/entry parsers — live once, in `xmcd_gui.SourceFormMixin`,
+which both windows inherit. The rest is still copied: keep the two in step, as
+a fix to a helper in one usually belongs in the other. They are the only GUI
+modules with tests (`tests/test_xmcd_gui.py`, `tests/test_xanes_gui.py`, each
+building a session-scoped `QApplication`).
 
 The GUI module docstrings are long and carry the reasoning — usually with the
 scan numbers that motivated it — behind every default. Read the docstring
