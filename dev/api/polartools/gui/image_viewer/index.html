@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=f0434eb8"></script>
+    <script src="../../../../_static/documentation_options.js?v=d82b1a1c"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post22+gd897dfc88" />
+  <meta name="docsearch:version" content="0.7.0.post27+g98599936a" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -531,11 +531,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../xmcd/index.html">polartools.gui.xmcd</a></li>
 </ul>
 </details></li>
+<li class="toctree-l1"><a class="reference internal" href="../../image_stack/index.html">polartools.image_stack</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../load_data/index.html">polartools.load_data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../manage_database/index.html">polartools.manage_database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../master_file/index.html">polartools.master_file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../mca/index.html">polartools.mca</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../process_flyscan/index.html">polartools.process_flyscan</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../process_images/index.html">polartools.process_images</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../scan_analysis/index.html">polartools.scan_analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
 </ul>
 </div>
@@ -622,7 +626,7 @@ of the master’s own, listed in
 <p>– or the literal <code class="docutils literal notranslate"><span class="pre">{}</span></code> when the scan wrote no frames at all. Both are resolved
 against the master’s own directory: <code class="docutils literal notranslate"><span class="pre">pva_streaming</span></code>’s <code class="docutils literal notranslate"><span class="pre">file_path</span></code> and the
 companion <code class="docutils literal notranslate"><span class="pre">detectors_file_full_path</span></code> name the filesystem the scan was taken
-on, which a copy of the data is not. <a class="reference internal" href="#polartools.gui.image_viewer.image_path_for_master" title="polartools.gui.image_viewer.image_path_for_master"><code class="xref py py-func docutils literal notranslate"><span class="pre">image_path_for_master()</span></code></a> falls back to
+on, which a copy of the data is not. <code class="xref py py-func docutils literal notranslate"><span class="pre">image_path_for_master()</span></code> falls back to
 deriving <code class="docutils literal notranslate"><span class="pre">pva_&lt;stem</span> <span class="pre">without</span> <span class="pre">&quot;_master&quot;&gt;.h5</span></code> when neither is recorded, and opens
 the first detector where a master names several.</p>
 <p>The image file’s layout. The pvapy writer produces all of this:</p>
@@ -653,7 +657,7 @@ every per-frame quantity it plots comes from the image file itself.</p>
 <p><code class="docutils literal notranslate"><span class="pre">entry/data/data</span></code> is compressed with a filter <code class="docutils literal notranslate"><span class="pre">hdf5plugin</span></code> registers (blosc
 from the pvapy writer, bitshuffle from areaDetector), so that package must be
 importable. It is imported here if present; if it is not and the pixel read
-fails, <a class="reference internal" href="#polartools.gui.image_viewer.ImageData" title="polartools.gui.image_viewer.ImageData"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImageData</span></code></a> raises a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a> naming it.</p>
+fails, <code class="xref py py-class docutils literal notranslate"><span class="pre">ImageData</span></code> raises a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a> naming it.</p>
 <p>Where the matching <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code> can be found – beside the image file, or one
 directory up when the frames sit in a per-detector subdirectory – its primary
 stream is offered too, under a <code class="docutils literal notranslate"><span class="pre">scan/</span></code> prefix, each frame taking the scan point
@@ -680,73 +684,28 @@ out of frames keeps showing its last one.</p>
 <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.HAVE_HDF5PLUGIN" title="polartools.gui.image_viewer.HAVE_HDF5PLUGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HAVE_HDF5PLUGIN</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.IMAGE_DATA_PATH" title="polartools.gui.image_viewer.IMAGE_DATA_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IMAGE_DATA_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.FRAME_TIMESTAMP_PATH" title="polartools.gui.image_viewer.FRAME_TIMESTAMP_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FRAME_TIMESTAMP_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ROI_GROUP_PATH" title="polartools.gui.image_viewer.ROI_GROUP_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROI_GROUP_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.CA_GROUP_PATHS" title="polartools.gui.image_viewer.CA_GROUP_PATHS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CA_GROUP_PATHS</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.EPICS_TS_SEC_PATH" title="polartools.gui.image_viewer.EPICS_TS_SEC_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EPICS_TS_SEC_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.EPICS_TS_NSEC_PATH" title="polartools.gui.image_viewer.EPICS_TS_NSEC_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EPICS_TS_NSEC_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.EPICS_EPOCH_OFFSET" title="polartools.gui.image_viewer.EPICS_EPOCH_OFFSET"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EPICS_EPOCH_OFFSET</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.PVA_STREAMING_PATH" title="polartools.gui.image_viewer.PVA_STREAMING_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PVA_STREAMING_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.DETECTORS_FILE_PATH" title="polartools.gui.image_viewer.DETECTORS_FILE_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DETECTORS_FILE_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.RECORDED_IMAGE_SOURCES" title="polartools.gui.image_viewer.RECORDED_IMAGE_SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RECORDED_IMAGE_SOURCES</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.MASTER_PRIMARY_PATH" title="polartools.gui.image_viewer.MASTER_PRIMARY_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASTER_PRIMARY_PATH</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.SCAN_PREFIX" title="polartools.gui.image_viewer.SCAN_PREFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCAN_PREFIX</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.MAX_STACK_BYTES" title="polartools.gui.image_viewer.MAX_STACK_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_STACK_BYTES</span></code></a></p></td>
-<td><p></p></td>
-</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.MAX_TOTAL_BYTES" title="polartools.gui.image_viewer.MAX_TOTAL_BYTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_TOTAL_BYTES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.HDF5PLUGIN_HINT" title="polartools.gui.image_viewer.HDF5PLUGIN_HINT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HDF5PLUGIN_HINT</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.METRIC_KEYS" title="polartools.gui.image_viewer.METRIC_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">METRIC_KEYS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.METRIC_KEYS" title="polartools.gui.image_viewer.METRIC_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">METRIC_KEYS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.SINGLE_FRAME_KEYS" title="polartools.gui.image_viewer.SINGLE_FRAME_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SINGLE_FRAME_KEYS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.SINGLE_FRAME_KEYS" title="polartools.gui.image_viewer.SINGLE_FRAME_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SINGLE_FRAME_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.NO_NORMALIZATION" title="polartools.gui.image_viewer.NO_NORMALIZATION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NO_NORMALIZATION</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.NO_NORMALIZATION" title="polartools.gui.image_viewer.NO_NORMALIZATION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NO_NORMALIZATION</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.DISPLAY_NAMES" title="polartools.gui.image_viewer.DISPLAY_NAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DISPLAY_NAMES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.DISPLAY_NAMES" title="polartools.gui.image_viewer.DISPLAY_NAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DISPLAY_NAMES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.AXIS_LABELS" title="polartools.gui.image_viewer.AXIS_LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AXIS_LABELS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.AXIS_LABELS" title="polartools.gui.image_viewer.AXIS_LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AXIS_LABELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ROI_COLORS" title="polartools.gui.image_viewer.ROI_COLORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROI_COLORS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ROI_COLORS" title="polartools.gui.image_viewer.ROI_COLORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROI_COLORS</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.FILE_COLORS" title="polartools.gui.image_viewer.FILE_COLORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FILE_COLORS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.FILE_COLORS" title="polartools.gui.image_viewer.FILE_COLORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FILE_COLORS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -757,25 +716,22 @@ out of frames keeps showing its last one.</p>
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ImageData" title="polartools.gui.image_viewer.ImageData"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImageData</span></code></a></p></td>
-<td><p>The whole contents of one detector image file, held in memory.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ContextRectROI" title="polartools.gui.image_viewer.ContextRectROI"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ContextRectROI</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ContextRectROI" title="polartools.gui.image_viewer.ContextRectROI"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ContextRectROI</span></code></a></p></td>
 <td><p>One panel's drawn rectangle for a <a class="reference internal" href="#polartools.gui.image_viewer.SharedRoi" title="polartools.gui.image_viewer.SharedRoi"><code class="xref py py-class docutils literal notranslate"><span class="pre">SharedRoi</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.SharedRoi" title="polartools.gui.image_viewer.SharedRoi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SharedRoi</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.SharedRoi" title="polartools.gui.image_viewer.SharedRoi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SharedRoi</span></code></a></p></td>
 <td><p>One logical ROI, drawn once per open image and kept in step.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ImagePanel" title="polartools.gui.image_viewer.ImagePanel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImagePanel</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ImagePanel" title="polartools.gui.image_viewer.ImagePanel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImagePanel</span></code></a></p></td>
 <td><p>The image area for a single file: title, ImageView, crosshair.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.RoiPlotDock" title="polartools.gui.image_viewer.RoiPlotDock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RoiPlotDock</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.RoiPlotDock" title="polartools.gui.image_viewer.RoiPlotDock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RoiPlotDock</span></code></a></p></td>
 <td><p>The &quot;ROI plot&quot;: one curve per open file, so scans can be compared.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.Roi2DPlotDock" title="polartools.gui.image_viewer.Roi2DPlotDock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Roi2DPlotDock</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.Roi2DPlotDock" title="polartools.gui.image_viewer.Roi2DPlotDock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Roi2DPlotDock</span></code></a></p></td>
 <td><p>The &quot;ROI 2D plot&quot; for one file: a scatter point per frame, Z as colour.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ImageViewerWindow" title="polartools.gui.image_viewer.ImageViewerWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImageViewerWindow</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.ImageViewerWindow" title="polartools.gui.image_viewer.ImageViewerWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImageViewerWindow</span></code></a></p></td>
 <td><p>One or more image stacks side by side, sharing ROIs, levels and frame.</p></td>
 </tr>
 </tbody>
@@ -786,64 +742,43 @@ out of frames keeps showing its last one.</p>
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.recorded_detector_file" title="polartools.gui.image_viewer.recorded_detector_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_detector_file</span></code></a>(master[, detector]) → str | None</p></td>
-<td><p>The file <em>master</em> records for <em>detector</em>, exactly as written.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.image_path_for_master" title="polartools.gui.image_viewer.image_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
-<td><p>The image file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.master_path_for_image" title="polartools.gui.image_viewer.master_path_for_image"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_image</span></code></a>(image) → pathlib.Path | None</p></td>
-<td><p>The master file this image file belongs to, beside it or one level up.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.nearest_index" title="polartools.gui.image_viewer.nearest_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nearest_index</span></code></a>(frame_epoch, scan_epoch) → numpy.ndarray</p></td>
-<td><p>For each frame, the scan point closest to it in time.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.read_scan_channels" title="polartools.gui.image_viewer.read_scan_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_scan_channels</span></code></a>(image, frame_epoch[, n_frames]) → dict[str, numpy.ndarray]</p></td>
-<td><p>The master file's primary fields, resampled onto the image's frames.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.is_image_file" title="polartools.gui.image_viewer.is_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_image_file</span></code></a>(path) → bool</p></td>
-<td><p>Whether <em>path</em> is itself an image file (i.e. it holds an image stack).</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.resolve_image_file" title="polartools.gui.image_viewer.resolve_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_image_file</span></code></a>(path) → pathlib.Path | None</p></td>
-<td><p>The image file to open for <em>path</em>, which may be a master or an image file.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.add_metric_item" title="polartools.gui.image_viewer.add_metric_item"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_metric_item</span></code></a>(combo, key)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.add_metric_item" title="polartools.gui.image_viewer.add_metric_item"><code class="xref py py-obj docutils literal notranslate"><span class="pre">add_metric_item</span></code></a>(combo, key)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.combo_key" title="polartools.gui.image_viewer.combo_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combo_key</span></code></a>(combo[, default]) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.combo_key" title="polartools.gui.image_viewer.combo_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combo_key</span></code></a>(combo[, default]) → str</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.set_combo_key" title="polartools.gui.image_viewer.set_combo_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_combo_key</span></code></a>(combo, key)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.set_combo_key" title="polartools.gui.image_viewer.set_combo_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_combo_key</span></code></a>(combo, key)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.axis_label" title="polartools.gui.image_viewer.axis_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">axis_label</span></code></a>(key) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.axis_label" title="polartools.gui.image_viewer.axis_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">axis_label</span></code></a>(key) → str</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_is_rotated" title="polartools.gui.image_viewer.roi_is_rotated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_is_rotated</span></code></a>(roi) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_is_rotated" title="polartools.gui.image_viewer.roi_is_rotated"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_is_rotated</span></code></a>(roi) → bool</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_bbox" title="polartools.gui.image_viewer.roi_bbox"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_bbox</span></code></a>(roi, shape) → tuple[int, int, int, int]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_bbox" title="polartools.gui.image_viewer.roi_bbox"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_bbox</span></code></a>(roi, shape) → tuple[int, int, int, int]</p></td>
 <td><p>The ROI's axis-aligned pixel bounds <code class="docutils literal notranslate"><span class="pre">(x0,</span> <span class="pre">x1,</span> <span class="pre">y0,</span> <span class="pre">y1)</span></code>, clipped to <em>shape</em>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_sub_frame" title="polartools.gui.image_viewer.roi_sub_frame"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_sub_frame</span></code></a>(frame, roi[, image_item]) → numpy.ndarray | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_sub_frame" title="polartools.gui.image_viewer.roi_sub_frame"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_sub_frame</span></code></a>(frame, roi[, image_item]) → numpy.ndarray | None</p></td>
 <td><p>The pixels of one frame inside <em>roi</em>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_pixel_count" title="polartools.gui.image_viewer.roi_pixel_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_pixel_count</span></code></a>(roi, shape[, image_item, frame]) → int</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_pixel_count" title="polartools.gui.image_viewer.roi_pixel_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_pixel_count</span></code></a>(roi, shape[, image_item, frame]) → int</p></td>
 <td><p>How many pixels <em>roi</em> covers -- the N in a <code class="docutils literal notranslate"><span class="pre">background</span> <span class="pre">x</span> <span class="pre">N</span></code> correction.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_series" title="polartools.gui.image_viewer.roi_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_series</span></code></a>(stack, roi[, image_item]) → dict[str, numpy.ndarray]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.roi_series" title="polartools.gui.image_viewer.roi_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_series</span></code></a>(stack, roi[, image_item]) → dict[str, numpy.ndarray]</p></td>
 <td><p>Per-frame ROI metrics over the whole stack.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.get_colormap" title="polartools.gui.image_viewer.get_colormap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_colormap</span></code></a>(name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.get_colormap" title="polartools.gui.image_viewer.get_colormap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_colormap</span></code></a>(name)</p></td>
 <td><p>A pyqtgraph ColorMap by name, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.available_colormaps" title="polartools.gui.image_viewer.available_colormaps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">available_colormaps</span></code></a>() → list[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.available_colormaps" title="polartools.gui.image_viewer.available_colormaps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">available_colormaps</span></code></a>() → list[str]</p></td>
 <td><p>The candidate colormaps this pyqtgraph build can actually supply.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.value_brushes" title="polartools.gui.image_viewer.value_brushes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_brushes</span></code></a>(values, vmin, vmax, cmap_name) → list</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.value_brushes" title="polartools.gui.image_viewer.value_brushes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">value_brushes</span></code></a>(values, vmin, vmax, cmap_name) → list</p></td>
 <td><p>One brush per value, coloured by <em>cmap_name</em> over the <code class="docutils literal notranslate"><span class="pre">[vmin,</span> <span class="pre">vmax]</span></code> range.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.main" title="polartools.gui.image_viewer.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.image_viewer.main" title="polartools.gui.image_viewer.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -853,200 +788,9 @@ out of frames keeps showing its last one.</p>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
 <dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.HAVE_HDF5PLUGIN">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">HAVE_HDF5PLUGIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#polartools.gui.image_viewer.HAVE_HDF5PLUGIN" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.IMAGE_DATA_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">IMAGE_DATA_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/data/data'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.IMAGE_DATA_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.FRAME_TIMESTAMP_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">FRAME_TIMESTAMP_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/data/frame_timestamp'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.FRAME_TIMESTAMP_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.ROI_GROUP_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">ROI_GROUP_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/data/rois'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.ROI_GROUP_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.CA_GROUP_PATHS">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">CA_GROUP_PATHS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('entry/data/metadata/ca',</span> <span class="pre">'entry/data/metadata/motor_positions',</span> <span class="pre">'entry/instrument/NDAttributes')</span></span><a class="headerlink" href="#polartools.gui.image_viewer.CA_GROUP_PATHS" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.EPICS_TS_SEC_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">EPICS_TS_SEC_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/NDAttributes/NDArrayEpicsTSSec'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.EPICS_TS_SEC_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.EPICS_TS_NSEC_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">EPICS_TS_NSEC_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/NDAttributes/NDArrayEpicsTSnSec'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.EPICS_TS_NSEC_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.EPICS_EPOCH_OFFSET">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">EPICS_EPOCH_OFFSET</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">631152000.0</span></span><a class="headerlink" href="#polartools.gui.image_viewer.EPICS_EPOCH_OFFSET" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.PVA_STREAMING_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">PVA_STREAMING_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/metadata/pva_streaming'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.PVA_STREAMING_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.DETECTORS_FILE_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">DETECTORS_FILE_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/metadata/detectors_file_relative_path'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.DETECTORS_FILE_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.RECORDED_IMAGE_SOURCES">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">RECORDED_IMAGE_SOURCES</span></span><a class="headerlink" href="#polartools.gui.image_viewer.RECORDED_IMAGE_SOURCES" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.MASTER_PRIMARY_PATH">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">MASTER_PRIMARY_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/streams/primary'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.MASTER_PRIMARY_PATH" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.SCAN_PREFIX">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">SCAN_PREFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'scan/'</span></span><a class="headerlink" href="#polartools.gui.image_viewer.SCAN_PREFIX" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.MAX_STACK_BYTES">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">MAX_STACK_BYTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8589934592</span></span><a class="headerlink" href="#polartools.gui.image_viewer.MAX_STACK_BYTES" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
 <dt class="sig sig-object py" id="polartools.gui.image_viewer.MAX_TOTAL_BYTES">
 <span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">MAX_TOTAL_BYTES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8589934592</span></span><a class="headerlink" href="#polartools.gui.image_viewer.MAX_TOTAL_BYTES" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.HDF5PLUGIN_HINT">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">HDF5PLUGIN_HINT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">Multiline-String</span></span><a class="headerlink" href="#polartools.gui.image_viewer.HDF5PLUGIN_HINT" title="Link to this definition">#</a></dt>
-<dd><details><summary>Show Value</summary><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""The image stack is compressed and could not be decoded.</span>
-
-<span class="sd">This needs the 'hdf5plugin' package importable in the Python running this viewer:</span>
-
-<span class="sd">    pip install hdf5plugin</span>
-
-<span class="sd">(or conda install -c conda-forge hdf5plugin)"""</span>
-</pre></div>
-</div>
-</details></dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.recorded_detector_file">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">recorded_detector_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.recorded_detector_file" title="Link to this definition">#</a></dt>
-<dd><p>The file <em>master</em> records for <em>detector</em>, exactly as written.</p>
-<p>The one line of the <code class="docutils literal notranslate"><span class="pre">detectors_file_relative_path</span></code> block that <em>detector</em>
-labels – <code class="docutils literal notranslate"><span class="pre">&quot;vortex&quot;</span></code> picks <code class="docutils literal notranslate"><span class="pre">vortex:</span> <span class="pre">vortex/scan_000055.h5</span></code> – or the
-first line’s value when <em>detector</em> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
-<p>Public, and by name rather than by position, for <code class="docutils literal notranslate"><span class="pre">spectrum_viewer</span></code>: that
-module wants one detector’s line out of a master that may list several,
-where <code class="xref py py-func docutils literal notranslate"><span class="pre">_recorded_image_paths()</span></code> wants every source in the order worth
-opening and takes the first line when a block is unlabelled. Reaching
-across for <code class="xref py py-func docutils literal notranslate"><span class="pre">_block_value()</span></code> and <code class="xref py py-func docutils literal notranslate"><span class="pre">_decode()</span></code> instead would make
-their underscores a lie, and hand-parsing the block a second time in
-another file would duplicate exactly the <code class="docutils literal notranslate"><span class="pre">{}</span></code> and truncated-<code class="docutils literal notranslate"><span class="pre">eiger:</span></code>
-reasoning those two were written down once to settle.</p>
-<p>What comes back is a <em>claim</em>, not a path that exists: see
-<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_path_for_master()</span></code> for how far it can be trusted.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.image_path_for_master">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">image_path_for_master</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.image_path_for_master" title="Link to this definition">#</a></dt>
-<dd><p>The image file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p>
-<p>Prefers what the writer recorded – a pvapy sibling, or an areaDetector
-file in a per-detector subdirectory – and falls back to the <code class="docutils literal notranslate"><span class="pre">&lt;master</span> <span class="pre">stem</span>
-<span class="pre">minus</span> <span class="pre">&quot;_master&quot;&gt;</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">pva_&lt;stem&gt;.h5</span></code> convention. Everything is resolved
-against the master’s own directory, so that a copy of the data opens its
-own frames rather than the originals it was copied from. Where a master
-names several detectors, the first is the one opened.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.master_path_for_image">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">master_path_for_image</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.master_path_for_image" title="Link to this definition">#</a></dt>
-<dd><p>The master file this image file belongs to, beside it or one level up.</p>
-<p>An areaDetector writer puts the frames in a per-detector subdirectory of
-the master’s own, so <code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;/eiger/scan_000310.h5</span></code> belongs to
-<code class="docutils literal notranslate"><span class="pre">&lt;dir&gt;/scan_000310_master.hdf</span></code>. The image’s own directory is searched
-first, so a pvapy sibling still pairs with the master beside it.</p>
-<p>Looking a level up can in principle pair a stray file with a master that
-merely shares its stem; the time-overlap check in
-<a class="reference internal" href="#polartools.gui.image_viewer.read_scan_channels" title="polartools.gui.image_viewer.read_scan_channels"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_channels()</span></code></a> is what rejects those.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.nearest_index">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">nearest_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame_epoch</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_epoch</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.nearest_index" title="Link to this definition">#</a></dt>
-<dd><p>For each frame, the scan point closest to it in time.</p>
-<p>Shared with <code class="docutils literal notranslate"><span class="pre">hkl_viewer</span></code>, which matches the master’s diffractometer angles
-onto the frames the same way.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.read_scan_channels">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">read_scan_channels</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_epoch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_frames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#polartools.gui.image_viewer.read_scan_channels" title="Link to this definition">#</a></dt>
-<dd><p>The master file’s primary fields, resampled onto the image’s frames.</p>
-<p>The detector free-runs, so the two files rarely have the same number of
-points – 103 frames against 101 scan points is typical, the camera starting
-a moment early. Each frame therefore takes the value of the scan point
-nearest it in time; frames outside the scan hold the first or last point.</p>
-<p>When the image file carries no per-frame timestamp at all, there is no
-clock to match against, so frames are instead spread evenly across the
-master’s scan points by position (see <code class="docutils literal notranslate"><span class="pre">_evenly_spaced_index</span></code>) – a
-rougher alignment, but the best available without a time base.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.is_image_file">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">is_image_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.is_image_file" title="Link to this definition">#</a></dt>
-<dd><p>Whether <em>path</em> is itself an image file (i.e. it holds an image stack).</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.resolve_image_file">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">resolve_image_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.image_viewer.resolve_image_file" title="Link to this definition">#</a></dt>
-<dd><p>The image file to open for <em>path</em>, which may be a master or an image file.</p>
-<p>Selecting an image file directly in the file list is the obvious way to ask
-for it, so that opens itself rather than hunting for a partner.</p>
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.ImageData">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">ImageData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.image_viewer.ImageData" title="Link to this definition">#</a></dt>
-<dd><p>The whole contents of one detector image file, held in memory.</p>
-<p><code class="docutils literal notranslate"><span class="pre">stack</span></code> is <code class="docutils literal notranslate"><span class="pre">(n_frames,</span> <span class="pre">nx,</span> <span class="pre">ny)</span></code> float32 – indexed <code class="docutils literal notranslate"><span class="pre">[frame,</span> <span class="pre">x,</span> <span class="pre">y]</span></code>,
-the pvapy writer’s declared <code class="docutils literal notranslate"><span class="pre">pixel_order='xy'</span></code> convention and, as the
-module docstring works out from where the module gap falls, areaDetector’s
-layout here as well. That is also what pyqtgraph’s default (col-major)
-<code class="docutils literal notranslate"><span class="pre">ImageItem</span></code> expects, so frames need no transposing to display the right
-way round.</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.ImageData.path">
-<span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#polartools.gui.image_viewer.ImageData.path" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.ImageData.n_frames">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">n_frames</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#polartools.gui.image_viewer.ImageData.n_frames" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="polartools.gui.image_viewer.ImageData.frame_shape">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">frame_shape</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#polartools.gui.image_viewer.ImageData.frame_shape" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-</dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="polartools.gui.image_viewer.METRIC_KEYS">
@@ -1273,7 +1017,7 @@ ROI plots listen to this object rather than to the individual rectangles.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="polartools.gui.image_viewer.ImagePanel">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">ImagePanel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">viewer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#polartools.gui.image_viewer.ImageData" title="polartools.gui.image_viewer.ImageData"><span class="pre">ImageData</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_histogram</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.image_viewer.ImagePanel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.image_viewer.</span></span><span class="sig-name descname"><span class="pre">ImagePanel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">viewer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../image_stack/index.html#polartools.image_stack.ImageData" title="polartools.image_stack.ImageData"><span class="pre">polartools.image_stack.ImageData</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_histogram</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.image_viewer.ImagePanel" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QWidget</span></code></p>
 <p>The image area for a single file: title, ImageView, crosshair.</p>
 <dl class="py attribute">
@@ -1841,35 +1585,7 @@ keeps working on an installation without pyvista or xrayutilities.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.HAVE_HDF5PLUGIN"><code class="docutils literal notranslate"><span class="pre">HAVE_HDF5PLUGIN</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.IMAGE_DATA_PATH"><code class="docutils literal notranslate"><span class="pre">IMAGE_DATA_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.FRAME_TIMESTAMP_PATH"><code class="docutils literal notranslate"><span class="pre">FRAME_TIMESTAMP_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.ROI_GROUP_PATH"><code class="docutils literal notranslate"><span class="pre">ROI_GROUP_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.CA_GROUP_PATHS"><code class="docutils literal notranslate"><span class="pre">CA_GROUP_PATHS</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.EPICS_TS_SEC_PATH"><code class="docutils literal notranslate"><span class="pre">EPICS_TS_SEC_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.EPICS_TS_NSEC_PATH"><code class="docutils literal notranslate"><span class="pre">EPICS_TS_NSEC_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.EPICS_EPOCH_OFFSET"><code class="docutils literal notranslate"><span class="pre">EPICS_EPOCH_OFFSET</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.PVA_STREAMING_PATH"><code class="docutils literal notranslate"><span class="pre">PVA_STREAMING_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.DETECTORS_FILE_PATH"><code class="docutils literal notranslate"><span class="pre">DETECTORS_FILE_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.RECORDED_IMAGE_SOURCES"><code class="docutils literal notranslate"><span class="pre">RECORDED_IMAGE_SOURCES</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.MASTER_PRIMARY_PATH"><code class="docutils literal notranslate"><span class="pre">MASTER_PRIMARY_PATH</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.SCAN_PREFIX"><code class="docutils literal notranslate"><span class="pre">SCAN_PREFIX</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.MAX_STACK_BYTES"><code class="docutils literal notranslate"><span class="pre">MAX_STACK_BYTES</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.MAX_TOTAL_BYTES"><code class="docutils literal notranslate"><span class="pre">MAX_TOTAL_BYTES</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.HDF5PLUGIN_HINT"><code class="docutils literal notranslate"><span class="pre">HDF5PLUGIN_HINT</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.recorded_detector_file"><code class="docutils literal notranslate"><span class="pre">recorded_detector_file()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.image_path_for_master"><code class="docutils literal notranslate"><span class="pre">image_path_for_master()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.master_path_for_image"><code class="docutils literal notranslate"><span class="pre">master_path_for_image()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.nearest_index"><code class="docutils literal notranslate"><span class="pre">nearest_index()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.read_scan_channels"><code class="docutils literal notranslate"><span class="pre">read_scan_channels()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.is_image_file"><code class="docutils literal notranslate"><span class="pre">is_image_file()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.resolve_image_file"><code class="docutils literal notranslate"><span class="pre">resolve_image_file()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.ImageData"><code class="docutils literal notranslate"><span class="pre">ImageData</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.ImageData.path"><code class="docutils literal notranslate"><span class="pre">ImageData.path</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.ImageData.n_frames"><code class="docutils literal notranslate"><span class="pre">ImageData.n_frames</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.ImageData.frame_shape"><code class="docutils literal notranslate"><span class="pre">ImageData.frame_shape</span></code></a></li>
-</ul>
-</li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.METRIC_KEYS"><code class="docutils literal notranslate"><span class="pre">METRIC_KEYS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.SINGLE_FRAME_KEYS"><code class="docutils literal notranslate"><span class="pre">SINGLE_FRAME_KEYS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.image_viewer.NO_NORMALIZATION"><code class="docutils literal notranslate"><span class="pre">NO_NORMALIZATION</span></code></a></li>

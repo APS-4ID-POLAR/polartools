@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>polartools.mca &#8212; polartools</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=d82b1a1c"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/polartools/mca/index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="polartools.pressure_calibration" href="../pressure_calibration/index.html" />
+    <link rel="prev" title="polartools.master_file" href="../master_file/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.7.0.post27+g98599936a" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">polartools</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../absorption/index.html">polartools.absorption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dichro_maps/index.html">polartools.dichro_maps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diffraction/index.html">polartools.diffraction</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../gui/index.html">polartools.gui</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../gui/flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/image_viewer/index.html">polartools.gui.image_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/scan_viewer/index.html">polartools.gui.scan_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/spectrum_viewer/index.html">polartools.gui.spectrum_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xanes/index.html">polartools.gui.xanes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xmcd/index.html">polartools.gui.xmcd</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../image_stack/index.html">polartools.image_stack</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../load_data/index.html">polartools.load_data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scan_analysis/index.html">polartools.scan_analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">polartools</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">polartools.mca</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-polartools.mca">
+<span id="polartools-mca"></span><h1>polartools.mca<a class="headerlink" href="#module-polartools.mca" title="Link to this heading">#</a></h1>
+<p>Read Vortex MCA spectrum cubes and reduce them over scan points.</p>
+<p><a class="reference internal" href="#polartools.mca.SpectrumData" title="polartools.mca.SpectrumData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SpectrumData</span></code></a> is one Vortex softglue file: a <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">elements,</span>
+<span class="pre">bins)</span></code> cube with its dead-time factors, the frame-to-point map against the
+matching master file, the polarization halves of a dichro scan, and cached
+ROI trends. The helpers beside it read what that needs from the master file
+(scan axis, polarization field, rows per point) and pick a default bin range.</p>
+<p>The file layout and the reasoning behind every default – with the scans
+that settled them – are in <a class="reference internal" href="../gui/spectrum_viewer/index.html#module-polartools.gui.spectrum_viewer" title="polartools.gui.spectrum_viewer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.gui.spectrum_viewer</span></code></a>, which
+this was moved out of unchanged (#135).</p>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.NDATTR_PATH" title="polartools.mca.NDATTR_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NDATTR_PATH</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.ARRAY_COUNTER_ATTR" title="polartools.mca.ARRAY_COUNTER_ATTR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ARRAY_COUNTER_ATTR</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.PRIMARY_STREAM_PATH" title="polartools.mca.PRIMARY_STREAM_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PRIMARY_STREAM_PATH</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.DT_SOURCES" title="polartools.mca.DT_SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DT_SOURCES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.PYRAMID_BLOCKS" title="polartools.mca.PYRAMID_BLOCKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PYRAMID_BLOCKS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.READ_CHUNK" title="polartools.mca.READ_CHUNK"><code class="xref py py-obj docutils literal notranslate"><span class="pre">READ_CHUNK</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.MAX_TOTAL_FRAMES" title="polartools.mca.MAX_TOTAL_FRAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_TOTAL_FRAMES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.BIN_MASS_QUANTILE" title="polartools.mca.BIN_MASS_QUANTILE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BIN_MASS_QUANTILE</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.BIN_RANGE_MARGIN" title="polartools.mca.BIN_RANGE_MARGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BIN_RANGE_MARGIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.DICHRO_HINT" title="polartools.mca.DICHRO_HINT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DICHRO_HINT</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.POLARIZATION_CANDIDATES" title="polartools.mca.POLARIZATION_CANDIDATES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">POLARIZATION_CANDIDATES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.POLARIZATION_ATOL" title="polartools.mca.POLARIZATION_ATOL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">POLARIZATION_ATOL</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.DICHRO_STREAM_PATH" title="polartools.mca.DICHRO_STREAM_PATH"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DICHRO_STREAM_PATH</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.MAX_POLARIZATION_PERIOD" title="polartools.mca.MAX_POLARIZATION_PERIOD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_POLARIZATION_PERIOD</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.SAME_X_STEPS" title="polartools.mca.SAME_X_STEPS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SAME_X_STEPS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.COMPUTED_MONITORS" title="polartools.mca.COMPUTED_MONITORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COMPUTED_MONITORS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.TREND_POINT_AXIS" title="polartools.mca.TREND_POINT_AXIS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TREND_POINT_AXIS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.TREND_FRAME_AXIS" title="polartools.mca.TREND_FRAME_AXIS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TREND_FRAME_AXIS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="classes">
+<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.SpectrumData" title="polartools.mca.SpectrumData"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpectrumData</span></code></a></p></td>
+<td><p>One MCA cube, summarised so that any frame range is cheap to total.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.is_multi_frame_scan" title="polartools.mca.is_multi_frame_scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_multi_frame_scan</span></code></a>(spectrum) → bool</p></td>
+<td><p>Whether a cube holds more than one frame per scan point.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.scan_axis_field" title="polartools.mca.scan_axis_field"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_axis_field</span></code></a>(master, fields) → str | None</p></td>
+<td><p>The field this scan stepped, out of those <em>fields</em> actually holds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.hint_scalar" title="polartools.mca.hint_scalar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">hint_scalar</span></code></a>(master, key) → str</p></td>
+<td><p>One <code class="docutils literal notranslate"><span class="pre">key:</span> <span class="pre">value</span></code> line of the scan's hints, as text, or <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.stream_length" title="polartools.mca.stream_length"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_length</span></code></a>(master, stream_path) → int | None</p></td>
+<td><p>Rows in one stream of the master, from its first 1-D field.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.polarization_period" title="polartools.mca.polarization_period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">polarization_period</span></code></a>(plus) → int | None</p></td>
+<td><p>The shortest cycle the plus/minus sequence repeats on, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.rows_per_dichro_point" title="polartools.mca.rows_per_dichro_point"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rows_per_dichro_point</span></code></a>(master, plus) → int | None</p></td>
+<td><p>How many primary rows make one point of a slow dichro scan.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.polarization_fields" title="polartools.mca.polarization_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">polarization_fields</span></code></a>(master) → dict[str, tuple]</p></td>
+<td><p>The retarder fields a slow dichro scan can be split by.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.primary_fields" title="polartools.mca.primary_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">primary_fields</span></code></a>(master) → list[str]</p></td>
+<td><p>Names in the master's primary stream that carry a 1-D <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.read_primary_field" title="polartools.mca.read_primary_field"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_primary_field</span></code></a>(master, name) → numpy.ndarray | None</p></td>
+<td><p>One primary-stream field as float64, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it is not there.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.infer_bin_range" title="polartools.mca.infer_bin_range"><code class="xref py py-obj docutils literal notranslate"><span class="pre">infer_bin_range</span></code></a>(total) → tuple[int, int]</p></td>
+<td><p>The bin range worth opening on, from where the counts actually are.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.stack_mean" title="polartools.mca.stack_mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_mean</span></code></a>(pieces) → numpy.ndarray</p></td>
+<td><p>Mean of several 1-D arrays of unequal length, padding with NaN.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.write_aligned_columns" title="polartools.mca.write_aligned_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_aligned_columns</span></code></a>(path, names, columns, header) → None</p></td>
+<td><p>Write <em>columns</em> side by side, space-aligned, under a commented header.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.same_grid" title="polartools.mca.same_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_grid</span></code></a>(first, second) → bool</p></td>
+<td><p>Whether two X columns step the same points, over the length they share.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.frame_pairs" title="polartools.mca.frame_pairs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">frame_pairs</span></code></a>(values, index_of, odd, first)</p></td>
+<td><p>Each odd frame against the even frame beside it, within its point.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.divide_spectrum" title="polartools.mca.divide_spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">divide_spectrum</span></code></a>(data, totals, sums, divisors, part, ...)</p></td>
+<td><p><em>totals</em> divided as the trend divides: each half by its own monitor.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.recorded_scale" title="polartools.mca.recorded_scale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_scale</span></code></a>(data, mon, monitor)</p></td>
+<td><p>A monitor read from the master, spread from its points over frames.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.computed_scale" title="polartools.mca.computed_scale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">computed_scale</span></code></a>(data, monitor, bins, part, dead_time[, ...])</p></td>
+<td><p>A computed monitor, reduced over the frames the trend reduces.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.mca.monitor_scale" title="polartools.mca.monitor_scale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">monitor_scale</span></code></a>(data, monitor[, mon, bins, part, ...])</p></td>
+<td><p>The per-frame divisor for one scan. <code class="docutils literal notranslate"><span class="pre">(scale,</span> <span class="pre">note)</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.mca.trend_points" title="polartools.mca.trend_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend_points</span></code></a>(data, values, first, kind, field[, ...])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">xlabel,</span> <span class="pre">notes)</span></code> for one scan: the ROI against the axis.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.NDATTR_PATH">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">NDATTR_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/NDAttributes'</span></span><a class="headerlink" href="#polartools.mca.NDATTR_PATH" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.ARRAY_COUNTER_ATTR">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">ARRAY_COUNTER_ATTR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ArrayCounter'</span></span><a class="headerlink" href="#polartools.mca.ARRAY_COUNTER_ATTR" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.PRIMARY_STREAM_PATH">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">PRIMARY_STREAM_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/streams/primary'</span></span><a class="headerlink" href="#polartools.mca.PRIMARY_STREAM_PATH" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.DT_SOURCES">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">DT_SOURCES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">((('CHAN{n}DTFactor',),</span> <span class="pre">1),</span> <span class="pre">(('ICR_{n}',</span> <span class="pre">'OCR_{n}'),</span> <span class="pre">0))</span></span><a class="headerlink" href="#polartools.mca.DT_SOURCES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.PYRAMID_BLOCKS">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">PYRAMID_BLOCKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">128</span></span><a class="headerlink" href="#polartools.mca.PYRAMID_BLOCKS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.READ_CHUNK">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">READ_CHUNK</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">512</span></span><a class="headerlink" href="#polartools.mca.READ_CHUNK" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.MAX_TOTAL_FRAMES">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">MAX_TOTAL_FRAMES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200000</span></span><a class="headerlink" href="#polartools.mca.MAX_TOTAL_FRAMES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.BIN_MASS_QUANTILE">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">BIN_MASS_QUANTILE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.99</span></span><a class="headerlink" href="#polartools.mca.BIN_MASS_QUANTILE" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.BIN_RANGE_MARGIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">BIN_RANGE_MARGIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.05</span></span><a class="headerlink" href="#polartools.mca.BIN_RANGE_MARGIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.DICHRO_HINT">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">DICHRO_HINT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'dichro'</span></span><a class="headerlink" href="#polartools.mca.DICHRO_HINT" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.POLARIZATION_CANDIDATES">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">POLARIZATION_CANDIDATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('pr2_pzt_localdc',</span> <span class="pre">'pr1_pzt_localdc',</span> <span class="pre">'pr3_pzt_localdc',</span> <span class="pre">'pr1_th',</span> <span class="pre">'pr2_th',</span> <span class="pre">'pr3_th')</span></span><a class="headerlink" href="#polartools.mca.POLARIZATION_CANDIDATES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.POLARIZATION_ATOL">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">POLARIZATION_ATOL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.1</span></span><a class="headerlink" href="#polartools.mca.POLARIZATION_ATOL" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.DICHRO_STREAM_PATH">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">DICHRO_STREAM_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/streams/dichro_monitor'</span></span><a class="headerlink" href="#polartools.mca.DICHRO_STREAM_PATH" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.MAX_POLARIZATION_PERIOD">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">MAX_POLARIZATION_PERIOD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></span><a class="headerlink" href="#polartools.mca.MAX_POLARIZATION_PERIOD" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.SAME_X_STEPS">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">SAME_X_STEPS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a class="headerlink" href="#polartools.mca.SAME_X_STEPS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.is_multi_frame_scan">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">is_multi_frame_scan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spectrum</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#is_multi_frame_scan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.is_multi_frame_scan" title="Link to this definition">#</a></dt>
+<dd><p>Whether a cube holds more than one frame per scan point.</p>
+<p>The sgz softglue layout, and the one condition under which this edition’s
+extra features mean anything: with one frame per point there are no two
+halves for the Combine box to tell apart.</p>
+<p>One open, and it reads the <code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> and nothing else – a vector
+of small ints beside a cube of hundreds of megabytes. That is what makes
+it affordable once per row of a directory listing, where constructing a
+<a class="reference internal" href="#polartools.mca.SpectrumData" title="polartools.mca.SpectrumData"><code class="xref py py-class docutils literal notranslate"><span class="pre">SpectrumData</span></code></a> is not: that builds the whole summary pyramid, which
+is a streamed pass over every frame.</p>
+<p>The answer is <a class="reference internal" href="#polartools.mca.SpectrumData.multi_frame" title="polartools.mca.SpectrumData.multi_frame"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SpectrumData.multi_frame</span></code></a>’s, computed the same way –
+the median point’s frame count, so that an aborted scan’s short trailing
+point does not speak for the scan. <code class="docutils literal notranslate"><span class="pre">False</span></code> for the 2025-1 vintage, which
+records no counter and is one frame per point throughout, and <code class="docutils literal notranslate"><span class="pre">False</span></code>
+for anything unreadable: this decides a colour, and a colour is not worth
+an exception.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.scan_axis_field">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">scan_axis_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#scan_axis_field"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.scan_axis_field" title="Link to this definition">#</a></dt>
+<dd><p>The field this scan stepped, out of those <em>fields</em> actually holds.</p>
+<p>The scan’s own hints first and its <code class="docutils literal notranslate"><span class="pre">motors</span></code> metadata second – the order
+<code class="docutils literal notranslate"><span class="pre">scan_viewer.scan_x_field</span></code> uses – so an energy scan opens on <code class="docutils literal notranslate"><span class="pre">energy</span></code>
+and a <code class="docutils literal notranslate"><span class="pre">lup</span></code> on <code class="docutils literal notranslate"><span class="pre">Samp_x</span></code> without either being written down here. That
+matters more than it looks: the sample-motor scans record no <code class="docutils literal notranslate"><span class="pre">energy</span></code>
+field at all, so an axis hardcoded to energy would be dead on them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">None</span></code> when the scan names no axis these fields carry, which is also
+what a missing master gives.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.hint_scalar">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">hint_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#hint_scalar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.hint_scalar" title="Link to this definition">#</a></dt>
+<dd><p>One <code class="docutils literal notranslate"><span class="pre">key:</span> <span class="pre">value</span></code> line of the scan’s hints, as text, or <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">_scan_viewer_base._yaml_scalar</span></code> for the one shape needed here – the
+<code class="docutils literal notranslate"><span class="pre">polarization:</span> <span class="pre">dichro</span></code> line – read here for the import-cycle reason
+given above <code class="xref py py-func docutils literal notranslate"><span class="pre">_yaml_block_items()</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.stream_length">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">stream_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#stream_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.stream_length" title="Link to this definition">#</a></dt>
+<dd><p>Rows in one stream of the master, from its first 1-D field.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.polarization_period">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">polarization_period</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plus</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#polarization_period"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.polarization_period" title="Link to this definition">#</a></dt>
+<dd><p>The shortest cycle the plus/minus sequence repeats on, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>The fallback for finding the rows of one dichro point when the scan wrote
+no dichro stream to count them by. <code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">-</span> <span class="pre">-</span> <span class="pre">+</span></code> repeats on 4 and not on 2
+or 3; a cycle has to hold both polarizations to be one, or a scan that
+sat at one setting would read as a cycle of one.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.rows_per_dichro_point">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">rows_per_dichro_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">plus</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#rows_per_dichro_point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.rows_per_dichro_point" title="Link to this definition">#</a></dt>
+<dd><p>How many primary rows make one point of a slow dichro scan.</p>
+<p>The dichro stream’s row count first: the scan wrote one row there per
+point, so primary rows over that is the cycle – 4 on the 2026-3 scans.
+Rounded rather than required to divide, because a scan stopped part way
+leaves the two a row or so out of step; and checked against <em>plus</em>,
+since a cycle that leaves a point with one polarization only is not the
+cycle. Failing that, <a class="reference internal" href="#polartools.mca.polarization_period" title="polartools.mca.polarization_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">polarization_period()</span></code></a> reads the cycle off the
+retarder itself.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.polarization_fields">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">polarization_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#polarization_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.polarization_fields" title="Link to this definition">#</a></dt>
+<dd><p>The retarder fields a slow dichro scan can be split by.</p>
+<p>Field name -&gt; <code class="docutils literal notranslate"><span class="pre">(values,</span> <span class="pre">rows_per_point)</span></code>, in the order of
+<a class="reference internal" href="#polartools.mca.POLARIZATION_CANDIDATES" title="polartools.mca.POLARIZATION_CANDIDATES"><code class="xref py py-data docutils literal notranslate"><span class="pre">POLARIZATION_CANDIDATES</span></code></a>. A field qualifies by toggling – two
+settings at least <a class="reference internal" href="#polartools.mca.POLARIZATION_ATOL" title="polartools.mca.POLARIZATION_ATOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">POLARIZATION_ATOL</span></code></a> apart – and by the rows it
+splits falling into points (<a class="reference internal" href="#polartools.mca.rows_per_dichro_point" title="polartools.mca.rows_per_dichro_point"><code class="xref py py-func docutils literal notranslate"><span class="pre">rows_per_dichro_point()</span></code></a>). Recorded is
+not enough: a scan records every retarder whether it moved or not.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.primary_fields">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">primary_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#primary_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.primary_fields" title="Link to this definition">#</a></dt>
+<dd><p>Names in the master’s primary stream that carry a 1-D <code class="docutils literal notranslate"><span class="pre">value</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.read_primary_field">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">read_primary_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">master</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#read_primary_field"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.read_primary_field" title="Link to this definition">#</a></dt>
+<dd><p>One primary-stream field as float64, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it is not there.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.infer_bin_range">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">infer_bin_range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#infer_bin_range"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.infer_bin_range" title="Link to this definition">#</a></dt>
+<dd><p>The bin range worth opening on, from where the counts actually are.</p>
+<p><em>total</em> is one spectrum summed over every frame and element. The range
+returned holds <a class="reference internal" href="#polartools.mca.BIN_MASS_QUANTILE" title="polartools.mca.BIN_MASS_QUANTILE"><code class="xref py py-data docutils literal notranslate"><span class="pre">BIN_MASS_QUANTILE</span></code></a> of its counts, centred by taking
+the same tail off each end, then padded by <a class="reference internal" href="#polartools.mca.BIN_RANGE_MARGIN" title="polartools.mca.BIN_RANGE_MARGIN"><code class="xref py py-data docutils literal notranslate"><span class="pre">BIN_RANGE_MARGIN</span></code></a>.</p>
+<p>Counts and not peak height, because the two other rules that suggest
+themselves were measured against real files and neither survived. A
+threshold at a fixed fraction of the maximum depends on how sharp the
+tallest peak happens to be: at 1% of peak it gives bins 0-1173 on scan 55
+but 0-2240 on scan 76, whose pileup peak at twice the elastic energy
+clears the bar, and a useless 292-397 on the 4-element file, which is one
+narrow line. A noise-floor rule – the last bin standing clear of the
+median of the dead high end – is worse still, returning 0-3400 for every
+2026 file, because those carry a real low-level continuum all the way out
+and so the floor is never reached. Count mass is indifferent to both: 97
+to 98 percent of every 2026 file’s counts sit below the elastic peak and
+99.9 percent below the pileup peak, and the 4-element file concentrates
+at 297-662. One rule, five files, five sensible answers.</p>
+<p>The last bin is dropped before anything is measured. It is not a spectrum
+bin but the accumulator everything above the ADC range piles into, holding
+17454 counts on scan 55 while bins 4090-4094 hold none, so leaving it in
+anchors every inferred range to the right-hand edge of the axis.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.stack_mean">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">stack_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pieces</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#stack_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.stack_mean" title="Link to this definition">#</a></dt>
+<dd><p>Mean of several 1-D arrays of unequal length, padding with NaN.</p>
+<p>The same function, and the same reasoning, as <code class="docutils literal notranslate"><span class="pre">scan_viewer.stack_mean</span></code>.
+It is copied rather than imported because <code class="docutils literal notranslate"><span class="pre">scan_viewer</span></code> imports <em>this</em>
+module, so the dependency cannot run the other way.</p>
+<p>Row by row, never by interpolation: repeated scans step the same points,
+and one stopped part way is then simply short. A short scan leaves NaN
+where it did not reach, which is not the same as zero – the mean over the
+tail is over the scans that got there, and a point no scan reached comes
+back NaN and is left off the plot.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.write_aligned_columns">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">write_aligned_columns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#write_aligned_columns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.write_aligned_columns" title="Link to this definition">#</a></dt>
+<dd><p>Write <em>columns</em> side by side, space-aligned, under a commented header.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scan_viewer.write_columns</span></code> written for whitespace instead of CSV,
+because the beamline’s own <code class="docutils literal notranslate"><span class="pre">.dat</span></code> files are SPEC-shaped – a <code class="docutils literal notranslate"><span class="pre">#</span></code>
+header, an <code class="docutils literal notranslate"><span class="pre">#L</span></code> line of column names, space-separated numbers – and a
+file dropped beside them should read the same way. Every name here is one
+word, which is what lets the names be whitespace-separated at all.</p>
+<p>Each column is padded to the wider of its name and its widest value, so
+the table lines up for an eye as well as for <a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.loadtxt.html#numpy.loadtxt" title="(in NumPy v2.5)"><code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.loadtxt()</span></code></a>.</p>
+<p>Columns of different lengths are squared off with blanks at the bottom. A
+value that is NaN is written <code class="docutils literal notranslate"><span class="pre">nan</span></code> instead: a curve normalized by a
+monitor that read zero has real holes in it, and “nothing was measured
+here” must not look like “this curve stopped earlier”.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.same_grid">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">same_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">first</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#same_grid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.same_grid" title="Link to this definition">#</a></dt>
+<dd><p>Whether two X columns step the same points, over the length they share.</p>
+<p><a class="reference internal" href="#polartools.mca.SAME_X_STEPS" title="polartools.mca.SAME_X_STEPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">SAME_X_STEPS</span></code></a> of a step is the tolerance. Shaped after
+<code class="docutils literal notranslate"><span class="pre">scan_viewer.same_grid</span></code>; the point of it here is only to decide whether
+averaging the two is honest, so a disagreement is reported rather than
+acted on.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">SpectrumData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData" title="Link to this definition">#</a></dt>
+<dd><p>One MCA cube, summarised so that any frame range is cheap to total.</p>
+<p>Never holds the cube. What it holds is a cumulative sum per block of
+frames, raw and dead-time-corrected, each <code class="docutils literal notranslate"><span class="pre">(n_blocks</span> <span class="pre">+</span> <span class="pre">1,</span> <span class="pre">n_elements,</span>
+<span class="pre">n_bins)</span></code> float64 – see the module docstring for the measurements that
+shape this.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.path">
+<span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#polartools.mca.SpectrumData.path" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.master">
+<span class="sig-name descname"><span class="pre">master</span></span><a class="headerlink" href="#polartools.mca.SpectrumData.master" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.n_points">
+<span class="sig-name descname"><span class="pre">n_points</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.mca.SpectrumData.n_points" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.split">
+<span class="sig-name descname"><span class="pre">split</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.mca.SpectrumData.split" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.pol_fields">
+<span class="sig-name descname"><span class="pre">pol_fields</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#polartools.mca.SpectrumData.pol_fields" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.pol_field">
+<span class="sig-name descname"><span class="pre">pol_field</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.mca.SpectrumData.pol_field" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.have_dead_time">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">have_dead_time</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.have_dead_time" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.set_pol_field">
+<span class="sig-name descname"><span class="pre">set_pol_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData.set_pol_field"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData.set_pol_field" title="Link to this definition">#</a></dt>
+<dd><p>Split by retarder field <em>name</em>, one of <a class="reference internal" href="#polartools.mca.SpectrumData.pol_fields" title="polartools.mca.SpectrumData.pol_fields"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pol_fields</span></code></a>.</p>
+<p>Drops the half pyramid, which was built over the old field’s plus
+frames; the next contrast asked for rebuilds it.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.frames_per_row">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">frames_per_row</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.frames_per_row" title="Link to this definition">#</a></dt>
+<dd><p>Frames per primary-stream row, where the two divide evenly.</p>
+<p><code class="docutils literal notranslate"><span class="pre">None</span></code> when they do not – an aborted scan writes a ratio that means
+nothing (scan 125: 800 frames, 100 points declared, 9 taken).</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.frames_per_point">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">frames_per_point</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.frames_per_point" title="Link to this definition">#</a></dt>
+<dd><p>per row, times the rows of a dichro point.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Frames per plotted point</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.rows_per_point">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">rows_per_point</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.rows_per_point" title="Link to this definition">#</a></dt>
+<dd><p>1 but on a slow dichro scan.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Primary rows per plotted point</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.point_index">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">point_index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.point_index" title="Link to this definition">#</a></dt>
+<dd><p>Which plotted point each frame belongs to, as <code class="docutils literal notranslate"><span class="pre">(n_frames,)</span></code> ints.</p>
+<p><a class="reference internal" href="#polartools.mca.SpectrumData.row_index" title="polartools.mca.SpectrumData.row_index"><code class="xref py py-attr docutils literal notranslate"><span class="pre">row_index</span></code></a> everywhere but on a slow dichro scan, where a point
+is the <a class="reference internal" href="#polartools.mca.SpectrumData.rows_per_point" title="polartools.mca.SpectrumData.rows_per_point"><code class="xref py py-attr docutils literal notranslate"><span class="pre">rows_per_point</span></code></a> rows taken at one energy – the four
+polarization settings of a <code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">-</span> <span class="pre">-</span> <span class="pre">+</span></code> cycle.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.reduce_rows">
+<span class="sig-name descname"><span class="pre">reduce_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">column</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData.reduce_rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData.reduce_rows" title="Link to this definition">#</a></dt>
+<dd><p>A per-row primary column as one value per plotted point.</p>
+<p>The mean over the point’s rows, ignoring NaN, on a slow dichro scan –
+where the energy readback differs in the fifth decimal between the
+four rows of one point – and <em>column</em> itself otherwise.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.row_index">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">row_index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.row_index" title="Link to this definition">#</a></dt>
+<dd><p>Which primary-stream row each frame belongs to, as <code class="docutils literal notranslate"><span class="pre">(n_frames,)</span></code> ints.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> first, because it is the only exact answer: it resets
+to 1 at every point, so <code class="docutils literal notranslate"><span class="pre">cumsum(counter</span> <span class="pre">==</span> <span class="pre">1)</span> <span class="pre">-</span> <span class="pre">1</span></code> numbers the points
+however ragged the scan. On scan 125 – declared 100 points, aborted
+after 9, 800 frames written – it finds ten complete 80-frame blocks,
+where dividing by either point count gives nonsense.</p>
+<p>Even division second, for the 2025-1 vintage, which records no counter
+and is 1:1 anyway. <code class="docutils literal notranslate"><span class="pre">None</span></code> when neither works, and then the caller
+plots against frame number rather than inventing a mapping.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.multi_frame">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">multi_frame</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.multi_frame" title="Link to this definition">#</a></dt>
+<dd><p>Whether this scan took more than one vortex frame per point.</p>
+<p>The sgz layout, and the one condition under which the odd/even
+contrasts mean anything: with one frame per point there are no two
+halves to tell apart.</p>
+<p>Judged on the <em>median</em> point rather than the smallest. An aborted scan
+leaves a short trailing point – scan 125 writes ten 80-frame blocks
+against the nine rows its stream recorded – and that one ragged end
+says nothing about how the scan was run.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.odd_frames">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">odd_frames</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.odd_frames" title="Link to this definition">#</a></dt>
+<dd><p>Mask of the odd-numbered frames, counting from 1 within their point.</p>
+<p>Frame 1 of a point is odd, frame 2 even, and so on – the user’s
+numbering, and the only thing that fixes the sign of a difference, so
+it is repeated on every label that carries one.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> answers exactly, being a 1-based position that
+restarts at each point (1..88 on the sgz scans). Where a file lacks it
+the position within an evenly divided point stands in, and where
+neither is available there is no numbering to speak of and this is
+<code class="docutils literal notranslate"><span class="pre">None</span></code> – which only happens on scans that are not <code class="docutils literal notranslate"><span class="pre">multi_frame</span></code>
+anyway.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.half_mask">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">half_mask</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#polartools.mca.SpectrumData.half_mask" title="Link to this definition">#</a></dt>
+<dd><p>The frames of the first half, as a per-frame boolean.</p>
+<p><a class="reference internal" href="#polartools.mca.SpectrumData.odd_frames" title="polartools.mca.SpectrumData.odd_frames"><code class="xref py py-attr docutils literal notranslate"><span class="pre">odd_frames</span></code></a> under the parity split. Under the polarization
+split the frames whose row read the retarder field above the middle
+of its range: “plus” is the larger reading, the convention
+<code class="docutils literal notranslate"><span class="pre">_scan_viewer_base.reduce_dichro</span></code> uses, binary however many
+settings the readback shows.</p>
+<p>A frame past the last row the scan recorded – the detector can
+finish a point the scan never wrote down – takes the setting of the
+same place in the first point’s cycle, since the cycle is fixed;
+otherwise it would fall into the minus half by default. <code class="docutils literal notranslate"><span class="pre">None</span></code> when
+there is no split.</p>
+<p>Cached until <a class="reference internal" href="#polartools.mca.SpectrumData.set_pol_field" title="polartools.mca.SpectrumData.set_pol_field"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_pol_field()</span></code></a> changes the split, and read-only,
+since every caller shares the one array.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.roi_trend">
+<span class="sig-name descname"><span class="pre">roi_trend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">hi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">slot</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'roi'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData.roi_trend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData.roi_trend" title="Link to this definition">#</a></dt>
+<dd><p>Counts in bins <code class="docutils literal notranslate"><span class="pre">[lo,</span> <span class="pre">hi]</span></code> per frame, as <code class="docutils literal notranslate"><span class="pre">(n_frames,</span> <span class="pre">n_elements)</span></code>.</p>
+<p>Raw and dead-time corrected, both from the one pass – the correction
+is a per-frame, per-element factor, constant across bins, so summing
+the bins first and scaling after is the same number as scaling each bin
+and summing, for a fraction of the arithmetic.</p>
+<p>The pyramid cannot serve this: it is cumulative <em>per block</em>, so it has
+no frame interiors left to report. So this reads the cube, in
+<code class="docutils literal notranslate"><span class="pre">READ_CHUNK</span></code> blocks like <code class="xref py py-meth docutils literal notranslate"><span class="pre">_sum_slice()</span></code> – 0.08 s for 800 frames,
+1.0 s for 8000 – and the result is cached on <code class="docutils literal notranslate"><span class="pre">(lo,</span> <span class="pre">hi)</span></code>. One array
+answers every element selection and both dead-time variants, which is
+what keeps ticking an element off a redraw rather than a re-read.</p>
+<p><em>slot</em> is which cache the answer is kept in. Several callers want
+different ranges at the same time – the ROI band, and one band per
+computed monitor – and a single slot would make every redraw read
+the cube again for each of them. A slot each, rather than a dict of
+the last few ranges: a drag makes a new key per step, so an eviction
+policy would throw away the other bands’ arrays on every one of
+them. Nothing is evicted, so the cost is one such array per slot in
+use – 0.6 MB per slot on scan 597, and only for a monitor that has
+actually been divided by.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.weighted_trend">
+<span class="sig-name descname"><span class="pre">weighted_trend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">hi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">slot</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'fit'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData.weighted_trend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData.weighted_trend" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#polartools.mca.SpectrumData.roi_trend" title="polartools.mca.SpectrumData.roi_trend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">roi_trend()</span></code></a> with a weight per bin and element instead of a box.</p>
+<p><em>weights</em> is <code class="docutils literal notranslate"><span class="pre">(n_elements,</span> <span class="pre">hi</span> <span class="pre">-</span> <span class="pre">lo</span> <span class="pre">+</span> <span class="pre">1)</span></code>: element <code class="docutils literal notranslate"><span class="pre">e</span></code>’s value in
+a frame is <code class="docutils literal notranslate"><span class="pre">frame[e,</span> <span class="pre">lo:hi</span> <span class="pre">+</span> <span class="pre">1]</span> <span class="pre">&#64;</span> <span class="pre">weights[e]</span></code>. With the weights from
+<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_fit.area_weights()</span></code> that is the frame’s fitted peak
+area, and being linear in the frame it totals over points and halves
+exactly as an ROI sum does – which is why everything downstream of
+<a class="reference internal" href="#polartools.mca.SpectrumData.roi_trend" title="polartools.mca.SpectrumData.roi_trend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">roi_trend()</span></code></a> takes this unchanged. A row of NaN, for an element
+with no fit, gives that element NaN throughout.</p>
+<p>Dead time is applied per frame afterwards, as there: a factor
+constant across bins commutes with the dot product. Cached under
+<em>slot</em> on the window and the weights themselves, so refitting is a
+new pass and nothing else is.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.mca.SpectrumData.range_sum">
+<span class="sig-name descname"><span class="pre">range_sum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">first</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">last</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">dead_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'all'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/mca.html#SpectrumData.range_sum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.SpectrumData.range_sum" title="Link to this definition">#</a></dt>
+<dd><p>Total frames <em>first</em> to <em>last</em> inclusive, as <code class="docutils literal notranslate"><span class="pre">(n_elements,</span> <span class="pre">n_bins)</span></code>.</p>
+<p>Whole blocks come out of the pyramid by subtraction; the partial block
+at each end is read from the file. Clamped rather than refused, because
+one spin-box range is shared by scans of different length.</p>
+<p><em>part</em> picks which frames of each scan point are counted, numbering
+them from 1: <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;odd&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;even&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;difference&quot;</span></code> for
+odd minus even – “odd” being the first half of <a class="reference internal" href="#polartools.mca.SpectrumData.half_mask" title="polartools.mca.SpectrumData.half_mask"><code class="xref py py-attr docutils literal notranslate"><span class="pre">half_mask</span></code></a>,
+which is the plus frames on a slow dichro scan. Everything but
+<code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> needs <a class="reference internal" href="#polartools.mca.SpectrumData.half_mask" title="polartools.mca.SpectrumData.half_mask"><code class="xref py py-attr docutils literal notranslate"><span class="pre">half_mask</span></code></a>, and
+the first such call builds <code class="xref py py-meth docutils literal notranslate"><span class="pre">_half_pyramid()</span></code>; after that they are
+all subtractions and cost what <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> costs.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.COMPUTED_MONITORS">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">COMPUTED_MONITORS</span></span><a class="headerlink" href="#polartools.mca.COMPUTED_MONITORS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.TREND_POINT_AXIS">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">TREND_POINT_AXIS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'scan</span> <span class="pre">point'</span></span><a class="headerlink" href="#polartools.mca.TREND_POINT_AXIS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.mca.TREND_FRAME_AXIS">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">TREND_FRAME_AXIS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'frame'</span></span><a class="headerlink" href="#polartools.mca.TREND_FRAME_AXIS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.frame_pairs">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">frame_pairs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index_of</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">odd</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#frame_pairs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.frame_pairs" title="Link to this definition">#</a></dt>
+<dd><p>Each odd frame against the even frame beside it, within its point.</p>
+<p>The per-frame reading of “odd - even”, and the only one the frame axis
+can carry: a point’s mean is not a frame. Pairing is by position
+within the half, so frame 1 goes with frame 2, 3 with 4, and a point
+whose halves came out unequal drops its unpartnered tail rather than
+pairing across a point boundary.</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code> with <em>x</em> in the scan’s own frame numbers.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.divide_spectrum">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">divide_spectrum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">totals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sums</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">divisors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dead_time</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#divide_spectrum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.divide_spectrum" title="Link to this definition">#</a></dt>
+<dd><p><em>totals</em> divided as the trend divides: each half by its own monitor.</p>
+<p>The difference is rebuilt from its halves rather than divided whole,
+since it has no single divisor – (odd / mon_odd) - (even / mon_even),
+the same arithmetic as the trend’s normalised difference.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.recorded_scale">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">recorded_scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mon</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#recorded_scale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.recorded_scale" title="Link to this definition">#</a></dt>
+<dd><p>A monitor read from the master, spread from its points over frames.</p>
+<p>One value per scan point, so every frame of a point gets the same
+number. <code class="docutils literal notranslate"><span class="pre">(scale,</span> <span class="pre">note)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(None,</span> <span class="pre">why)</span></code> when the pairing cannot
+be made. <em>mon</em> is the column read from the master, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when
+it recorded none.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.computed_scale">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">computed_scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dead_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#computed_scale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.computed_scale" title="Link to this definition">#</a></dt>
+<dd><p>A computed monitor, reduced over the frames the trend reduces.</p>
+<p>A monitor in <a class="reference internal" href="#polartools.mca.COMPUTED_MONITORS" title="polartools.mca.COMPUTED_MONITORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">COMPUTED_MONITORS</span></code></a> is not a recorded channel: it
+is that element of this cube over the window its own monitor-ROI
+dialog chose – <em>bins</em>, the inclusive <code class="docutils literal notranslate"><span class="pre">(lo,</span> <span class="pre">hi)</span></code> the window’s
+<code class="docutils literal notranslate"><span class="pre">monitor_bins</span></code> gives. That makes it a per-<em>frame</em> number, and the granularity
+it is reduced to before dividing is the whole of whether the Combine
+box still says anything.</p>
+<p>Reduced to one value per scan point <strong>per parity</strong>, over exactly the
+frames on show, and then spread back over those frames. <em>window</em> is
+the shown frame range as <code class="docutils literal notranslate"><span class="pre">(first,</span> <span class="pre">stop)</span></code> inclusive, defaulting to
+all of them. It has to be known here: a point only half inside the
+range would otherwise have its signal totalled over the shown frames
+and its monitor over all of them, which is a 0.1-0.2% error on the
+partial point of scan 597 at frames 10-5455.</p>
+<p>Reducing this way is what lets <a class="reference internal" href="#polartools.mca.trend_points" title="polartools.mca.trend_points"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend_points()</span></code></a> total the half’s
+spectra, total this monitor over those same frames, and divide the
+two totals. That is now the arithmetic the pane performs, rather than
+a different one that happened to agree with it.</p>
+<p>What the rule does to a difference is worth knowing before reading
+one. Either computed monitor is an element of the cube the signal
+came out of, so it alternates itself, and dividing each half by its
+own parity carries that alternation into the result. Measured on
+scan 597 at the 7.41 keV line, which reads -2.048% raw: element 1
+alternates -2.414% over the band both monitors open on and -2.379%
+over the whole spectrum, so dividing by it gives +0.366% and
++0.333% – the asymmetry pulled most of the way out, since element 1
+is where the signal is. Element 7 holds almost none of the line, but
+it alternates about three times harder (-7.396% over that band,
+-7.134% whole) and so overshoots the other way, to +6.621% and
++6.189%: the sign flips.
+Dividing both halves by the point’s whole monitor would leave it at
+-2.053%, but that is not what was asked for: “sum ROI from odd
+numbered file, and the same for the even numbered”. Neither element
+is a quiet reference; read the raw columns the export writes beside
+the normalized ones to see what the division did.</p>
+<p>Spreading back over frames rather than returning one value per point
+is what lets <a class="reference internal" href="#polartools.mca.trend_points" title="polartools.mca.trend_points"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend_points()</span></code></a> take this exactly as it takes the
+values: it totals the divisor over a point’s frames and divides the
+totalled signal by it, once. So Sum divides each point by all of its
+frames, and Odd only, Even only and Odd - even divide each half by
+its own half, without a second reduction table to keep in step with
+the first.</p>
+<p><strong>A mean here, and not a sum</strong> – even though the pane now plots
+sums. What this returns is a per-<em>frame</em> divisor, and the reduction
+totals it over the point’s <code class="docutils literal notranslate"><span class="pre">n</span></code> frames to reach <code class="docutils literal notranslate"><span class="pre">n*m</span></code>, which is
+the denominator wanted. Summing here as well would make it
+<code class="docutils literal notranslate"><span class="pre">n**2</span> <span class="pre">*</span> <span class="pre">m</span></code>. The mean is not a leftover of the days when the pane
+averaged, and turning it into a sum is not the tidy-up it looks like.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.monitor_scale">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">monitor_scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mon</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'all'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dead_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#monitor_scale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.monitor_scale" title="Link to this definition">#</a></dt>
+<dd><p>The per-frame divisor for one scan. <code class="docutils literal notranslate"><span class="pre">(scale,</span> <span class="pre">note)</span></code>.</p>
+<p>It does not divide anything. <em>scale</em> is one number per frame of the
+whole scan, for the caller to hand to <a class="reference internal" href="#polartools.mca.trend_points" title="polartools.mca.trend_points"><code class="xref py py-func docutils literal notranslate"><span class="pre">trend_points()</span></code></a>, which
+totals it over a point’s frames and divides the totalled signal by
+the total once. Numerator and denominator reduced over the same
+frames and divided at the end – not divided frame by frame and then
+added, which would multiply every point by its own frame count.</p>
+<p><code class="docutils literal notranslate"><span class="pre">(None,</span> <span class="pre">why)</span></code> when nothing can be divided: no such channel, no
+frame-to-point map, or a monitor that is zero throughout. The caller
+then plots raw and says so, and – this is why both panes come
+through here – the exported <code class="docutils literal notranslate"><span class="pre">mon_</span></code> column drops out at exactly the
+same moment the normalized one does.</p>
+<p><em>window</em>, the shown frame range as <code class="docutils literal notranslate"><span class="pre">(first,</span> <span class="pre">stop)</span></code> inclusive, is
+passed on to <a class="reference internal" href="#polartools.mca.computed_scale" title="polartools.mca.computed_scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">computed_scale()</span></code></a> so that a point only half inside
+the range divides by the monitor of the frames that are shown. A
+recorded monitor has one value per point however many frames are on
+show, so it ignores the window.</p>
+<p>Where the divisor comes from is the difference between the two kinds
+of monitor – see <a class="reference internal" href="#polartools.mca.recorded_scale" title="polartools.mca.recorded_scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">recorded_scale()</span></code></a> and <a class="reference internal" href="#polartools.mca.computed_scale" title="polartools.mca.computed_scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">computed_scale()</span></code></a>.
+<em>mon</em> is the recorded column, for a recorded monitor; <em>bins</em> the
+window, for one in <a class="reference internal" href="#polartools.mca.COMPUTED_MONITORS" title="polartools.mca.COMPUTED_MONITORS"><code class="xref py py-data docutils literal notranslate"><span class="pre">COMPUTED_MONITORS</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.mca.trend_points">
+<span class="sig-prename descclassname"><span class="pre">polartools.mca.</span></span><span class="sig-name descname"><span class="pre">trend_points</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_values</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'all'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">half_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('odd',</span> <span class="pre">'even')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/mca.html#trend_points"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.mca.trend_points" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">xlabel,</span> <span class="pre">notes)</span></code> for one scan: the ROI against the axis.</p>
+<p><em>values</em> is per frame and already cut to the frames on show; <em>first</em>
+says which frame of the scan its first row is, so the frames can be
+put back against the points they belong to. <em>y</em> comes back per scan
+point, <strong>totalled</strong> over the shown frames the detector took there –
+one frame on every motor scan and on the whole 2025-1 vintage, 20 or
+80 on the 2026-3 energy scans, and fewer than that at either end of a
+restricted frame range.</p>
+<p><em>scale</em> is the per-frame divisor from <a class="reference internal" href="#polartools.mca.monitor_scale" title="polartools.mca.monitor_scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">monitor_scale()</span></code></a>, cut to
+the same frames as <em>values</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to total without dividing.
+It is totalled over each point’s frames alongside the values and
+divided in once at the end, so what comes back is a ratio of two
+totals over the same frames. Passing values that have already been
+divided, and a <em>scale</em> as well, would divide twice.</p>
+<p><em>part</em> is the Combine box: with anything but <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> the frames of a
+point are split by <a class="reference internal" href="#polartools.mca.SpectrumData.half_mask" title="polartools.mca.SpectrumData.half_mask"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SpectrumData.half_mask</span></code></a> and each half
+totalled on its own, the difference being of the two sums – which is
+what the spectrum pane next door has always shown, so the two panes
+now agree. The cost is that a point which ended up with 44 odd frames
+and 43 even ones reports the extra frame as signal in the <em>raw</em>
+difference; a note below says so, and the normalized difference
+divides each half by its own monitor and is unaffected.</p>
+<p>The result is as long as the whole scan, not as long as the part of it
+that has frames: a point outside the window comes back NaN. That is
+what keeps several scans averageable point by point, and what keeps
+the y values paired with the x column the master recorded.</p>
+<p><em>x_values</em> is the master’s <em>field</em> column, for <em>kind</em> <code class="docutils literal notranslate"><span class="pre">&quot;field&quot;</span></code>;
+<em>half_names</em> are what the two halves are called in the notes.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../master_file/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">polartools.master_file</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../pressure_calibration/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">polartools.pressure_calibration</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.NDATTR_PATH"><code class="docutils literal notranslate"><span class="pre">NDATTR_PATH</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.ARRAY_COUNTER_ATTR"><code class="docutils literal notranslate"><span class="pre">ARRAY_COUNTER_ATTR</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.PRIMARY_STREAM_PATH"><code class="docutils literal notranslate"><span class="pre">PRIMARY_STREAM_PATH</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.DT_SOURCES"><code class="docutils literal notranslate"><span class="pre">DT_SOURCES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.PYRAMID_BLOCKS"><code class="docutils literal notranslate"><span class="pre">PYRAMID_BLOCKS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.READ_CHUNK"><code class="docutils literal notranslate"><span class="pre">READ_CHUNK</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.MAX_TOTAL_FRAMES"><code class="docutils literal notranslate"><span class="pre">MAX_TOTAL_FRAMES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.BIN_MASS_QUANTILE"><code class="docutils literal notranslate"><span class="pre">BIN_MASS_QUANTILE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.BIN_RANGE_MARGIN"><code class="docutils literal notranslate"><span class="pre">BIN_RANGE_MARGIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.DICHRO_HINT"><code class="docutils literal notranslate"><span class="pre">DICHRO_HINT</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.POLARIZATION_CANDIDATES"><code class="docutils literal notranslate"><span class="pre">POLARIZATION_CANDIDATES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.POLARIZATION_ATOL"><code class="docutils literal notranslate"><span class="pre">POLARIZATION_ATOL</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.DICHRO_STREAM_PATH"><code class="docutils literal notranslate"><span class="pre">DICHRO_STREAM_PATH</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.MAX_POLARIZATION_PERIOD"><code class="docutils literal notranslate"><span class="pre">MAX_POLARIZATION_PERIOD</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SAME_X_STEPS"><code class="docutils literal notranslate"><span class="pre">SAME_X_STEPS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.is_multi_frame_scan"><code class="docutils literal notranslate"><span class="pre">is_multi_frame_scan()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.scan_axis_field"><code class="docutils literal notranslate"><span class="pre">scan_axis_field()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.hint_scalar"><code class="docutils literal notranslate"><span class="pre">hint_scalar()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.stream_length"><code class="docutils literal notranslate"><span class="pre">stream_length()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.polarization_period"><code class="docutils literal notranslate"><span class="pre">polarization_period()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.rows_per_dichro_point"><code class="docutils literal notranslate"><span class="pre">rows_per_dichro_point()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.polarization_fields"><code class="docutils literal notranslate"><span class="pre">polarization_fields()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.primary_fields"><code class="docutils literal notranslate"><span class="pre">primary_fields()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.read_primary_field"><code class="docutils literal notranslate"><span class="pre">read_primary_field()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.infer_bin_range"><code class="docutils literal notranslate"><span class="pre">infer_bin_range()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.stack_mean"><code class="docutils literal notranslate"><span class="pre">stack_mean()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.write_aligned_columns"><code class="docutils literal notranslate"><span class="pre">write_aligned_columns()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.same_grid"><code class="docutils literal notranslate"><span class="pre">same_grid()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData"><code class="docutils literal notranslate"><span class="pre">SpectrumData</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.path"><code class="docutils literal notranslate"><span class="pre">SpectrumData.path</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.master"><code class="docutils literal notranslate"><span class="pre">SpectrumData.master</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.n_points"><code class="docutils literal notranslate"><span class="pre">SpectrumData.n_points</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.split"><code class="docutils literal notranslate"><span class="pre">SpectrumData.split</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.pol_fields"><code class="docutils literal notranslate"><span class="pre">SpectrumData.pol_fields</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.pol_field"><code class="docutils literal notranslate"><span class="pre">SpectrumData.pol_field</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.have_dead_time"><code class="docutils literal notranslate"><span class="pre">SpectrumData.have_dead_time</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.set_pol_field"><code class="docutils literal notranslate"><span class="pre">SpectrumData.set_pol_field()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.frames_per_row"><code class="docutils literal notranslate"><span class="pre">SpectrumData.frames_per_row</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.frames_per_point"><code class="docutils literal notranslate"><span class="pre">SpectrumData.frames_per_point</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.rows_per_point"><code class="docutils literal notranslate"><span class="pre">SpectrumData.rows_per_point</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.point_index"><code class="docutils literal notranslate"><span class="pre">SpectrumData.point_index</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.reduce_rows"><code class="docutils literal notranslate"><span class="pre">SpectrumData.reduce_rows()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.row_index"><code class="docutils literal notranslate"><span class="pre">SpectrumData.row_index</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.multi_frame"><code class="docutils literal notranslate"><span class="pre">SpectrumData.multi_frame</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.odd_frames"><code class="docutils literal notranslate"><span class="pre">SpectrumData.odd_frames</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.half_mask"><code class="docutils literal notranslate"><span class="pre">SpectrumData.half_mask</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.roi_trend"><code class="docutils literal notranslate"><span class="pre">SpectrumData.roi_trend()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.weighted_trend"><code class="docutils literal notranslate"><span class="pre">SpectrumData.weighted_trend()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.SpectrumData.range_sum"><code class="docutils literal notranslate"><span class="pre">SpectrumData.range_sum()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.COMPUTED_MONITORS"><code class="docutils literal notranslate"><span class="pre">COMPUTED_MONITORS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.TREND_POINT_AXIS"><code class="docutils literal notranslate"><span class="pre">TREND_POINT_AXIS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.TREND_FRAME_AXIS"><code class="docutils literal notranslate"><span class="pre">TREND_FRAME_AXIS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.frame_pairs"><code class="docutils literal notranslate"><span class="pre">frame_pairs()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.divide_spectrum"><code class="docutils literal notranslate"><span class="pre">divide_spectrum()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.recorded_scale"><code class="docutils literal notranslate"><span class="pre">recorded_scale()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.computed_scale"><code class="docutils literal notranslate"><span class="pre">computed_scale()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.monitor_scale"><code class="docutils literal notranslate"><span class="pre">monitor_scale()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.mca.trend_points"><code class="docutils literal notranslate"><span class="pre">trend_points()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/APS-4ID-POLAR/polartools/edit/main/docs/source/api/polartools/mca/index.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/polartools/mca/index.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, UChicago Argonne, LLC.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

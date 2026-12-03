@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=cb5c12e8"></script>
+    <script src="../../_static/documentation_options.js?v=d82b1a1c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.6.0.post45+g0ff979574" />
+  <meta name="docsearch:version" content="0.7.0.post27+g98599936a" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -216,6 +216,13 @@
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../examples/xmcd_gui.html">
     XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/xanes_gui.html">
+    XANES GUI
   </a>
 </li>
 
@@ -418,6 +425,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../api/polartools/index.html">
     polartools
   </a>
@@ -543,7 +557,7 @@
   <h1>Source code for polartools.spectrum_fit</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Gaussian peak fitting for the spectrum viewer's trend.</span>
 
-<span class="sd">The trend in :mod:`spectrum_viewer` totals a box ROI per frame. This module</span>
+<span class="sd">The trend in :mod:`polartools.gui.spectrum_viewer` totals a box ROI per frame. This module</span>
 <span class="sd">offers the alternative of fitting several Gaussians and a background over a</span>
 <span class="sd">window of bins, and taking the *area* of the chosen peaks instead -- for lines</span>
 <span class="sd">that overlap, or sit on a background a box cannot take out.</span>

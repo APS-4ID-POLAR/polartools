@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=cb5c12e8"></script>
+    <script src="../_static/documentation_options.js?v=d82b1a1c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.6.0.post45+g0ff979574" />
+  <meta name="docsearch:version" content="0.7.0.post27+g98599936a" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -219,6 +219,13 @@
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="xmcd_gui.html">
     XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="xanes_gui.html">
+    XANES GUI
   </a>
 </li>
 
@@ -423,6 +430,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../api/polartools/index.html">
     polartools
   </a>
@@ -565,7 +579,8 @@
 directory: a scan browser, a fluorescence-spectrum viewer, and an image-stack
 viewer. They were developed at the beamline as standalone scripts and are now
 part of the package, so they install and update with everything else.</p>
-<p>Only the browser has a console script; it opens the other two itself.</p>
+<p>The browser opens the other two itself; each also has its own console script
+(<code class="docutils literal notranslate"><span class="pre">spectrum-viewer</span></code>, <code class="docutils literal notranslate"><span class="pre">image-viewer</span></code>).</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>scan-viewer<span class="w"> </span><span class="o">[</span>directory<span class="o">]</span>
 </pre></div>
 </div>
@@ -643,7 +658,7 @@ spectra into the master file. They go into a file of their own, named in
 <p>holding <code class="docutils literal notranslate"><span class="pre">entry/data/data</span></code> shaped <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">elements,</span> <span class="pre">bins)</span></code>. The browser’s
 <strong>Spc</strong> button opens that file for the selected scan. It can also be opened
 directly:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>polartools.spectrum_viewer<span class="w"> </span>path/to/scan_000055_master.hdf
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>spectrum-viewer<span class="w"> </span>path/to/scan_000055_master.hdf
 </pre></div>
 </div>
 <p>Both the master file and the spectrum file itself are accepted — the master is
@@ -656,13 +671,7 @@ on one test scan element 3 runs 8–33% dead while element 6 runs 0.2%, so seven
 raw curves in a window meant for comparing elements state a wrong conclusion
 about the hardware rather confidently. The checkbox turns it off.</p>
 <p>The <strong>Combine</strong> box handles scans that took more than one frame per point, and
-<code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> / <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> are offered as monitors. On softglue
-scans <code class="docutils literal notranslate"><span class="pre">sgz_vortex_histdma_hist</span></code> is offered as well: the softglue’s own I0 for
-each state, so odd (plus) frames are divided by its column 0 and even (minus)
-frames by its column 1. With that monitor the window reduces exactly as the
-beamline’s <code class="docutils literal notranslate"><span class="pre">process_vortex_xmcd</span></code> does: summed elements become their mean,
-<strong>Sum</strong> is the mean of the plus and minus ratios (the XAS), and <strong>Odd − even</strong>
-is the XMCD. The spectra
+<code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> / <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> are offered as monitors. The spectra
 can be divided by the monitor too: the <strong>/ monitor</strong> tick beside Log Y uses the
 monitor picked for the ROI trend. Each spectrum is divided by the monitor
 summed over the same frames, and under a contrast each half by its own.</p>
@@ -698,7 +707,7 @@ two writers — the pvapy streaming consumer (a sibling file named in
 <code class="docutils literal notranslate"><span class="pre">pva_streaming</span></code>) or an areaDetector plugin (a per-detector subdirectory, named
 in <code class="docutils literal notranslate"><span class="pre">detectors_file_relative_path</span></code>). The viewer resolves either, and falls back
 to deriving <code class="docutils literal notranslate"><span class="pre">pva_&lt;stem&gt;.h5</span></code> when the master records neither.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>polartools.image_viewer<span class="w"> </span>path/to/pva_tise2_2_00006.h5<span class="w"> </span><span class="o">[</span>more.h5<span class="w"> </span>...<span class="o">]</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>image-viewer<span class="w"> </span>path/to/pva_tise2_2_00006.h5<span class="w"> </span><span class="o">[</span>more.h5<span class="w"> </span>...<span class="o">]</span>
 </pre></div>
 </div>
 <p>Built on pyqtgraph: pan/zoom, level and colormap control, rectangular ROIs
@@ -708,6 +717,40 @@ against frame number. Several files can be opened side by side with ROIs
 shared between the panels.</p>
 <p>Compressed frames (LZ4, bitshuffle) need <code class="docutils literal notranslate"><span class="pre">hdf5plugin</span></code>, which is a dependency
 of the package and imported for its codec registration.</p>
+</section>
+<section id="from-a-notebook">
+<h2>From a notebook<a class="headerlink" href="#from-a-notebook" title="Link to this heading">#</a></h2>
+<p>The reading and reduction behind the three windows are ordinary library
+modules, importable without Qt:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Module</p></th>
+<th class="head"><p>What the viewers use it for</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/polartools/master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a></p></td>
+<td><p>listing, <code class="docutils literal notranslate"><span class="pre">read_scan_info</span></code>, <code class="docutils literal notranslate"><span class="pre">read_stream</span></code>, baseline and metadata, finding the <code class="docutils literal notranslate"><span class="pre">Img</span></code>/<code class="docutils literal notranslate"><span class="pre">Spc</span></code> files</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/polartools/scan_analysis/index.html#module-polartools.scan_analysis" title="polartools.scan_analysis"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.scan_analysis</span></code></a></p></td>
+<td><p>mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/polartools/mca/index.html#module-polartools.mca" title="polartools.mca"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.mca</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SpectrumData</span></code> and the spectrum viewer’s trend</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/polartools/image_stack/index.html#module-polartools.image_stack" title="polartools.image_stack"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.image_stack</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ImageData</span></code> and box-ROI metrics</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools</span><span class="w"> </span><span class="kn">import</span> <span class="n">master_file</span>
+
+<span class="n">info</span> <span class="o">=</span> <span class="n">master_file</span><span class="o">.</span><span class="n">read_scan_info</span><span class="p">(</span><span class="s2">"scan_000025_master.hdf"</span><span class="p">)</span>
+<span class="n">columns</span> <span class="o">=</span> <span class="n">master_file</span><span class="o">.</span><span class="n">read_stream</span><span class="p">(</span><span class="s2">"scan_000025_master.hdf"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"preamp1_count"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>These are the functions the windows call, so a notebook gets the same numbers.</p>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
@@ -725,6 +768,7 @@ not. Keep the subdirectory layout intact when copying data off the beamline.</p>
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="xmcd_gui.html"><span class="std std-doc">XMCD GUI</span></a> — interactive XMCD normalization</p></li>
+<li><p><a class="reference internal" href="xanes_gui.html"><span class="std std-doc">XANES GUI</span></a> — interactive XANES normalization</p></li>
 <li><p><a class="reference internal" href="flyscan_dichro.html"><span class="std std-doc">Flyscan dichroism</span></a> — the post-scan flyscan viewer</p></li>
 <li><p><a class="reference internal" href="process_images.html"><span class="std std-doc">Image processing</span></a> — the scriptable image reduction API</p></li>
 </ul>
@@ -781,6 +825,7 @@ not. Keep the subdirectory layout intact when copying data off the beamline.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-scan-browser">The scan browser</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spectrum-viewer-spc">The spectrum viewer — <code class="docutils literal notranslate"><span class="pre">Spc</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-image-viewer-img">The image viewer — <code class="docutils literal notranslate"><span class="pre">Img</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-notebook">From a notebook</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting">Troubleshooting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>

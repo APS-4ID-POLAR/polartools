@@ -1,0 +1,1501 @@
+polartools.scan_analysis
+========================
+
+.. py:module:: polartools.scan_analysis
+
+.. autoapi-nested-parse::
+
+   Reduce scans read from master files: grids, contrasts, averages, fits.
+
+   Mesh-scan grids, the four-quadrant (dichro) and lock-in XMCD reductions,
+   grouping and averaging of repeated scans, curve statistics, the scipy peak
+   fits, curve arithmetic, trends and column export. Builds on
+   :mod:`polartools.master_file`.
+
+   This is the analysis the scan viewer (:mod:`polartools.gui.scan_viewer`)
+   runs, moved out of it unchanged (#135) so that notebooks get the same
+   numbers. The docstrings still speak of the viewer's behaviour and record the
+   scan numbers that settled each default.
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.scan_analysis.SPLIT_ATOL
+   polartools.scan_analysis.ENERGY_ATOL
+   polartools.scan_analysis.PR_ATOL
+   polartools.scan_analysis.CONTRASTS
+   polartools.scan_analysis.CONTRAST_LABELS
+   polartools.scan_analysis.CONTRAST_SOURCES
+   polartools.scan_analysis.TEMPERATURE_FIELD
+   polartools.scan_analysis.TEMPERATURE_ATOL
+   polartools.scan_analysis.GROUP_FIELDS
+   polartools.scan_analysis.SAMPLE_STAGES
+   polartools.scan_analysis.SAME_X_STEPS
+   polartools.scan_analysis.REDUCE_DETECTORS
+   polartools.scan_analysis.REDUCE_MONITORS
+   polartools.scan_analysis.BEAM_GONE_FRACTION
+   polartools.scan_analysis.STATS_FIT_COLUMNS
+   polartools.scan_analysis.STATS_MIX_COLUMN
+   polartools.scan_analysis.TREND_QUANTITIES
+   polartools.scan_analysis.TREND_X_SCAN
+   polartools.scan_analysis.BASELINE_TREND_NOISE
+   polartools.scan_analysis.BASELINE_TREND_SNR
+   polartools.scan_analysis.GRID_LEVEL_MARGIN
+   polartools.scan_analysis.PEAK_SHAPES
+   polartools.scan_analysis.PEAK_MIX
+   polartools.scan_analysis.PEAK_MIX_RAIL
+   polartools.scan_analysis.PEAK_FIT_MIN_POINTS
+   polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT
+   polartools.scan_analysis.PEAK_SEED_PROMINENCE
+   polartools.scan_analysis.PEAK_FIT_MULTI_MAXFEV
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.scan_analysis.reduce_defaults
+   polartools.scan_analysis.merge_grids
+   polartools.scan_analysis.read_grid
+   polartools.scan_analysis.read_dichro_grid
+   polartools.scan_analysis.lone_dropouts
+   polartools.scan_analysis.grid_stats
+   polartools.scan_analysis.step_groups
+   polartools.scan_analysis.stack_mean
+   polartools.scan_analysis.group_curve
+   polartools.scan_analysis.collect_uniques
+   polartools.scan_analysis.absorption
+   polartools.scan_analysis.reduce_dichro
+   polartools.scan_analysis.reduce_lockin
+   polartools.scan_analysis.xncd_partner
+   polartools.scan_analysis.baseline_trend_fields
+   polartools.scan_analysis.lockin_groups
+   polartools.scan_analysis.scan_signature
+   polartools.scan_analysis.sample_atol
+   polartools.scan_analysis.scan_groups
+   polartools.scan_analysis.curve_step
+   polartools.scan_analysis.same_grid
+   polartools.scan_analysis.contrast_units
+   polartools.scan_analysis.averaged_units
+   polartools.scan_analysis.read_contrast_columns
+   polartools.scan_analysis.curve_stats
+   polartools.scan_analysis.peak_fit
+   polartools.scan_analysis.fit_columns
+   polartools.scan_analysis.peak_fit_multi
+   polartools.scan_analysis.peak_model
+   polartools.scan_analysis.peak_parts
+   polartools.scan_analysis.combine_curves
+   polartools.scan_analysis.combine_name
+   polartools.scan_analysis.trend_points
+   polartools.scan_analysis.fit_export_columns
+   polartools.scan_analysis.export_table
+   polartools.scan_analysis.write_columns
+
+
+Module Contents
+---------------
+
+.. py:data:: SPLIT_ATOL
+   :value: 0.03
+
+
+.. py:data:: ENERGY_ATOL
+   :value: 0.0001
+
+
+.. py:data:: PR_ATOL
+   :value: 0.1
+
+
+.. py:data:: CONTRASTS
+   :value: ('xas', 'xmcd', 'xmucd', 'xncd')
+
+
+.. py:data:: CONTRAST_LABELS
+
+.. py:data:: CONTRAST_SOURCES
+
+.. py:data:: TEMPERATURE_FIELD
+   :value: 'temp_336_4idg_loop1'
+
+
+.. py:data:: TEMPERATURE_ATOL
+   :value: 2.0
+
+
+.. py:data:: GROUP_FIELDS
+
+.. py:data:: SAMPLE_STAGES
+
+.. py:data:: SAME_X_STEPS
+   :value: 0.5
+
+
+.. py:data:: REDUCE_DETECTORS
+   :value: ('eiger_stats1_total', 'vortex_total_roi1', 'vortex_total_roi2', '4idbI1', '4idgI1', '4idhI1',...
+
+
+.. py:data:: REDUCE_MONITORS
+   :value: ('4idgI0', '4idbI0', '4idhI0', 'bI0', 'gI0', 'hI0', 'Time1')
+
+
+.. py:data:: BEAM_GONE_FRACTION
+   :value: 0.05
+
+
+.. py:data:: STATS_FIT_COLUMNS
+   :value: ['Fit center', 'Fit FWHM', 'Fit height', 'Fit area', 'R2']
+
+
+.. py:data:: STATS_MIX_COLUMN
+   :value: 'Fit eta'
+
+
+.. py:data:: TREND_QUANTITIES
+
+.. py:data:: TREND_X_SCAN
+   :value: 'Scan number'
+
+
+.. py:data:: BASELINE_TREND_NOISE
+   :value: 0.0001
+
+
+.. py:data:: BASELINE_TREND_SNR
+   :value: 10.0
+
+
+.. py:function:: reduce_defaults(path: pathlib.Path, channels: list[str], transmission: bool = True) -> tuple[str, str]
+
+   
+   A detector and monitor to open the reduction on: the scan's, then a live pair.
+
+   The hints are asked first -- they name the signal the scan was run to
+   watch and the channel it counted against -- but only as a pair, since half
+   a hint is not a reduction the scan described. Whatever comes out of that
+   is then tried, and :data:`REDUCE_DETECTORS` and :data:`REDUCE_MONITORS`
+   walked until one pair gives a finite absorption, the monitor varied first
+   as the usual culprit.
+
+   That last step is not belt and braces. A hint naming a channel that is
+   recorded but dead opens the scan on four empty panels, which reads exactly
+   like a scan with nothing in it, and on the test directory only 1 of the 14
+   reducible scans survives its own hints. Probing first, all 14 open on the
+   pair the offline reduction was in fact run with.
+
+   A lock-in scan asks the hints for nothing but the monitor. Its detector is
+   the lock-in's own :data:`DC_FIELD`, which is the channel the AC difference
+   beside it was measured against; the scan still hints the ordinary
+   detectors, and reducing on one of those would pair the modulated
+   difference with a channel that never saw the modulation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: GRID_LEVEL_MARGIN
+   :value: 5.0
+
+
+.. py:function:: merge_grids(grids: list[dict]) -> dict
+
+   
+   Several rasters over the same two motors laid onto one, or the only one.
+
+   A map stopped part way is finished by a second scan started where it
+   left off -- scan 39 of Ryan_26-3/sro reached h = 0.985 of 1.3, and scan
+   41 began again there, at half the step -- so the two belong on one pair
+   of axes. Each axis takes every level any of the scans has; levels nearer
+   than a hundredth of the finest step are one, which absorbs what two
+   setpoint lists differ by in the last bits. A cell measured more than
+   once is the mean of its finite values, and ``averaged`` counts them (the
+   52 cells of the h = 0.985 row both scans measured). Uneven steps are
+   left as they are: :func:`axis_edges` sizes each cell from its own
+   neighbours.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_grid(path: pathlib.Path, value_field: str, monitor_field: str = '', stream: str = PRIMARY_STREAM, transmission: bool = False) -> dict | None
+
+   
+   *value_field* laid out over a two-motor grid scan, or ``None``.
+
+   ``None`` means "not a raster": a two-motor ``inner_product`` scan moves both
+   motors together, so its axes have as many levels as there are points and the
+   product test in :func:`_build_grid` fails, which is exactly what tells the
+   two plans apart without relying on the plan name.
+
+   A reduced stream carries the same raster at one point per mesh position --
+   a dichro mesh scan's XAS and XMCD maps -- under its own positional axis
+   names, which the stream spec supplies. There it is read only for a scan
+   that declares itself a mesh: a magneto-chiral scan leaves two positioners
+   in the same stream, and its inner one is a setting, not a coordinate.
+   Those axis fields are averaged readbacks with no setpoint beside them, so
+   they are gathered back onto the declared raster first -- see
+   :func:`_snap_grid_axes`.
+
+   With *monitor_field* the cells are divided by it, or -- *transmission* --
+   taken as ``log(monitor/value)`` instead, the two forms :func:`absorption`
+   offers. The same choice the XMCD panels make, so a map of a transmission
+   measurement reads in the same units its panels would.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_dichro_grid(path: pathlib.Path, detector_field: str, monitor_field: str, stream: str = PRIMARY_STREAM, transmission: bool = False) -> list[tuple[str, dict]] | None
+
+   
+   XAS and XMCD maps from a two-motor mesh scan with polarization pairing.
+
+   A dichro mesh steps the retarder between its two settings at every grid
+   cell -- :data:`PR_FIELD` toggles, the magnet stays put -- so each cell
+   carries one measurement per helicity. The absorption is the usual
+   detector/monitor (or its log in transmission), averaged over the plus
+   and minus retarder groups to give XAS, and differenced to give XMCD.
+   This is :func:`reduce_dichro`'s split applied per cell instead of per
+   energy, with the field axis dropped because a mesh scan has none to
+   split on.
+
+   Returns ``[("xas", grid), ("xmcd", grid)]`` in the shape
+   :meth:`HdfViewer._plot_grids` already consumes, or ``None`` when the
+   scan is not a dichro mesh -- no second motor, no retarder, only one
+   retarder setting, or missing detector/monitor columns.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: lone_dropouts(monitor: numpy.ndarray) -> numpy.ndarray
+
+   
+   Mask the points where the beam was gone for that point alone.
+
+   A dropout is a point whose *monitor* has collapsed to less than
+   :data:`BEAM_GONE_FRACTION` of the column's own median. Every channel goes
+   with it -- on scan 239's row 367 the monitor reads 5372 against a median
+   of 1.85e6, ``LockDC`` 5502 against 713000 -- so the point carries no
+   measurement at all, and in the reduction it drags a whole energy bin with
+   it: 239's XMuCD spans 0.511 with that row in and 0.0262 with it out.
+
+   Unlike :func:`clipped_limits` above this needs no amount typed into it,
+   and the difference is worth stating because the two sit side by side. The
+   clip is a judgement -- where a peak stops being signal is not written in
+   the data. This is not: a monitor measures the beam arriving, and a beam
+   that is arriving at 2% of normal has gone. The two populations are forty
+   apart with nothing between them, so the threshold is a reading rather than
+   a choice.
+
+   Only *isolated* dropouts are masked -- both neighbours must be live. A run
+   of them is not a spike but a dump, and the scan should show it: of the 24
+   scans in these directories carrying a dead point, 17 carry nothing but
+   single ones and 7 were taken while the beam was down, scan 244 for 265
+   consecutive rows. Deleting that would hide a quarter of the run behind a
+   curve that looked fine. Length, not depth, is what tells the two apart --
+   scan 89's one dead row is 5% of a 20-point scan and still a spike.
+
+   Neighbours are the rows either side *in acquisition order*, so this wants
+   one file's column at a time: run two files together and the join would
+   stand one scan's last row next to another's first.
+
+   What this deliberately will not catch is a spike the monitor knew nothing
+   about. Reduced index 80 of scans 239 and 242 (E = 7.26907) is a 13-sigma
+   one-point excursion with the monitor at 0.91 of median and all four raw
+   rows agreeing to four decimals -- a monochromator glitch, reproduced in
+   every repeat. It is data, and it stays.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: grid_stats(grid: dict) -> dict[str, float | None]
+
+   
+   Max/min of a grid and the (x, y) they sit at.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: step_groups(columns: list[numpy.ndarray], steps: int, atol: float, average: bool) -> list[tuple[tuple[float, ...], list[int]]]
+
+   
+   The curves a mesh's inner axes fall into: a value each, and the steps at it.
+
+   One group per step by default, so a magnet current cycled over
+   ``[1, -1, -1, 1]`` gives four curves and the two measurements of each field
+   stay apart. With *average* the steps whose readbacks agree to within *atol*
+   are gathered instead, and the same pattern gives one curve per field, ``+I``
+   and ``-I``. None of this compares readbacks for equality: a step stands at
+   the *median* of what it read, which the rows a supply spent ramping or
+   settling to its set point cannot drag off the value it held for the rest.
+
+   One *column* per axis, so a step is a position in all of them at once and
+   a value is a tuple. Gathering needs every axis to agree: the polarization
+   and the magnet of a fixed-polarization scan repeat on different periods,
+   and two steps sharing a current but not a polarization are two
+   measurements, not a repeat of one.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stack_mean(pieces: list[numpy.ndarray], rows: int) -> numpy.ndarray
+
+   
+   The mean of *pieces* row by row over *rows*, counting only the finite.
+
+   A measurement stopped part way leaves its last rows short, so a row only
+   some of the pieces reached is the mean of those and a row none of them
+   reached comes back NaN -- never a short piece quietly read as zero.
+   Shared by the repeats within one scan and the repeats across several,
+   which are the same reduction asked for twice.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: group_curve(x: numpy.ndarray, y: numpy.ndarray, steps: int, members: list[int]) -> tuple[numpy.ndarray, numpy.ndarray]
+
+   
+   One group's curve: the points its *members* took, one per mesh row.
+
+   A group covering a single step is that step's slice of the stream. One
+   covering several -- the repeats within a current pattern -- is their mean
+   row by row, the same reduction ``process_data.process_xmucd`` makes of the
+   same measurement. A scan stopped part way leaves its last row short, so
+   rows a step never reached are left out of the mean rather than counted.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: collect_uniques(values: numpy.ndarray, atol: float) -> numpy.ndarray
+
+   
+   The distinct settings in *values*, counting any two within *atol* as one.
+
+   ``process_data.collect_uniques`` verbatim. A readback never repeats
+   exactly, so the settings have to be found by distance; the first value of
+   each cluster is the one kept, which is why the result follows the sorted
+   order rather than the order measured.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: absorption(detector: numpy.ndarray, monitor: numpy.ndarray, transmission: bool) -> numpy.ndarray
+
+   
+   ``log(monitor/detector)`` or ``detector/monitor``, NaN where not finite.
+
+   A dead I0 gives an infinity rather than an exception, and treating that as
+   missing drops it out of a group's mean instead of poisoning the mean with
+   it. Every point coming back NaN is how a dead channel is recognised --
+   see :meth:`HdfViewer._contrast_message`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: reduce_dichro(energy: numpy.ndarray, pr: numpy.ndarray, current: numpy.ndarray, detector: numpy.ndarray, monitor: numpy.ndarray, *, transmission: bool = True) -> dict
+
+   
+   Split raw per-point columns into XAS, XMCD, XMuCD and XNCD.
+
+   ``xmucd_reduce.reduce_columns`` transcribed -- see the note above
+   :data:`CONTRASTS` for why it is copied rather than imported. The model is
+   ``mu(p, B) = A + C*p + D*B + E*p*B`` with the helicity *p* and the field
+   *B* both +/-1, so grouping one energy's points into the four (p, B)
+   quadrants separates the terms: XAS is A, XMCD 2E, XMuCD 2D and XNCD 2C.
+
+   "Plus" is the largest magnet current and the largest retarder readback.
+   The split stays binary however many settings the readback bins into -- a
+   ramping kepco gives five on scan 96 -- because what is being asked is
+   which side of the measurement a point is on, not which setting it sat at.
+
+   Returns ``energy`` and one array per entry of :data:`CONTRASTS`, covering
+   only the energies whose four groups all hold a finite point, plus
+   ``n_points`` (points consumed), ``n_finite`` (of those, how many gave a
+   usable absorption -- zero means the detector or the monitor is dead),
+   ``n_energies``, ``n_complete`` and ``n_steps`` (distinct field settings).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: reduce_lockin(energy: numpy.ndarray, current: numpy.ndarray, detector: numpy.ndarray, ac: numpy.ndarray, monitor: numpy.ndarray, *, transmission: bool = True) -> dict
+
+   
+   Split a lock-in scan's columns into XAS, XMCD, XMuCD and XNCD.
+
+   ``xmucd_reduce.reduce_lockin_columns`` transcribed, in its
+   :data:`MODE_LOCKIN_POL` sense -- see the note above :data:`CONTRASTS` for
+   why it is copied rather than imported, and above :data:`MODE_DICHRO` for
+   why the other lock-in sense is not here.
+
+   The lock-in oscillates the retarder, so the helicity difference is
+   measured directly on *ac* and only the field is stepped: each energy has
+   two groups rather than :func:`reduce_dichro`'s four. Writing the field as
+   s = +/-1::
+
+       dc(s) = A + D*s                 ac(s) = k*(C + E*s)
+       xas   = mean([dc(+), dc(-)])    xncd  = ac(+) + ac(-)
+       xmucd = dc(+) - dc(-)           xmcd  = ac(+) - ac(-)
+
+   *ac* is used exactly as handed in -- the caller has already subtracted
+   :data:`ACOFF_FIELD` -- so it carries the lock-in's own units and gain,
+   with neither the monitor nor *transmission* applied. The AC-derived
+   panels therefore cannot be read against the DC-derived ones by magnitude;
+   the returned ``sources`` says which is which.
+
+   Returns what :func:`reduce_dichro` returns. ``n_steps`` must reach 2
+   before any energy completes, so a single file at one field gives nothing
+   -- which is the usual case here, the field being stepped between files.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: xncd_partner(result: dict) -> str
+
+   
+   The contrast XNCD's leakage is read against: the other one off its channel.
+
+   XNCD is even in the field, so the sample cannot make it and whatever
+   shows there is the helicity average failing to cancel. The same leakage
+   sits in exactly one other panel -- XMuCD in the dichro reduction, where
+   both come off the DC channel, and XMCD in the lock-in one, where both
+   come off AC. Comparing across the two would set an absorption against a
+   raw lock-in difference, and the ratio would mean nothing.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: baseline_trend_fields(paths: list[pathlib.Path]) -> list[str]
+
+   
+   Baseline fields worth trending against, most deliberate first.
+
+   The answer to "what was stepped across these scans": every numeric field
+   the whole selection recorded, whose motion over the selection clears the
+   noise bar BASELINE_TREND_SNR and BASELINE_TREND_NOISE describe, best
+   first. Fewer than two scans gives ``[]`` -- one point has nothing to be
+   plotted against.
+
+   Ordered by how far each moved relative to its own noise rather than
+   alphabetically, so the motor somebody deliberately drove comes out at
+   the top: scans 32 to 39 put huber_euler_ana_eta third of 19, behind only
+   its own setpoint and the huber_hp alias that reads the same encoder.
+
+   The ranking is of one selection against itself, so it says nothing about
+   a wider one. Over all 146 TiSe2 scans at once eta falls below the bar
+   altogether, correctly -- somewhere in those 146 it was moving *during* a
+   scan, and a field that will not hold still inside one scan cannot be the
+   axis that scan sits at.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: lockin_groups(paths: list[pathlib.Path]) -> list[list[pathlib.Path]]
+
+   
+   Gather lock-in scans into the sets that reduce together.
+
+   A lock-in scan needs two field settings and a single-pass one has only
+   the one: 235 sits at +30.02 A and 236 at -29.96 A, and they are a single
+   measurement written to two files. So the field is stepped *between* files
+   and the reduction has to join them, which is only sound where the files
+   are the same measurement -- same spot on the sample, same temperature.
+   That is the key, read from each scan's baseline through
+   :data:`GROUP_FIELDS`. A scan that stepped the field inside itself (237,
+   238) is left on its own: it already has both settings, and a partner
+   would only dilute it.
+
+   Each quantity is clustered across the selection with
+   :func:`collect_uniques` at its own tolerance and every scan assigned to
+   the nearest surviving value, so the grouping does not depend on which
+   scan was looked at first. The tolerances are the measured gaps: within a
+   group the positions agree to four decimals and the temperature drifts by
+   up to 0.91 K, while between groups the positions differ by 0.02 mm and
+   0.5 deg and the temperature by 19.8 K.
+
+   The field itself is deliberately not in the key. The two halves of one
+   pair sit at +30.02 and -29.96 A, so binning on the magnitude would split
+   the very pair being looked for.
+
+   The temperature tolerance cannot go below the drift it has to survive, so
+   a series stepped finer than 2 K would chain into one group. Nothing here
+   can tell that from a real pair; the status bar names each group's
+   temperature so it can be seen, and selecting fewer scans splits it.
+
+   Groups come back in the order their first scan appears, which is the
+   table's own order.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_signature(path: pathlib.Path) -> tuple | None
+
+   
+   What a scan has to share with another before it can be a repeat of it.
+
+   The plan and the motors it stepped, taken from the metadata rather than
+   the columns: two scans that moved different things are not repeats of one
+   another however alike their numbers look. ``None`` where the scan stepped
+   nothing -- a ``count`` has no shape to repeat, and the 32 of them in one
+   directory here would otherwise read as a single measurement taken 32
+   times, their row counts running from 1 to 600.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: sample_atol(name: str) -> float
+
+   
+   How far *name* may move with the sample still counting as unmoved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_groups(paths: list[pathlib.Path]) -> list[list[pathlib.Path]]
+
+   
+   Gather the selection into the sets that are one measurement repeated.
+
+   Three things have to agree. The plan and the motors, from
+   :func:`scan_signature`. Where the sample sat and how cold it was, read
+   from the baseline through :data:`SAMPLE_STAGES` -- which is what tells
+   repeats from a series, 174, 175 and 176 being the same energy scan with
+   the sample stepped 0.2 mm between them. And the points themselves, which
+   only the curves can answer and :func:`same_grid` settles later.
+
+   Each quantity is clustered across the selection with
+   :func:`collect_uniques` at its own tolerance and every scan then assigned
+   to the nearest surviving value, so the grouping does not depend on which
+   scan happened to be looked at first. Groups come back in the order their
+   first scan appears, which is the table's own order.
+
+   A scan whose baseline carries no whole stage is left on its own rather
+   than pooled on the temperature alone. That is the conservative way round:
+   an endstation nobody has listed here draws its scans separately, which is
+   what the viewer does today, instead of averaging a series into one curve
+   that looks clean and is not one measurement.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: curve_step(x: numpy.ndarray) -> float
+
+   
+   The typical distance between one point of *x* and the next.
+
+   The median rather than the span over the count: a list scan need not
+   step evenly, and one long jump back to the start would make every real
+   step look small beside it. Zero where nothing moved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: same_grid(x_a: numpy.ndarray, x_b: numpy.ndarray) -> bool
+
+   
+   Whether two scans measured the same points, to within half a step.
+
+   Compared row by row over the overlap, so a scan stopped part way is
+   still the same grid as far as it got. The tolerance is a fraction of the
+   scan's own step rather than an absolute distance, there being no one
+   figure that suits an energy in keV and an angle in degrees at once; see
+   :data:`SAME_X_STEPS` for where the half comes from.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: contrast_units(paths: list[pathlib.Path]) -> list[tuple[str, list[pathlib.Path], str]]
+
+   
+   What each reduction runs on: ``(tag, paths, mode)``, in the table's order.
+
+   A dichro scan is its own unit, as it always was. Lock-in scans are
+   gathered by :func:`lockin_groups`, because the field they need stepped is
+   commonly stepped between files rather than inside one.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: averaged_units(units: list[tuple[str, list[pathlib.Path], str]], paths: list[pathlib.Path]) -> tuple[list[tuple[str, list[pathlib.Path], str]], list[str]]
+
+   
+   Join the units that are one measurement repeated into one unit each.
+
+   Pooled and reduced once rather than reduced apart and meaned after: the
+   reducers already take the mean of every point that fell in one energy
+   and field bin (``np.nanmean`` of each group, ``xmucd_reduce.py:262``),
+   so handing them the repeats' columns together *is* the reference's own
+   averaging. The two agree point for point where the repeats are even, and
+   where they are not -- a scan stopped part way -- pooling is the better
+   answer, weighing the points it actually has instead of letting a short
+   curve count for as much as a whole one. It also needs no new arithmetic:
+   235 and 236 are already joined this way.
+
+   Two units are the same measurement when :func:`scan_groups` puts every
+   one of their scans in one group and they reduce in the same mode. The
+   grid test that curves-mode averaging applies is deliberately not made
+   here: the reduction bins by energy *value*, so repeats that visited
+   their points in a different order still pool correctly.
+
+   Returns the units to reduce and the names of those that were joined.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_contrast_columns(paths: list[pathlib.Path], mode: str, detector: str, monitor: str, drop_spikes: bool = False) -> tuple[dict[str, numpy.ndarray], list[str], int]
+
+   
+   The columns one reduction runs on, joined over *paths*, and what is missing.
+
+   Keyed by the reducers' own argument names rather than by field name, so a
+   lock-in unit and a dichro scan come back in the same shape and the caller
+   need only pick which reducer to hand them to.
+
+   The lock-in ``step`` is the magnet: :data:`MAGNET_FIELD` where the scan
+   stepped it within one file, and otherwise a constant column at the
+   baseline reading. That substitution is the whole of why 235 and 236
+   reduce together -- see :func:`lockin_groups`.
+
+   Each file's columns are cut to its own shortest before being joined. A
+   scan stopped part way leaves its last point a column short, and squaring
+   that off only at the end would slide every later file against its own
+   energies.
+
+   With *drop_spikes* the rows where the beam was gone are left out, counted
+   into the third return value. They go before the reducer rather than after
+   it because the reducer averages every raw row sharing an energy: by the
+   time it has run, one dead row of four has already become the whole bin's
+   answer. Taken out here the bin simply averages the three that remain, so
+   all 129 energies of scans 239-242 survive having a point removed.
+
+   Dichro is the one case where an energy can go with the row. Its four
+   quadrants are each averaged separately and :func:`reduce_dichro` keeps
+   only the energies holding all four, so a row alone in its quadrant takes
+   that energy with it -- scan 96 falls to 106 energies of 107 if the row at
+   E = 7.24344 goes, and scan 98 to 43 of 44. Most quadrants hold two points
+   and lose nothing; the lock-in scans above hold four. The energy is dropped
+   rather than drawn from three quadrants because three cannot be reduced at
+   all: every contrast is a difference between pairs of them.
+
+   Each file is judged on its own column, which is what :func:`lone_dropouts`
+   needs -- its own median, and its own rows either side.
+
+   ``OSError`` propagates, as it does out of :func:`read_stream`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: curve_stats(x: numpy.ndarray, y: numpy.ndarray) -> dict[str, float | None]
+
+   
+   Max/min (with position), FWHM center/width and area, for one curve.
+
+   ``center``/``fwhm`` come from linearly-interpolated crossings of the
+   half-max level (halfway between the curve's min and max) either side of
+   the peak -- the same convention tools like SPEC's peak search use --
+   rather than a fit, so they are ``None`` when the peak sits at an end of
+   the data (no crossing on that side).
+
+   These are the table's "Center"/"FWHM" columns. ``peak_fit`` below
+   answers the same two questions by fitting a model instead, and fills
+   the separate "Fit center"/"Fit FWHM" columns. The two disagree on real
+   data and are both right: the crossings sit on a curve that still has
+   its background under it, while the fit takes a sloping background out
+   first, so on scan 32 the crossings give 0.0421 where the fit gives
+   0.0447.
+
+   ``area``/``net_area`` are trapezoidal integrals over the whole curve,
+   the second one above the straight line joining its first and last
+   points. Both are signed, so a contrast that runs negative integrates
+   negative.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: PEAK_SHAPES
+
+.. py:data:: PEAK_MIX
+
+.. py:data:: PEAK_MIX_RAIL
+   :value: 1e-06
+
+
+.. py:data:: PEAK_FIT_MIN_POINTS
+   :value: 7
+
+
+.. py:data:: PEAK_FIT_MAX_HEIGHT
+   :value: 10.0
+
+
+.. py:data:: PEAK_SEED_PROMINENCE
+   :value: 0.05
+
+
+.. py:data:: PEAK_FIT_MULTI_MAXFEV
+   :value: 60000
+
+
+.. py:function:: peak_fit(x: numpy.ndarray, y: numpy.ndarray, shape: str, fwhm_seed: float | None = None) -> dict[str, float | None]
+
+   
+   Fit *shape* plus a sloping line to one curve.
+
+   The model is ``height * peak(x; center, fwhm) + slope * x + offset``,
+   five parameters. The background is always sloping and never optional:
+   on the rocking curves in TiSe2 (32 to 38) it runs 1754 counts down to
+   476 across scan 32 alone, and fitting it lifts the mean R2 of the whole
+   curve from 0.957 to 0.980 for a Gaussian -- 0.976 for a flat offset, so
+   it is the slope that is bought and not merely a pedestal. (Those three
+   are measured against the raw curve, which is not how ``fit_r2`` below
+   is reckoned; they compare background models, not fits.) ``height`` is
+   measured above that line, which is why it comes out below the curve's
+   own maximum (46664 against 51863 on scan 32).
+
+   Every value is ``None`` when no trustworthy fit came back, which the
+   table shows as a blank row and the export writes as ``(none)``. That
+   happens a great deal more often than it might seem it should, and
+   deliberately: see the gate below.
+
+   *fwhm_seed* is ``curve_stats``' crossing width when it found one. It is
+   passed in rather than recomputed because the caller has just worked it
+   out for the same curve.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: fit_columns(mixed: bool) -> list[str]
+
+   
+   The fit headings, the mixing's among them only where it is fitted.
+
+   One function so that the headings and the cells under them cannot be
+   built from two different ideas of the order -- ``_set_stats_columns``
+   and ``_update_stats_table`` both come here.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: peak_fit_multi(x: numpy.ndarray, y: numpy.ndarray, shape: str, peaks: int) -> dict[str, float | None]
+
+   
+   Fit *peaks* copies of *shape* over one shared sloping line.
+
+   The model is ``sum(height_k * peak(x; centre_k, fwhm_k))`` plus
+   ``slope * x + offset``: three parameters a component and two for the
+   line, which the components share because one background under several
+   peaks is what the data has.
+
+   Beside the keys ``peak_fit`` fills, this adds ``fit_peaks`` -- a list
+   of one row per component, **ordered by centre**. That ordering is what
+   makes a trend across scans mean anything: "peak 1" is then always the
+   leftmost, and its line follows the same physical peak through a set of
+   repeats even where the two swap which is the taller.
+
+   The four per-peak values on the returned dict itself stay ``None``, so
+   the curve's own row shows five blank cells and the numbers appear on
+   the peak rows underneath it. ``fit_slope``/``fit_offset`` are kept,
+   because the shared line is what ``peak_model`` needs to draw the sum.
+
+   Two things this cannot do, both measured and both in the tooltips.
+
+   R2 cannot choose *peaks* for you. The models are nested, so it only
+   ever rises: on scan 32, a single clean rocking curve, one peak scores
+   0.97832 and two score 0.99761.
+
+   And a component too many does not announce itself by failing. Asked
+   for two, a single peak is *divided* rather than fitted alongside a
+   rejected spare, and the division need not be lopsided: scan 32 comes
+   back as a broad base (FWHM 0.0914) under a sharp core (0.0347) at
+   much the same place, and neither of those is the 0.0447 that one peak
+   reports and that the crossings agree with. The derivative of a knife
+   edge divides too -- scan 101 grows a negative component at -6.4542
+   and its main width moves 0.02095 to 0.02340, 12%, which is more than
+   the drift the whole trend exists to show. Every component is therefore
+   given a row of its own and the gate below stays geometric: a broad
+   base is as sane a shape as a peak, and no test here can know it was
+   not wanted.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: peak_model(x: numpy.ndarray, shape: str, stats: dict[str, float | None]) -> numpy.ndarray | None
+
+   
+   Evaluate over *x* the fit ``peak_fit`` returned in *stats*.
+
+   ``None`` when there is no fit to draw, so the caller can ask without
+   checking first. Uses ``.get`` throughout because a row that was not the
+   one fitted -- the curve while dY/dX is shown, the derivative while it is
+   not -- and any colour map never carry these keys at all.
+
+   A ``peak_fit_multi`` result is drawn as the one summed model its
+   components make, not as a line apiece: they were fitted together over
+   a single background, and several lines in one colour over one curve
+   would read as several fits rather than one.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: peak_parts(x: numpy.ndarray, shape: str, stats: dict[str, float | None]) -> list[numpy.ndarray]
+
+   
+   The pieces the fit in *stats* is made of, for "Parts" to draw.
+
+   The fitted background first, then one line a component -- each drawn
+   **on** that background rather than from zero, so a component lies
+   where the data it is claiming lies. From zero they would be readable
+   against each other and nowhere near the curve: scan 109's background
+   is about 800 counts, so every component would float a screen below
+   its own peak.
+
+   Empty where there is nothing to add to what ``peak_model`` already
+   drew. A single-component fit is its background plus its one peak, so
+   the component line would be the summed model over again, in the same
+   colour, and only the background is worth a line of its own.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: combine_curves(x_a: numpy.ndarray, y_a: numpy.ndarray, x_b: numpy.ndarray, y_b: numpy.ndarray, subtract: bool) -> tuple[numpy.ndarray, numpy.ndarray]
+
+   
+   ``A + B``, or ``A - B``, with B read onto A's X by interpolation.
+
+   Two scans of one thing do not step the same points. Scans 171 and 173
+   are 109 energies each and differ by up to 4e-05 keV -- the readback,
+   sampled at two different moments -- so adding them point by point would
+   be adding readings taken at different energies.
+
+   Only across the overlap. Left to itself :func:`numpy.interp` holds B's
+   first and last readings flat right across A, drawing a sum out where
+   there is no second scan at all; ``left`` and ``right`` make that stretch
+   NaN and the line simply stops. On 171 and 173 that is the first point
+   and the last, 171 starting above 173 and ending below it.
+
+   The sort is what makes this correct rather than merely tidy.
+   :func:`numpy.interp` documents ``xp`` as increasing and says nothing
+   whatever when it is not -- and both of those scans run *downwards* in
+   energy, as does any scan stepped from the top of an edge. Handed 173 as
+   it comes off disk it returns 0 finite points out of 109, so the sum
+   would be a blank curve on exactly the pair this was written for; without
+   the NaN guards it is instead wrong by 64452 on values around 4e5, in
+   silence. An averaged curve's X can also carry the NaN pad
+   :func:`group_curve` leaves, which the same clean removes.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: combine_name(first: str, second: str, subtract: bool) -> str
+
+   
+   How a combination reads, in the menus and on the plot alike.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: trend_points(curves: list[dict], against: str, peaks: int) -> tuple[dict[str, list[tuple[float, dict | None]]], int]
+
+   
+   Where each fitted curve sits on the trend axis, and what it fitted.
+
+   ``{series: [(x, that curve's fit, or None), ...]}``, together with how
+   many curves had to be left out for want of an x. One series per Y
+   field, or per field and component with *peaks* non-zero, named the way
+   :meth:`HdfViewer._draw_trend` labels its lines.
+
+   The whole fit rather than one number out of it, because the plot wants
+   one quantity and the export beside it wants every quantity, and the
+   two must not be able to disagree about which scan sat where. The
+   caller picks what it reads out.
+
+   *against* is :data:`TREND_X_SCAN` for the scan number, or the name of
+   a baseline field every plotted scan recorded, which is what turns a
+   row of repeats into the curve they were measured to draw -- scans 32
+   to 39 against huber_euler_ana_eta being the case it was built for. The
+   caller offers only fields the selection shares, but a curve that
+   cannot supply one is dropped here anyway, since a point with no X has
+   nowhere to go.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: fit_export_columns(mixed: bool) -> list[tuple[str, str]]
+
+   
+   ``(column name, stats key)`` for the fit export, in combo order.
+
+   Every quantity the trend offers, since the export writes all of them
+   at once rather than the one selected -- which is most of why it is
+   there: a peak's numbers are read together, and exporting under each in
+   turn would make four files that then have to be joined back up.
+
+   Named by their stats keys without the prefix all of them share, so a
+   column can be matched by eye to the table heading it came from. The
+   mixing only where there is one to report, on the same terms as that
+   table's own column -- see :func:`fit_columns`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: export_table(curves: list[dict], tags: dict[str, str], overlay: bool, contrast: bool) -> tuple[list[str], list[numpy.ndarray]]
+
+   
+   The columns an export writes: an X and a Y per curve, side by side.
+
+   Curves that were plotted against the *same* X array get one X column
+   between them, so three detectors of one scan, or the four contrasts of
+   one reduction, come out as the ``energy,xas,xmcd,xmucd,xncd`` block
+   xmucd_live.py writes rather than as four repeats of the same energies.
+
+   The curves have to share the array itself, not merely equal values. The
+   two are not the same question here: scan 96 split along its inner axis
+   gives eight curves whose energies differ in the fifth decimal -- the
+   readback, sampled at eight different moments -- and those are eight
+   honest X columns. Comparing values would also weld together any two
+   one-point scans, and would never collapse an averaged curve, whose X can
+   carry a NaN pad and so is not even equal to itself. Reading the column
+   once per scan and handing the same array to every field is what
+   :meth:`HdfViewer._read_curves` already does, so identity answers exactly
+   the question being asked: were these drawn against one sampling.
+
+   Columns are returned at their own lengths, short and long together; it
+   is :func:`write_columns` that squares them off. Nothing zips an X against
+   its Y, because the reader does not truncate one to the other.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: write_columns(path: pathlib.Path, names: list[str], columns: list[numpy.ndarray], header: list[str]) -> None
+
+   
+   Write ``columns`` side by side as commented CSV.
+
+   ``header`` lines come first, each prefixed with ``#``, so the file says
+   which scans and which settings produced it -- the convention
+   ``write_reduced`` in xmucd_live.py follows.
+
+   Through the :mod:`csv` module and not a plain join, because a split
+   curve's name carries the commas of the axes it was split along
+   (``pr2_pzt_localdc +27.33, bmag_kepco_current +1.029 #0``) and would
+   otherwise break the header into fields that do not line up with the
+   numbers under them.
+
+   Columns of different lengths are squared off with blanks at the bottom.
+   A value that is NaN is written ``nan`` instead: a curve normalized by a
+   monitor that read zero has real holes in it, and "nothing was measured
+   here" must not look like "this curve stopped earlier".
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+

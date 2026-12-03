@@ -58,6 +58,7 @@ Functions
    polartools.dichro_maps.realign_pair
    polartools.dichro_maps.tile_pairs
    polartools.dichro_maps.common_y_range
+   polartools.dichro_maps.grid_difference
 
 
 Module Contents
@@ -860,6 +861,37 @@ Module Contents
    Reads position streams only, never detector frames, so it is cheap. Pass
    the *first* scan of each group; ``group`` scans are examined from each.
    Returns ``(lo, hi)``, or ``None`` if no scan could be read.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: grid_difference(trimmed, grid_n, interp_method='linear', diff_mode='sub', smooth_mode='none', smooth_param=1.5)
+
+   
+   Grid a CR/CL pair on their overlap and combine them.
+
+   *trimmed* maps ``"cr"`` and ``"cl"`` to ``(x, y, z)`` from
+   :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a
+   ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by
+   :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by
+   :func:`_smooth_diff`.
+
+   Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed
+   ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.
 
 
 

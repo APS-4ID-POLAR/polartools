@@ -1,0 +1,1284 @@
+polartools.master_file
+======================
+
+.. py:module:: polartools.master_file
+
+.. autoapi-nested-parse::
+
+   Read the beamline's NeXus master files.
+
+   A master file (``*_master.hdf``) is what the bluesky ``NXWriter`` leaves per
+   scan: the primary and baseline streams, the run metadata (``hints`` as YAML),
+   and the paths of the detector files recorded beside it. This module lists
+   them, reads their streams and metadata, and finds the image and spectrum
+   files that belong to them.
+
+   It is the file layer under :mod:`polartools.scan_analysis` and the scan
+   viewer (:mod:`polartools.gui.scan_viewer`). Moved out of the viewer
+   unchanged (#135), so the reasoning in the docstrings -- and the scan numbers
+   behind each default -- still speak of the viewer's behaviour.
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.master_file.STREAMS_PATH
+   polartools.master_file.PRIMARY_STREAM
+   polartools.master_file.PRIMARY_PATH
+   polartools.master_file.METADATA_PATH
+   polartools.master_file.EPOCH_FIELD
+   polartools.master_file.BASELINE_PATH
+   polartools.master_file.NON_PLOT_STREAMS
+   polartools.master_file.DICHRO_STREAM
+   polartools.master_file.STREAM_DEFAULTS
+   polartools.master_file.MODE_DICHRO
+   polartools.master_file.MODE_LOCKIN_POL
+   polartools.master_file.LOCKIN_HINT
+   polartools.master_file.ENERGY_FIELD
+   polartools.master_file.PR_FIELD
+   polartools.master_file.MAGNET_FIELD
+   polartools.master_file.REDUCE_FIELDS
+   polartools.master_file.DC_FIELD
+   polartools.master_file.AC_FIELD
+   polartools.master_file.ACOFF_FIELD
+   polartools.master_file.LOCKIN_FIELDS
+   polartools.master_file.HDF_SUFFIXES
+   polartools.master_file.HUBER_HKL_FIELDS
+   polartools.master_file.IMAGE_DATA_PATH
+   polartools.master_file.PVA_STREAMING_PATH
+   polartools.master_file.DETECTORS_FILE_PATH
+   polartools.master_file.RECORDED_IMAGE_SOURCES
+   polartools.master_file.SPECTRUM_DATA_PATH
+   polartools.master_file.SPECTRUM_SUBDIRS
+   polartools.master_file.SPECTRUM_SUFFIXES
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.master_file.list_hdf_files
+   polartools.master_file.scan_streams
+   polartools.master_file.stream_fields
+   polartools.master_file.default_x_field
+   polartools.master_file.stream_default_fields
+   polartools.master_file.scan_x_field
+   polartools.master_file.scan_y_fields
+   polartools.master_file.default_monitor_field
+   polartools.master_file.scan_number
+   polartools.master_file.file_prefix
+   polartools.master_file.scan_tags
+   polartools.master_file.scan_hkl
+   polartools.master_file.format_scan_hkl
+   polartools.master_file.read_scan_info
+   polartools.master_file.inner_axis_fields
+   polartools.master_file.confirms_period
+   polartools.master_file.is_mesh_scan
+   polartools.master_file.has_dichro_stream
+   polartools.master_file.scan_kind
+   polartools.master_file.reduce_mode
+   polartools.master_file.reduce_channels
+   polartools.master_file.split_axes
+   polartools.master_file.read_stream
+   polartools.master_file.mesh_step_count
+   polartools.master_file.read_baseline
+   polartools.master_file.read_metadata
+   polartools.master_file.baseline_values
+   polartools.master_file.recorded_detector_file
+   polartools.master_file.image_path_for_master
+   polartools.master_file.master_path_for_image
+   polartools.master_file.is_image_file
+   polartools.master_file.resolve_image_file
+   polartools.master_file.spectrum_path_for_master
+   polartools.master_file.is_spectrum_file
+   polartools.master_file.resolve_spectrum_file
+   polartools.master_file.master_path_for_spectrum
+
+
+Module Contents
+---------------
+
+.. py:data:: STREAMS_PATH
+   :value: 'entry/instrument/bluesky/streams'
+
+
+.. py:data:: PRIMARY_STREAM
+   :value: 'primary'
+
+
+.. py:data:: PRIMARY_PATH
+   :value: 'entry/instrument/bluesky/streams/primary'
+
+
+.. py:data:: METADATA_PATH
+   :value: 'entry/instrument/bluesky/metadata'
+
+
+.. py:data:: EPOCH_FIELD
+   :value: 'EPOCH'
+
+
+.. py:data:: BASELINE_PATH
+   :value: 'entry/instrument/bluesky/streams/baseline'
+
+
+.. py:data:: NON_PLOT_STREAMS
+
+.. py:data:: DICHRO_STREAM
+   :value: 'dichro_monitor'
+
+
+.. py:data:: STREAM_DEFAULTS
+
+.. py:data:: MODE_DICHRO
+   :value: 'dichro'
+
+
+.. py:data:: MODE_LOCKIN_POL
+   :value: 'lockin_pol'
+
+
+.. py:data:: LOCKIN_HINT
+   :value: 'lockin'
+
+
+.. py:data:: ENERGY_FIELD
+   :value: 'energy'
+
+
+.. py:data:: PR_FIELD
+   :value: 'pr2_pzt_localdc'
+
+
+.. py:data:: MAGNET_FIELD
+   :value: 'bmag_kepco_current'
+
+
+.. py:data:: REDUCE_FIELDS
+
+.. py:data:: DC_FIELD
+   :value: 'LockDC'
+
+
+.. py:data:: AC_FIELD
+   :value: 'LockAC'
+
+
+.. py:data:: ACOFF_FIELD
+   :value: 'LockACoff'
+
+
+.. py:data:: LOCKIN_FIELDS
+
+.. py:data:: HDF_SUFFIXES
+   :value: ('.hdf', '.h5', '.hdf5')
+
+
+.. py:function:: list_hdf_files(directory: pathlib.Path) -> list[pathlib.Path]
+
+   
+   Return the HDF5 files directly inside *directory*, sorted by name.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_streams(path: pathlib.Path) -> list[str]
+
+   
+   The streams of *path* that can be plotted as curves, ``primary`` first.
+
+   Everything the writer put under ``streams`` that holds at least one
+   value-bearing field, less the ones that are not curves at all
+   (:data:`NON_PLOT_STREAMS`). A dichro scan adds :data:`DICHRO_STREAM`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stream_fields(path: pathlib.Path, stream: str) -> list[str]
+
+   
+   Field names under *stream* that carry a ``value`` dataset.
+
+   h5py iterates group keys in name order (no ``track_order`` here), so this
+   is also the order ``default_x_field`` treats as "last".
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: default_x_field(fields: list[str]) -> str | None
+
+   
+   The last field, skipping trailing time-like ones (e.g. ``scaler_time``).
+
+   Only a fallback: :func:`scan_x_field` asks the scan what it moved.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stream_default_fields(stream: str, key: str, fields: list[str]) -> list[str]
+
+   
+   A stream's own default ``x``/``y``/``norm``/``right`` fields that *fields* holds.
+
+   Empty for a stream with no entry in :data:`STREAM_DEFAULTS`, which is every
+   stream whose contents the scan's ``hints`` already describe.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_x_field(path: pathlib.Path, fields: list[str], stream: str = PRIMARY_STREAM) -> str | None
+
+   
+   The field to plot against: the axis this scan actually scanned.
+
+   Taken from the scan's own ``hints`` -- ``dimensions`` names the axis of
+   each scanned dimension -- and failing that from the ``motors`` metadata,
+   rather than guessed from the field ordering. Returns ``None`` when the scan
+   names no axis that was recorded. A stream the hints do not describe uses
+   its own default instead (see :data:`STREAM_DEFAULTS`).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_y_fields(path: pathlib.Path, fields: list[str], stream: str = PRIMARY_STREAM) -> list[str]
+
+   
+   The detectors the scan itself nominates to plot, from its ``hints``.
+
+   The hints name the one signal per detector worth looking at --
+   ``eiger_stats1_total`` out of the eiger's three dozen columns -- so they,
+   rather than nothing, are what the Y ticks start on. Returns an empty list
+   when the scan hints at nothing, or at fields it did not record. A stream
+   the hints do not describe uses its own defaults -- for a dichro scan, the
+   XAS and XMCD it was run to measure.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: default_monitor_field(fields: list[str], stream: str = PRIMARY_STREAM) -> str
+
+   
+   What the Norm tick starts on -- nothing, unless the stream asks.
+
+   A scan's ``hints`` nominate a monitor and this deliberately passes it over.
+   Normalizing rescales every number on the plot and in the statistics table,
+   so a scan opens showing what it recorded, with Norm left a tick away. A
+   stream spec may still name one, that being a fact about how the stream was
+   computed rather than a guess at intent -- though ``dichro_monitor``, whose
+   values are normalized already, names none either, so in practice the
+   column now always starts clear.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_number(path: pathlib.Path) -> str
+
+   
+   The scan number in a file name: ``00008`` from ``tise2_2_00008_master.hdf``.
+
+   The last run of digits wins, so the prefix's own digits (``tise2_2``) are
+   ignored and an image file reduces to the same number as its master, whether
+   it is named ``pva_tise2_2_00008.h5`` or ``eiger/scan_000310.h5``.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: file_prefix(path: pathlib.Path) -> str
+
+   
+   The part of a file name in front of the scan number: ``tise2_2``.
+
+   Everything from the scan number onwards is dropped, so the files of one
+   series all reduce to the same string.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_tags(paths: list[pathlib.Path]) -> dict[str, str]
+
+   
+   A short name per path, keyed by ``str(path)``: enough to tell them apart.
+
+   The scan number alone normally does it. Where it does not -- two series in
+   one directory whose numbers collide, :func:`scan_number` taking the last
+   run of digits either way -- every name gains its series. The file listing
+   gets away with the bare number because its other six columns disambiguate;
+   a bare menu of numbers would not.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: HUBER_HKL_FIELDS
+   :value: ('huber_euler_h', 'huber_euler_k', 'huber_euler_l')
+
+
+.. py:function:: scan_hkl(path: pathlib.Path)
+
+   
+   Mean and spread of huber_euler_h/k/l over the scan, or None if not recorded.
+
+   The spread matters as much as the mean: on a rocking curve one of the three
+   sweeps across the peak while the others hold still, and a bare average
+   would read like a fixed position.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: format_scan_hkl(values, decimals: int = 4) -> str
+
+   
+   ``H 1.0135  K -0.4926 ± 0.0386  L 7.4840`` for one scan.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_scan_info(path: pathlib.Path) -> dict
+
+   
+   What the scan was: plan, points, motors and the range they covered.
+
+   The motor names come from the ``motors`` metadata, and each one's actual
+   travel is read back from its own field in the primary stream -- the
+   requested range in ``plan_args`` is not necessarily what the motor did.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: inner_axis_fields(path: pathlib.Path, stream: str) -> list[tuple[str, str, str]]
+
+   
+   The scan's inner mesh axes, as ``(motor, readback, setpoint)`` each.
+
+   The axes a scan steps inside its outermost one: for a magneto-chiral scan
+   the magnet current, for a fixed-polarization one the polarization as well.
+   They are what the stream has to be cut along to get a curve per setting
+   rather than one running back and forth, and the scan names them itself.
+
+   Both fields are wanted because they answer different questions. The
+   readback says where the positioner actually sat, which is what a curve is
+   labelled with; the setpoint says where it was *told* to sit, which is the
+   only one of the two that can be trusted to repeat exactly -- see
+   :func:`confirms_period`.
+
+   Returns ``[]`` unless every axis yields both, which is what keeps a
+   reduced stream on the split its own spec names: ``dichro_monitor`` calls
+   these fields ``dichro_positioner1`` and ``2``, so no motor name reaches
+   them.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: confirms_period(columns: list[numpy.ndarray], steps: int) -> bool
+
+   
+   Whether *columns* really do hold one value per step of the raster.
+
+   A scan's declared shape says how many points make up one row of its mesh,
+   but it does not always describe every repeat the stream holds: a dichro
+   scan measures each mesh point at two polarizations, so its ``primary``
+   carries twice the rows the shape accounts for and splitting on the
+   declared count would put both polarizations in one curve. Asking the data
+   whether the period holds is what tells the two apart, and it costs a scan
+   that does step a plain raster nothing.
+
+   Setpoints rather than readbacks: a readback is mid-ramp on the rows a
+   supply spent reaching its setting, so it is unequal to itself within a
+   step by amounts far past any sensible tolerance -- the magnet in scan 96
+   reads 2 A either side of a step that is in fact one setting.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: is_mesh_scan(path: pathlib.Path) -> bool
+
+   
+   Whether the scan declares itself a rectilinear mesh.
+
+   ``grid_scan`` and its relatives write ``gridding: rectilinear`` into their
+   hints; ``list_grid_scan``, which the magneto-chiral macros use to cycle a
+   magnet current inside the scanned axis, does not. Both plans leave two
+   positioners in the reduced dichro stream, so this is what says whether its
+   inner axis is a coordinate to raster over or a handful of settings to draw
+   a curve each for.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: has_dichro_stream(path: pathlib.Path) -> bool
+
+   
+   True when the scan carries a dichro_monitor stream with XAS and XMCD.
+
+   Written by the beamline when the retarder was stepped: four points of
+   primary (two helicities, two field directions) reduce to one XAS and one
+   XMCD per energy, and the writer puts both into this stream. The 1D
+   reducer here needs the retarder *and* the magnet column to run; where
+   the magnet was held still the four-quadrant reduction cannot (one
+   quadrant missing), yet the file already has the result the user came
+   for, so this flag lets the viewer open on the panels anyway.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: scan_kind(path: pathlib.Path, fields: list[str], stream: str) -> tuple
+
+   
+   The stream, its columns, and what the scan's hints make of X, Y and Norm.
+
+   This is what says whether two scans are the same kind of measurement, and
+   so whether ticks made on one still describe the other -- see
+   :meth:`HdfViewer._refresh_field_lists`. Two scans are the same kind when
+   the same columns are on offer and the scans ask for the same three of
+   them: the ticks stand until the scan on screen says something different
+   from the one before it.
+
+   Drawing the line here rather than at the plan keeps both halves honest.
+   Scans 353 and 232 in the lineup directory are both ``rel_grid_scan`` over
+   ``huber_euler_z`` recording the same columns, so a plan-and-motors rule
+   would call them one kind -- but 232 asks for the Eiger's third ROI and
+   353 for its second, and inheriting the third there would quietly draw the
+   wrong map. Conversely a scan repeated over a narrower range asks for
+   exactly what the one before it did, and re-reading the hints there would
+   undo a correction just made by hand.
+
+   The last four elements are the seed itself, so a caller that is about to
+   seed from hints can unpack them rather than compute them twice.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: reduce_mode(path: pathlib.Path) -> str
+
+   
+   Which of the two reductions a scan asks for.
+
+   :data:`MODE_LOCKIN_POL` where the scan's ``polarization`` hint reads
+   ``lockin``, :data:`MODE_DICHRO` for everything else. The hint is read in
+   that one direction only: ``lockin`` is written by the macro that turns the
+   lock-in on and means it, while ``fixed`` -- which is what the great
+   majority of scans say, every plain ``lup`` among them -- means nothing at
+   all. So a positive reading switches modes and a negative one decides
+   nothing, which is what :func:`reduce_channels` goes on to do with columns.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: reduce_channels(path: pathlib.Path) -> list[str]
+
+   
+   The channels a four-contrast reduction can run on, or ``[]`` for none.
+
+   What is asked of ``primary`` depends on :func:`reduce_mode`. A dichro scan
+   must record every one of :data:`REDUCE_FIELDS`, the columns deciding it
+   rather than the hint -- see there for why the hint cannot refuse. A
+   lock-in scan must record the energy and all of :data:`LOCKIN_FIELDS`, and
+   neither of the other two: the retarder is oscillating rather than stepped,
+   so it is never read per point, and the field is commonly stepped between
+   two files rather than inside one -- scans 235 and 236 are one measurement
+   at +30.02 A and -29.96 A. Where it is missing here it is taken from the
+   baseline instead, so asking for it would turn away the usual case.
+
+   Neither mode goes on the plan name, every reducible scan here being a
+   ``list_grid_scan`` along with fifty that are not.
+
+   Always ``primary``, whatever the Stream box shows. A reduced stream holds
+   a quarter of the points with the quadrants already averaged away, so there
+   is nothing left there to reduce -- yet scan 98 opens on ``dichro_monitor``
+   and is one of the scans this was written for. Gating on the stream on
+   screen would have hidden the button on exactly that scan.
+
+   Everything but the synthesized ``EPOCH`` is offered, since which channel
+   was the detector is the user's to say and the hints get it wrong often
+   enough to matter -- see :func:`reduce_defaults`.
+
+   :meth:`HdfViewer._update_plot` asks on every redraw and the answer opens
+   the file, so it is remembered per (path, mtime, size) as
+   :func:`read_scan_info` is.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: split_axes(path: pathlib.Path, stream: str) -> tuple[list[str], list[str], list[str]]
+
+   
+   What this stream splits into curves: axis names, values, setpoints.
+
+   Two shapes of scan arrive here. A magneto-chiral scan is reduced by the
+   writer into a stream that names its own split field, and the scan's own
+   motor list supplies the name to label it with. A fixed-polarization scan
+   has no reduced stream at all -- it steps its positioners in ``primary``
+   itself -- so the axes come from the raster the scan declares, which is the
+   only reason a setpoint column is wanted as well: see
+   :func:`confirms_period`.
+
+   Empty lists where there is nothing to split along, a mesh among them: its
+   inner axis sweeps a coordinate, and cutting it into one curve per position
+   would give fifty of them.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_stream(path: pathlib.Path, fields: list[str], stream: str = PRIMARY_STREAM) -> dict[str, numpy.ndarray]
+
+   
+   Read the ``value`` array of each of *fields* from one stream.
+
+   Fields the stream does not hold are left out of the result rather than
+   raising, so a selection spanning files that do not all record the same
+   thing -- or all the same streams -- still plots what it can.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: mesh_step_count(path: pathlib.Path, points: int) -> int
+
+   
+   How many of a stream's points belong to one row of the scan's mesh.
+
+   A ``grid_scan`` records its raster size in the metadata, innermost axis
+   last, and the reduced stream of a magneto-chiral scan holds exactly that
+   mesh -- one point per (outer position, inner step). Returns ``1`` for
+   anything that is not a mesh of more than one row, which is everything
+   there is nothing to split.
+
+   Every axis inside the outermost counts, not just the last: a scan that
+   steps a polarization and cycles a magnet current within it comes round to
+   its starting setting only after the product of the two.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_baseline(path: pathlib.Path) -> dict[str, tuple[object, object]]
+
+   
+   Return ``{field: (before, after)}`` from the baseline stream.
+
+   ``before``/``after`` are ``float`` for a scalar field, or a text summary
+   for an array-valued one (see :func:`_scalarize`).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_metadata(path: pathlib.Path) -> dict[str, object]
+
+   
+   Every run-start metadata key of *path*, sorted, as Python values.
+
+   A text value marked ``text_format: yaml`` was a dict or list when it was
+   written and is parsed back into one (see :class:`_MetadataLoader`);
+   should that fail the raw text is kept. Numbers come back as numbers and
+   other text as text. A file without the metadata group gives ``{}``.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: baseline_values(path: pathlib.Path, fields: tuple[str, ...]) -> dict[str, float]
+
+   
+   The mean of each named baseline field's before and after reading.
+
+   The mean of the two because they are one quantity read twice, before and
+   after; the sample does not move during a scan and the cryostat drifts
+   under a kelvin, so the midpoint is the setting better than either end.
+
+   Numeric fields only, and a field the scan did not record is left out
+   rather than filled in -- :func:`_baseline_numbers` does the reading and
+   the remembering, and says why.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: IMAGE_DATA_PATH
+   :value: 'entry/data/data'
+
+
+.. py:data:: PVA_STREAMING_PATH
+   :value: 'entry/instrument/bluesky/metadata/pva_streaming'
+
+
+.. py:data:: DETECTORS_FILE_PATH
+   :value: 'entry/instrument/bluesky/metadata/detectors_file_relative_path'
+
+
+.. py:data:: RECORDED_IMAGE_SOURCES
+
+.. py:function:: recorded_detector_file(master: pathlib.Path, detector: str | None = None) -> str | None
+
+   
+   The file *master* records for *detector*, exactly as written.
+
+   The one line of the ``detectors_file_relative_path`` block that *detector*
+   labels -- ``"vortex"`` picks ``vortex: vortex/scan_000055.h5`` -- or the
+   first line's value when *detector* is ``None``.
+
+   Public, and by name rather than by position, for ``spectrum_viewer``: that
+   module wants one detector's line out of a master that may list several,
+   where :func:`_recorded_image_paths` wants every source in the order worth
+   opening and takes the first line when a block is unlabelled. Reaching
+   across for :func:`_block_value` and :func:`_decode` instead would make
+   their underscores a lie, and hand-parsing the block a second time in
+   another file would duplicate exactly the ``{}`` and truncated-``eiger:``
+   reasoning those two were written down once to settle.
+
+   What comes back is a *claim*, not a path that exists: see
+   :func:`spectrum_path_for_master` for how far it can be trusted.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: image_path_for_master(master: pathlib.Path) -> pathlib.Path | None
+
+   
+   The image file belonging to *master*, or ``None`` if none was found.
+
+   Prefers what the writer recorded -- a pvapy sibling, or an areaDetector
+   file in a per-detector subdirectory -- and falls back to the ``<master stem
+   minus "_master">`` -> ``pva_<stem>.h5`` convention. Everything is resolved
+   against the master's own directory, so that a copy of the data opens its
+   own frames rather than the originals it was copied from. Where a master
+   names several detectors, the first is the one opened.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: master_path_for_image(image: pathlib.Path) -> pathlib.Path | None
+
+   
+   The master file this image file belongs to, beside it or one level up.
+
+   An areaDetector writer puts the frames in a per-detector subdirectory of
+   the master's own, so ``<dir>/eiger/scan_000310.h5`` belongs to
+   ``<dir>/scan_000310_master.hdf``. The image's own directory is searched
+   first, so a pvapy sibling still pairs with the master beside it.
+
+   Looking a level up can in principle pair a stray file with a master that
+   merely shares its stem; the time-overlap check in
+   :func:`read_scan_channels` is what rejects those.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: is_image_file(path: pathlib.Path) -> bool
+
+   
+   Whether *path* is itself an image file (i.e. it holds an image stack).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: resolve_image_file(path: pathlib.Path) -> pathlib.Path | None
+
+   
+   The image file to open for *path*, which may be a master or an image file.
+
+   Selecting an image file directly in the file list is the obvious way to ask
+   for it, so that opens itself rather than hunting for a partner.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: SPECTRUM_DATA_PATH
+   :value: 'entry/data/data'
+
+
+.. py:data:: SPECTRUM_SUBDIRS
+   :value: ('vortex',)
+
+
+.. py:data:: SPECTRUM_SUFFIXES
+   :value: ('.h5', '.hdf5', '.hdf')
+
+
+.. py:function:: spectrum_path_for_master(master: pathlib.Path) -> pathlib.Path | None
+
+   
+   The spectrum file belonging to *master*, or ``None`` if none was found.
+
+   The ``<master dir>/vortex/<stem minus "_master">.h5`` convention is tried
+   first and the path the master records only second -- the reverse of
+   :func:`image_path_for_master`, because here the recorded value
+   is wrong far more often than it is right (52 of 66 in the 2026-3 run; see
+   the module docstring). Everything is resolved against the master's own
+   directory either way.
+
+   Two things keep the cost of that second chance off the common case, because
+   reading the recorded value means opening the master with h5py and this
+   function is asked of every row of the listing. The subdirectory is stat-ed
+   first: a run that took no fluorescence at all has no ``vortex/``, so 1254
+   TiSe2 masters answer "no spectrum" on one stat each instead of on an open
+   each -- 5.9 s of a listing refresh that was being spent to learn nothing.
+   And the convention candidates are tested as they are built rather than
+   collected first, so the 67 scans that do have a spectrum never open the
+   master either. Only a master with a ``vortex/`` beside it and no file of
+   the expected name in it is worth asking what it thinks it wrote.
+
+   The stat gate is also the column's definition rather than merely an
+   optimisation: "a spectrum in subdirectory ``vortex``" is the question being
+   answered, so no ``vortex/``, no tick, whatever the master records.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: is_spectrum_file(path: pathlib.Path) -> bool
+
+   
+   Whether *path* is itself a spectrum file (a 3-D MCA cube).
+
+   This one opens the file, so it is asked only of a file selected directly --
+   never of every row of a listing. :func:`resolve_spectrum_file` says why.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: resolve_spectrum_file(path: pathlib.Path) -> pathlib.Path | None
+
+   
+   The spectrum file to open for *path*, master or spectrum file.
+
+   Deliberately a ``stat`` and not an open. The browser calls this once per
+   row per refresh, and over the real mount opening each candidate to check
+   its dataset costs 6.2 ms against 7 us for :meth:`Path.is_file` -- 0.6 s
+   added to a listing of 97 scans, and far worse cold over NFS. So the
+   column's tick means "the file is there", and whether it holds a cube this
+   viewer can read is settled by :class:`SpectrumData`, which raises. That is
+   the same division :func:`image_path_for_master` makes, and for
+   the same reason.
+
+   A file selected directly is the exception: nothing else would resolve it,
+   and there is one of it rather than a listing's worth. A master is never
+   that exception, and the test below says so explicitly, because ``.hdf`` is
+   one of :data:`SPECTRUM_SUFFIXES` and the masters are ``*_master.hdf``.
+   Without the ``_master`` test every master that did not resolve would be
+   opened to be asked whether it is itself a cube -- 4.4 ms a row across 1254
+   TiSe2 masters, every one of which answers no. It would also be the one way
+   this function could put a tick on a row that has no spectrum, since an
+   image master with a 3-D ``entry/data/data`` would answer yes.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: master_path_for_spectrum(spectrum: pathlib.Path) -> pathlib.Path | None
+
+   
+   The master whose scan wrote *spectrum*, one directory up.
+
+   ``<dir>/vortex/scan_000055.h5`` belongs to ``<dir>/scan_000055_master.hdf``.
+   Only wanted for the scan point count, so a miss costs nothing but the
+   "frames per point" note.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
