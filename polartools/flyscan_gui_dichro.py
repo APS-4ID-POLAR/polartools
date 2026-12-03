@@ -50,9 +50,11 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from .process_flyscan import (
+    FIRST_TRIGGER,
+    groups_for_frames,
     process_images,
-    process_position_stream,
     process_vortex,
+    reduce_position_stream,
 )
 from .dichro_maps import interior_columns
 
@@ -233,77 +235,62 @@ def _save_config(cfg, path):
     return None
 
 
-def _align_and_normalize(x, y, z, i0=None):
-    """Trim ``x``/``y``/``z`` to a common length (dropping the first position
-    sample) and optionally divide by ``i0`` element-wise. Used for the raw
-    per-scan maps where no interpolation is needed.
-    """
-    xi = np.asarray(x[1:])
-    yi = np.asarray(y[1:])
-    zi = np.asarray(z, dtype=np.float64).copy()
-    n = min(xi.size, yi.size, zi.size)
-    xi, yi, zi = xi[:n], yi[:n], zi[:n]
-    if i0 is not None and i0.size:
-        i0i = np.asarray(i0[1 : 1 + n] if i0.size >= n + 1 else i0[:n])
-        if i0i.size == n:
-            with np.errstate(divide="ignore", invalid="ignore"):
-                zi /= np.where(i0i != 0, i0i, np.nan)
-    return xi, yi, zi
-
-
 def _is_i0_usable(i0):
     if i0 is None or i0.size == 0:
         return False
     return bool(np.any(np.isfinite(i0)) and np.nanmax(np.abs(i0)) > 0)
 
 
-def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
-    """Trim per-image arrays for interpolation.
+def _frame_positions(groups):
+    """Per-frame ``(i0s, xs, ys)`` from one scan's position groups.
 
-    Drops the first position sample (skipped trigger), the next
-    ``n_skip`` aligned points (edge artifacts), and truncates to a common
-    length in case image and position counts differ by more than one.
+    Frames are matched to groups by trigger value (:func:`groups_for_frames`),
+    so a frame whose group is missing gets NaN -- and drops out of the maps --
+    instead of every later frame shifting onto its neighbour's position.
+    Triggers are counted from the first group's (the pre-trigger group), as
+    this viewer always has, so a scan whose counter was not zeroed still maps.
+    That deliberately differs from :mod:`polartools.dichro_maps`, which
+    counts absolutely: on a stream that started late, without its
+    pre-trigger group, the two disagree by the groups it missed.
+    """
+    trigs = np.asarray(groups.trigs, dtype=np.int64)
+    if trigs.size == 0:
+        return tuple(np.zeros(0) for _ in range(3))
+    trigs = trigs - trigs[0]
+    n = max(int(trigs.max()) - FIRST_TRIGGER + 1, 0)
+    # A glitched counter value must not size the arrays; frames beyond twice
+    # the group count would be mostly gaps anyway.
+    n = min(n, 2 * trigs.size)
+    frames, gi = groups_for_frames(trigs, n)
+    out = []
+    for values in (groups.i0s, groups.xs, groups.ys):
+        a = np.full(n, np.nan)
+        a[frames] = np.asarray(values, dtype=np.float64)[gi]
+        out.append(a)
+    return tuple(out)
+
+
+def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
+    """Trim per-frame arrays for interpolation.
+
+    Drops the first ``n_skip`` frames (edge artifacts) and truncates to a
+    common length in case frame and position counts differ. Frames without
+    a position are NaN here and are dropped by the caller.
     Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,
     or ``(None, None, None)`` if there are too few samples left.
     """
-    n = min(xs.size - 1, ys.size - 1, sums.size, i0s.size - 1) - n_skip
+    n = min(xs.size, ys.size, sums.size, i0s.size) - n_skip
     if n <= 0:
         return None, None, None
-    s = 1 + n_skip
+    s = n_skip
     xi = np.asarray(xs[s : s + n])
     yi = np.asarray(ys[s : s + n])
-    zi = np.asarray(sums[n_skip : n_skip + n], dtype=np.float64).copy()
+    zi = np.asarray(sums[s : s + n], dtype=np.float64).copy()
     if normalize:
         i0i = np.asarray(i0s[s : s + n], dtype=np.float64)
         with np.errstate(divide="ignore", invalid="ignore"):
             zi = zi / np.where(i0i != 0, i0i, np.nan)
     return xi, yi, zi
-
-
-def _grid_pair(cr, cl, n_skip=3, grid_n=200, normalize=True):
-    """Interpolate two scans' ``(xs, ys, sums, i0s)`` tuples onto a common grid.
-
-    Returns ``(XG, YG, zcr, zcl, diff)``, or ``(None,)*5`` if either scan
-    is empty or the (x, y) overlap is degenerate.
-    """
-    a = _trim_for_grid(*cr, n_skip=n_skip, normalize=normalize)
-    b = _trim_for_grid(*cl, n_skip=n_skip, normalize=normalize)
-    if a[0] is None or b[0] is None:
-        return None, None, None, None, None
-    xi_cr, yi_cr, zi_cr = a
-    xi_cl, yi_cl, zi_cl = b
-    xlo = max(xi_cr.min(), xi_cl.min())
-    xhi = min(xi_cr.max(), xi_cl.max())
-    ylo = max(yi_cr.min(), yi_cl.min())
-    yhi = min(yi_cr.max(), yi_cl.max())
-    if xhi <= xlo or yhi <= ylo:
-        return None, None, None, None, None
-    xg = np.linspace(xlo, xhi, grid_n)
-    yg = np.linspace(ylo, yhi, grid_n)
-    XG, YG = np.meshgrid(xg, yg)
-    zcr_g = griddata((xi_cr, yi_cr), zi_cr, (XG, YG), method="linear")
-    zcl_g = griddata((xi_cl, yi_cl), zi_cl, (XG, YG), method="linear")
-    return XG, YG, zcr_g, zcl_g, zcl_g - zcr_g
 
 
 # ---------------------------------------------------------------------------
@@ -1821,13 +1808,10 @@ class MainWindow(QtWidgets.QMainWindow):
         # Per-polarization caches keyed by 'cr' and 'cl'. Each polarization
         # may aggregate several scan numbers (summed for better statistics).
         self._scans = {k: [] for k in POL_KEYS}  # list[int] per key
-        self._xs = {
-            k: None for k in POL_KEYS
-        }  # per-image mean x (summed positions averaged)
-        self._ys = {k: None for k in POL_KEYS}  # per-image mean y
-        self._i0s = {
-            k: None for k in POL_KEYS
-        }  # per-image I0 summed across scans
+        # Per-frame values, NaN where a frame has no position group.
+        self._xs = {k: None for k in POL_KEYS}  # mean x, averaged over scans
+        self._ys = {k: None for k in POL_KEYS}  # mean y, averaged over scans
+        self._i0s = {k: None for k in POL_KEYS}  # I0, summed over scans
         self._eiger_z = {
             k: None for k in POL_KEYS
         }  # per-image ROI sum summed across scans
@@ -2371,10 +2355,8 @@ class MainWindow(QtWidgets.QMainWindow):
                     )
                     continue
                 try:
-                    i0s, xs, ys, _dx, _dy = process_position_stream(
-                        s,
-                        self._folder,
-                        fname_format=pf,
+                    i0s, xs, ys = _frame_positions(
+                        reduce_position_stream(s, self._folder, fname_format=pf)
                     )
                 except Exception as e:
                     self.status.showMessage(
