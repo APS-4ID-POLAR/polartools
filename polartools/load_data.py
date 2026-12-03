@@ -24,7 +24,6 @@ from pandas import read_csv, DataFrame
 from os.path import join
 from spec2nexus.spec import SpecDataFile
 from warnings import warn
-import copy
 from datetime import datetime
 from collections import OrderedDict
 from pyRestTable import Table
@@ -366,7 +365,7 @@ def load_table(scan, source=None, **kwargs):
     :func:`polartools.load_data.load_spec`
     """
 
-    _kwargs = copy.deepcopy(kwargs)
+    _kwargs = dict(kwargs)
     folder = _kwargs.pop("folder", "")
     if source == "csv":
         name_format = _kwargs.pop("name_format", "scan_{}_primary.csv")
