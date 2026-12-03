@@ -83,6 +83,10 @@ def test_db_query(db):
     query = dict(since="2020-12-18", until="2020-12-19")
     search = load_data.db_query(db, query)
     assert len(list(search)) == 0
+    # The caller's dict is reused (e.g. inspect, then export) and must keep
+    # its time range.
+    assert query == dict(since="2020-12-18", until="2020-12-19")
+    assert len(list(load_data.db_query(db, query))) == 0
 
 
 def test_show_meta(capsys, db):

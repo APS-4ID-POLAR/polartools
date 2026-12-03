@@ -444,6 +444,7 @@ def db_query(db, query):
     :func:`databroker.catalog.search`
     """
 
+    query = dict(query)  # callers reuse their dict; don't strip since/until
     since = query.pop("since", None)
     until = query.pop("until", None)
 
