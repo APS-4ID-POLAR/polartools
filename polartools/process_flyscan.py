@@ -351,7 +351,8 @@ def _beam_from_master(path):
     doc = read_metadata(path).get("diffractometers")
     if isinstance(doc, str):
         try:
-            doc = yaml.load(doc, Loader=_MetadataLoader)
+            # A SafeLoader subclass; Bandit only sees yaml.load.
+            doc = yaml.load(doc, Loader=_MetadataLoader)  # nosec B506
         except yaml.YAMLError:
             pass
     if isinstance(doc, dict):
