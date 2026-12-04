@@ -33,10 +33,12 @@ import pyqtgraph as pg
 from pyqtgraph import mkPen
 
 from polartools.absorption import (
+    drop_nonfinite,
     load_multi_xas,
     normalize_absorption,
     save_xas,
 )
+from polartools.load_data import parse_scan_list
 
 # ─── Color palette ────────────────────────────────────────────────────────────
 C_RAW = "#4C72B0"
@@ -761,27 +763,13 @@ class MainWindow(QMainWindow):
 
     # ─── Load phase ───────────────────────────────────────────────────────────
 
-    def _parse_scan_list(self, text):
-        parts = [
-            p.strip() for p in text.replace(";", ",").split(",") if p.strip()
-        ]
-        if not parts:
-            raise ValueError("No scan numbers provided.")
-        result = []
-        for p in parts:
-            try:
-                result.append(int(p))
-            except ValueError:
-                result.append(p)
-        return result
-
     def _on_load(self):
         if self.cb_source.currentText() == "Column File":
             self._on_load_column_file()
             return
 
         try:
-            scans = self._parse_scan_list(self.le_scans.text())
+            scans = parse_scan_list(self.le_scans.text())
         except ValueError as exc:
             QMessageBox.critical(self, "Input error", str(exc))
             return
@@ -844,16 +832,7 @@ class MainWindow(QMainWindow):
         )
 
     def _finish_load(self, energy, mu, status_msg):
-        # The loaders average scans with nanmean, but a point that is bad in
-        # every scan (or in the only scan) is still NaN/inf, and the lmfit
-        # normalization refuses NaN. Drop those points.
-        good = np.isfinite(energy) & np.isfinite(mu)
-        n_dropped = int((~good).sum())
-        energy, mu = energy[good], mu[good]
-
-        sort = np.argsort(energy)
-        self._energy = energy[sort]
-        self._mu = mu[sort]
+        self._energy, self._mu, n_dropped = drop_nonfinite(energy, mu)
 
         # Show raw data immediately
         self.curve_raw.setData(self._energy, self._mu)

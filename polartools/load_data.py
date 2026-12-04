@@ -685,3 +685,37 @@ def lookup_position(db, scan, search_string="", query=None):
                     print(f"{key:>50}{baseline[key][1]:>25}")
 
     print("-".center(100, "-"))
+
+
+def parse_scan_list(text):
+    """
+    Parse a comma- or semicolon-separated list of scans.
+
+    Each entry becomes an ``int`` (a scan number) when it is one, and stays a
+    string otherwise (e.g. a run uid), as :func:`load_table` accepts both.
+
+    Parameters
+    ----------
+    text : str
+        For example ``"10, 11; 12"`` or ``"10, 3f2a9c"``.
+
+    Returns
+    -------
+    scans : list
+        The scans, in the order given.
+
+    Raises
+    ------
+    ValueError
+        If *text* holds no entries.
+    """
+    parts = [p.strip() for p in text.replace(";", ",").split(",") if p.strip()]
+    if not parts:
+        raise ValueError("No scan numbers provided.")
+    result = []
+    for p in parts:
+        try:
+            result.append(int(p))
+        except ValueError:
+            result.append(p)
+    return result

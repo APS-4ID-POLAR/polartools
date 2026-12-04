@@ -107,36 +107,6 @@ def test_kind_stack_follows_combo(win):
     assert win._kind_stack.currentIndex() == 1
 
 
-# ─── _parse_scan_list ─────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(
-    "text, expected",
-    [
-        ("1, 2, 3", [1, 2, 3]),
-        ("4;5;6", [4, 5, 6]),
-        ("10", [10]),
-        (" 7 , 8 ", [7, 8]),
-    ],
-)
-def test_parse_scan_list_valid(win, text, expected):
-    assert win._parse_scan_list(text) == expected
-
-
-def test_parse_scan_list_empty_raises(win):
-    with pytest.raises(ValueError):
-        win._parse_scan_list("")
-
-
-def test_parse_scan_list_whitespace_raises(win):
-    with pytest.raises(ValueError):
-        win._parse_scan_list("   ")
-
-
-def test_parse_scan_list_string_fallback(win):
-    assert win._parse_scan_list("myscan") == ["myscan"]
-
-
 # ─── _build_norm_kwargs ───────────────────────────────────────────────────────
 
 
@@ -399,7 +369,7 @@ def test_run_normalization_success(loaded_win):
         "edge_step": 1.0,
         "flat": np.ones_like(energy),
     }
-    with patch("polartools.gui.xmcd.normalize_absorption", return_value=stub):
+    with patch("polartools.absorption.normalize_absorption", return_value=stub):
         loaded_win._run_normalization()
     assert loaded_win.btn_save.isEnabled()
     assert loaded_win._plus_results is not None
@@ -408,7 +378,7 @@ def test_run_normalization_success(loaded_win):
 
 def test_run_normalization_error(loaded_win):
     with patch(
-        "polartools.gui.xmcd.normalize_absorption",
+        "polartools.absorption.normalize_absorption",
         side_effect=RuntimeError("bad fit"),
     ):
         loaded_win._run_normalization()
@@ -577,7 +547,7 @@ def test_on_load_success_sets_state(win, synthetic_data):
     with patch(
         "polartools.gui.xmcd.load_multi_dichro", return_value=fake_return
     ):
-        with patch("polartools.gui.xmcd.normalize_absorption") as mock_norm:
+        with patch("polartools.absorption.normalize_absorption") as mock_norm:
             mock_norm.return_value = {
                 "energy": ep * 1000,
                 "mu": yp,
@@ -676,7 +646,7 @@ def test_run_normalization_independent_uses_separate_kwargs(loaded_win):
         "flat": np.ones_like(energy),
     }
     with patch(
-        "polartools.gui.xmcd.normalize_absorption", return_value=stub
+        "polartools.absorption.normalize_absorption", return_value=stub
     ) as mock_norm:
         loaded_win._run_normalization()
 
@@ -707,7 +677,7 @@ def test_run_normalization_dependent_uses_same_kwargs(loaded_win):
         "flat": np.ones_like(energy),
     }
     with patch(
-        "polartools.gui.xmcd.normalize_absorption", return_value=stub
+        "polartools.absorption.normalize_absorption", return_value=stub
     ) as mock_norm:
         loaded_win._run_normalization()
 
@@ -767,7 +737,7 @@ def test_run_normalization_applies_lockin_factor(loaded_win):
     loaded_win._loaded_kind = "lockin"
     loaded_win.le_l_factor.setText("100")
     with patch(
-        "polartools.gui.xmcd.normalize_absorption",
+        "polartools.absorption.normalize_absorption",
         side_effect=lambda *a, **k: _norm_stub(energy),
     ):
         loaded_win._run_normalization()
@@ -783,7 +753,7 @@ def test_run_normalization_no_factor_for_dichro(loaded_win):
     loaded_win._loaded_kind = "dichro"
     loaded_win.le_l_factor.setText("100")  # ignored in dichro mode
     with patch(
-        "polartools.gui.xmcd.normalize_absorption",
+        "polartools.absorption.normalize_absorption",
         side_effect=lambda *a, **k: _norm_stub(energy),
     ):
         loaded_win._run_normalization()
@@ -807,7 +777,7 @@ def test_on_load_guesses_only_first_load(win, synthetic_data):
             "polartools.gui.xmcd.load_multi_dichro", return_value=fake_return
         ),
         patch(
-            "polartools.gui.xmcd.normalize_absorption",
+            "polartools.absorption.normalize_absorption",
             side_effect=lambda *a, **k: _norm_stub(ep * 1000),
         ),
         patch.object(win, "_init_markers", wraps=win._init_markers) as spy,
@@ -830,7 +800,7 @@ def test_on_guess_reguesses_with_data(loaded_win):
     energy = loaded_win._plus_energy
     with (
         patch(
-            "polartools.gui.xmcd.normalize_absorption",
+            "polartools.absorption.normalize_absorption",
             side_effect=lambda *a, **k: _norm_stub(energy),
         ),
         patch.object(loaded_win, "_init_markers") as spy,

@@ -33,11 +33,14 @@ import pyqtgraph as pg
 from pyqtgraph import mkPen
 
 from polartools.absorption import (
+    drop_nonfinite,
     load_multi_dichro,
     load_multi_lockin,
-    normalize_absorption,
+    normalize_xmcd,
     save_xmcd,
+    xmcd_average,
 )
+from polartools.load_data import parse_scan_list
 
 # ─── Color palette ────────────────────────────────────────────────────────────
 C_PLUS_RAW = "#4C72B0"
@@ -984,24 +987,10 @@ class MainWindow(QMainWindow):
 
     # ─── Load phase ───────────────────────────────────────────────────────────
 
-    def _parse_scan_list(self, text):
-        parts = [
-            p.strip() for p in text.replace(";", ",").split(",") if p.strip()
-        ]
-        if not parts:
-            raise ValueError("No scan numbers provided.")
-        result = []
-        for p in parts:
-            try:
-                result.append(int(p))
-            except ValueError:
-                result.append(p)
-        return result
-
     def _on_load(self):
         try:
-            scans_plus = self._parse_scan_list(self.le_scans_plus.text())
-            scans_minus = self._parse_scan_list(self.le_scans_minus.text())
+            scans_plus = parse_scan_list(self.le_scans_plus.text())
+            scans_minus = parse_scan_list(self.le_scans_minus.text())
         except ValueError as exc:
             QMessageBox.critical(self, "Input error", str(exc))
             return
@@ -1027,23 +1016,16 @@ class MainWindow(QMainWindow):
             self.status_bar.showMessage("Load failed.")
             return
 
-        # The loaders average scans with nanmean, but a point that is bad in
-        # every scan (or in the only scan) is still NaN/inf, and the lmfit
-        # normalization refuses NaN. Drop those points.
-        good_p = np.isfinite(ep) & np.isfinite(yp) & np.isfinite(zp)
-        good_m = np.isfinite(em) & np.isfinite(ym) & np.isfinite(zm)
-        n_dropped = int((~good_p).sum() + (~good_m).sum())
-        ep, yp, zp = ep[good_p], yp[good_p], zp[good_p]
-        em, ym, zm = em[good_m], ym[good_m], zm[good_m]
+        ep, yp, zp, dropped_p = drop_nonfinite(ep, yp, zp)
+        em, ym, zm, dropped_m = drop_nonfinite(em, ym, zm)
+        n_dropped = dropped_p + dropped_m
 
-        sort_p = np.argsort(ep)
-        sort_m = np.argsort(em)
-        self._plus_energy = ep[sort_p] * 1000
-        self._plus_mu = yp[sort_p]
-        self._plus_xmcd_raw = zp[sort_p]
-        self._minus_energy = em[sort_m] * 1000
-        self._minus_mu = ym[sort_m]
-        self._minus_xmcd_raw = zm[sort_m]
+        self._plus_energy = ep * 1000
+        self._plus_mu = yp
+        self._plus_xmcd_raw = zp
+        self._minus_energy = em * 1000
+        self._minus_mu = ym
+        self._minus_xmcd_raw = zm
         self._loaded_kind = kind
 
         # Show raw data immediately
@@ -1269,20 +1251,25 @@ class MainWindow(QMainWindow):
             if self.chk_independent.isChecked()
             else plus_kw
         )
+        factor = self._lockin_factor() if self._loaded_kind == "lockin" else 1.0
         try:
-            plus = normalize_absorption(
-                self._plus_energy, self._plus_mu, **plus_kw
+            plus = normalize_xmcd(
+                self._plus_energy,
+                self._plus_mu,
+                self._plus_xmcd_raw,
+                factor=factor,
+                **plus_kw,
             )
-            minus = normalize_absorption(
-                self._minus_energy, self._minus_mu, **minus_kw
+            minus = normalize_xmcd(
+                self._minus_energy,
+                self._minus_mu,
+                self._minus_xmcd_raw,
+                factor=factor,
+                **minus_kw,
             )
         except Exception as exc:
             self.status_bar.showMessage(f"Normalization error: {exc}")
             return
-
-        factor = self._lockin_factor() if self._loaded_kind == "lockin" else 1.0
-        plus["xmcd"] = self._plus_xmcd_raw / plus["edge_step"] / factor
-        minus["xmcd"] = self._minus_xmcd_raw / minus["edge_step"] / factor
 
         self._plus_results = plus
         self._minus_results = minus
@@ -1316,18 +1303,10 @@ class MainWindow(QMainWindow):
         self.curve_xmcd_plus.setData(ep, plus["xmcd"] * 100)
         self.curve_xmcd_minus.setData(em, minus["xmcd"] * 100)
 
-        # Mean XMCD and artifact (interpolate minus onto plus energy grid)
-        from scipy.interpolate import interp1d
-
-        minus_xmcd_interp = interp1d(
-            em, minus["xmcd"], bounds_error=False, fill_value=np.nan
-        )(ep)
-        self.curve_xmcd_mean.setData(
-            ep, (plus["xmcd"] - minus_xmcd_interp) / 2 * 100
-        )
-        self.curve_artifact.setData(
-            ep, (plus["xmcd"] + minus_xmcd_interp) / 2 * 100
-        )
+        # Mean XMCD and artifact, with minus interpolated onto the plus grid
+        average = xmcd_average(plus, minus)
+        self.curve_xmcd_mean.setData(ep, average["xmcd"] * 100)
+        self.curve_artifact.setData(ep, average["artifact"] * 100)
 
         self.btn_save.setEnabled(True)
         self.status_bar.showMessage(

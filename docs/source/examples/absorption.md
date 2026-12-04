@@ -114,20 +114,19 @@ mu_corrected = fluo_corr(
 ```python
 from polartools.absorption import process_xmcd, plot_xmcd, save_xmcd
 
-# Process a paired +H / -H scan into XAS and XMCD
+# Average the +H and -H scans, normalize each, and scale the XMCD by its
+# edge step.
 plus, minus = process_xmcd(
-    scan_plus=10,
-    scan_minus=11,
-    source="myfile.dat",
-    folder="/data/2024-1",
-    monitor="I0",
-    detector="IfluorM",
-    transmission=False,
-    e0=7112,
-    pre1=-150,
-    pre2=-30,
-    post1=80,
-    post2=300,
+    [10, 12],  # scans taken with +H
+    [11, 13],  # scans taken with -H
+    "myfile.dat",
+    xmcd_kind="dichro",  # or "lockin"
+    load_parameters=dict(
+        folder="/data/2024-1", monitor="I0", detector="IfluorM"
+    ),
+    normalization_parameters=dict(
+        e0=7112, pre_range=[-150, -30], post_range=[80, 300]
+    ),
 )
 
 # Quick look
@@ -139,8 +138,16 @@ save_xmcd(
 )
 ```
 
-`process_xmcd` returns two `pandas.DataFrame`s (one per field direction) with
-both the normalized XAS and the dichroism column, ready to plot or stack.
+`process_xmcd` returns two dicts, one per field direction: the output of
+`normalize_absorption` with an `"xmcd"` array added. Points that are NaN in
+the averaged scans are dropped before normalizing. For `xmcd_kind="lockin"`
+the XMCD is also divided by the lock-in conversion factor, `lockin_factor`,
+which defaults to 87 as in the XMCD GUI.
+
+The two field directions need not share an energy grid. `save_xmcd` (and
+`xmcd_average`, which returns the same columns as a dict) interpolates the −H
+data onto the +H energies and leaves NaN where they do not overlap. This is
+the same code path the XMCD GUI uses, so both give the same numbers.
 
 ## Bulk processing many scans
 
