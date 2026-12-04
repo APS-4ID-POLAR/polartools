@@ -295,6 +295,12 @@ def test_infer_bin_range_degenerate_inputs():
     assert mca.infer_bin_range(np.ones(1)) == (0, 0)
 
 
+def test_infer_bin_range_single_spike_opens_on_everything():
+    total = np.zeros(101)
+    total[30] = 1000.0
+    assert mca.infer_bin_range(total) == (0, 99)
+
+
 def test_stack_mean_pads_short_pieces_with_nan():
     out = mca.stack_mean([np.array([1.0, 2, 3]), np.array([3.0, 4])])
     np.testing.assert_array_equal(out, [2, 3, 3])
