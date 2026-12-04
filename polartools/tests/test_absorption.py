@@ -307,3 +307,91 @@ def test_save_xas_without_norm_params():
 
     assert "e0:" not in content
     assert "# Energy\tXANES\tNormalized\tFlattened" in content
+
+
+def test_drop_nonfinite_drops_and_sorts():
+    x = np.array([3.0, 1.0, np.nan, 2.0, 4.0])
+    y = np.array([30.0, 10.0, 0.0, np.inf, 40.0])
+    z = np.array([-3.0, -1.0, 0.0, -2.0, -4.0])
+    x, y, z, dropped = absorption.drop_nonfinite(x, y, z)
+    assert dropped == 2
+    np.testing.assert_array_equal(x, [1, 3, 4])
+    np.testing.assert_array_equal(y, [10, 30, 40])
+    np.testing.assert_array_equal(z, [-1, -3, -4])
+
+
+def _edge(energy, step=2.0):
+    # A smooth step at 7000 eV on a flat background, and a dip for an XMCD.
+    mu = 0.5 + step / (1 + np.exp(-(energy - 7000.0) / 2.0))
+    xmcd = -0.1 * np.exp(-0.5 * ((energy - 7005.0) / 3.0) ** 2)
+    return mu, xmcd
+
+
+NORM = dict(pre_range=[-40, -20], post_range=[20, 40], pre_order=0)
+
+
+def test_normalize_xmcd_divides_by_edge_step_and_factor():
+    energy = np.linspace(6950, 7050, 201)
+    mu, xmcd = _edge(energy)
+    result = absorption.normalize_xmcd(
+        energy[::-1], mu[::-1], xmcd[::-1], factor=4.0, **NORM
+    )
+    # Sorted with the energy, then divided by the fitted edge step.
+    np.testing.assert_allclose(result["edge_step"], 2.0, rtol=1e-3)
+    np.testing.assert_allclose(result["xmcd"], xmcd / result["edge_step"] / 4)
+
+
+def _side(energy, norm, xmcd):
+    return {"energy": energy, "norm": norm, "xmcd": xmcd}
+
+
+def test_xmcd_average_on_a_shared_grid():
+    e = np.array([1.0, 2.0, 3.0])
+    plus = _side(e, np.array([1.0, 1.0, 1.0]), np.array([2.0, 4.0, 6.0]))
+    minus = _side(e, np.array([3.0, 3.0, 3.0]), np.array([-2.0, -4.0, -5.0]))
+    out = absorption.xmcd_average(plus, minus)
+    np.testing.assert_array_equal(out["energy"], e)
+    np.testing.assert_array_equal(out["xanes"], [2, 2, 2])
+    np.testing.assert_array_equal(out["xmcd"], [2, 4, 5.5])
+    np.testing.assert_array_equal(out["artifact"], [0, 0, 0.5])
+
+
+def test_xmcd_average_interpolates_minus_onto_plus():
+    plus = _side(np.array([1.0, 2.0, 3.0, 4.0]), np.ones(4), np.zeros(4))
+    # minus on a shifted, coarser grid: linear, so interpolation is exact.
+    em = np.array([1.5, 2.5, 3.5])
+    minus = _side(em, 2 * em, -em)
+    out = absorption.xmcd_average(plus, minus)
+    np.testing.assert_allclose(out["xanes"], [np.nan, 2.5, 3.5, np.nan])
+    np.testing.assert_allclose(out["xmcd"], [np.nan, 1.0, 1.5, np.nan])
+    np.testing.assert_allclose(out["artifact"], [np.nan, -1.0, -1.5, np.nan])
+
+
+def test_save_xmcd_with_different_grids(tmp_path):
+    plus = _side(np.array([1.0, 2.0, 3.0]), np.ones(3), np.full(3, 2.0))
+    minus = _side(np.array([1.5, 2.5]), np.full(2, 3.0), np.full(2, -2.0))
+    path = tmp_path / "xmcd.dat"
+    absorption.save_xmcd(plus, minus, path)
+    data = np.loadtxt(path)
+    assert data.shape == (3, 4)
+    np.testing.assert_array_equal(data[:, 0], [1, 2, 3])
+    np.testing.assert_allclose(data[1], [2.0, 2.0, 2.0, 0.0])
+    assert np.isnan(data[0, 1:]).all() and np.isnan(data[2, 1:]).all()
+
+
+def test_process_xmcd_lockin_factor():
+    path = join("polartools", "tests", "data_for_test")
+    scans = [102, 103, 104]
+    kwargs = dict(
+        xmcd_kind="lockin",
+        load_parameters=dict(folder=path),
+        normalization_parameters=dict(pre_order=0),
+    )
+    plus, minus = absorption.process_xmcd(
+        scans, scans, "absorption.dat", **kwargs
+    )
+    raw, _ = absorption.process_xmcd(
+        scans, scans, "absorption.dat", lockin_factor=1.0, **kwargs
+    )
+    # The default divides lock-in XMCD by 87, as the XMCD GUI does.
+    np.testing.assert_allclose(plus["xmcd"] * 87, raw["xmcd"])

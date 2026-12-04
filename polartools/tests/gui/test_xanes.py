@@ -108,36 +108,6 @@ def test_source_stack_follows_combo(win):
         assert win._source_stack.currentIndex() == i
 
 
-# ─── _parse_scan_list ─────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(
-    "text, expected",
-    [
-        ("1, 2, 3", [1, 2, 3]),
-        ("4;5;6", [4, 5, 6]),
-        ("10", [10]),
-        (" 7 , 8 ", [7, 8]),
-    ],
-)
-def test_parse_scan_list_valid(win, text, expected):
-    assert win._parse_scan_list(text) == expected
-
-
-def test_parse_scan_list_empty_raises(win):
-    with pytest.raises(ValueError):
-        win._parse_scan_list("")
-
-
-def test_parse_scan_list_whitespace_raises(win):
-    with pytest.raises(ValueError):
-        win._parse_scan_list("   ")
-
-
-def test_parse_scan_list_string_fallback(win):
-    assert win._parse_scan_list("myscan") == ["myscan"]
-
-
 # ─── _build_norm_kwargs ───────────────────────────────────────────────────────
 
 

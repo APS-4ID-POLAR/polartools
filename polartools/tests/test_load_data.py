@@ -213,3 +213,23 @@ def test_load_databroker_tiled():
     with patch("polartools.load_data._is_tiled", return_value=True):
         result = load_data.load_databroker(1049, db=mock_db)
     pd.testing.assert_frame_equal(result, expected_df)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("1, 2, 3", [1, 2, 3]),
+        ("4;5;6", [4, 5, 6]),
+        ("10", [10]),
+        (" 7 , 8 ", [7, 8]),
+        ("12, 3f2a9c", [12, "3f2a9c"]),
+    ],
+)
+def test_parse_scan_list(text, expected):
+    assert load_data.parse_scan_list(text) == expected
+
+
+@pytest.mark.parametrize("text", ["", "   ", " , ;"])
+def test_parse_scan_list_empty_raises(text):
+    with pytest.raises(ValueError):
+        load_data.parse_scan_list(text)
