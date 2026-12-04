@@ -214,7 +214,15 @@ def fit_peaks(
         params[prefix + "amplitude"].set(
             expr=_area_expr(model, prefix), min=-np.inf
         )
-    return composite.fit(y, params, x=x, method=method, max_nfev=max_nfev)
+    # scipy's own finite-difference step (relative sqrt(eps)) rather than
+    # lmfit's epsfcn=1e-10 (relative 1e-5): a centre far from zero against a
+    # narrow width -- a motor at 6.04 mm, a peak 0.002 wide -- turns lmfit's
+    # step into 3% of the FWHM, and the Jacobian, and so the answer and its
+    # errors, coarsen with it. least_squares already uses scipy's.
+    fit_kws = {"epsfcn": None} if method == "leastsq" else {}
+    return composite.fit(
+        y, params, x=x, method=method, max_nfev=max_nfev, fit_kws=fit_kws
+    )
 
 
 def fit_peak(

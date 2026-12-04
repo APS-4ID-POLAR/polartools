@@ -191,9 +191,11 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   lmfit's (``polartools.peak_models``), the same engine as
   ``diffraction.fit_peak``, and every fitted value but R2 is shown with
   its one-sigma uncertainty, "0.0447 ± 0.0003", in the cell, the export
-  and as error bars on the trend; about fifteen times slower than the
-  scipy fit they replaced, a few milliseconds a curve, which was the
-  price agreed for the error bars.
+  and as error bars on the trend. The price, agreed for the error bars,
+  is speed: over 192 single fits of the lineup directory's scans 31 to
+  171 a single peak takes a median 7.5 ms against the scipy fit's 0.9,
+  and "Multi" 42 ms against 11 (a pseudo-Voigt at two peaks 280 against
+  42).
   Where the "Center"/"FWHM" columns interpolate half-max crossings between
   two points, the fit uses every point at once, which is what the repeats
   ask for: over scans 32 to 38 the crossing width spreads 78% of its
