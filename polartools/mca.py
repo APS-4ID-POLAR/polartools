@@ -434,14 +434,15 @@ def infer_bin_range(total: np.ndarray) -> tuple[int, int]:
     tail = (1.0 - BIN_MASS_QUANTILE) / 2.0
     low = int(np.searchsorted(cumulative, tail))
     high = int(np.searchsorted(cumulative, 1.0 - tail))
-
-    pad = max(1, int(round((high - low) * BIN_RANGE_MARGIN)))
-    low = max(0, low - pad)
-    high = min(last, high + pad)
     # A single spike holds all the mass at one bin, and an empty-but-for-noise
     # file can put both ends in the same place: fall back to everything rather
-    # than open on a degenerate axis.
-    return (low, high) if high > low else (0, last)
+    # than open on a degenerate axis. Judged before padding, which would
+    # otherwise turn one bin into a three-bin window.
+    if high <= low:
+        return 0, last
+
+    pad = max(1, int(round((high - low) * BIN_RANGE_MARGIN)))
+    return max(0, low - pad), min(last, high + pad)
 
 
 def stack_mean(pieces: list[np.ndarray]) -> np.ndarray:

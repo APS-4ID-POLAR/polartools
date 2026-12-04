@@ -895,6 +895,15 @@ def test_lone_dropouts_masks_isolated_point_only():
     np.testing.assert_array_equal(sa.lone_dropouts(monitor), expected)
 
 
+def test_lone_dropouts_masks_dead_end_points():
+    # The missing neighbour past either end counts as live.
+    monitor = np.full(10, 100.0)
+    monitor[[0, -1]] = 1.0
+    expected = np.zeros(10, dtype=bool)
+    expected[[0, -1]] = True
+    np.testing.assert_array_equal(sa.lone_dropouts(monitor), expected)
+
+
 def test_lone_dropouts_threshold_is_fraction_of_median():
     fraction = sa.BEAM_GONE_FRACTION
     monitor = np.full(7, 100.0)
