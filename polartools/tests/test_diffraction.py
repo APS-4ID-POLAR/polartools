@@ -159,7 +159,7 @@ def test_lorentzian2_area_is_amplitude():
 
 
 def test_fit_peaks_two_peaks_prefixed():
-    from polartools.diffraction import fit_peaks
+    from polartools.peak_models import fit_peaks
 
     x = np.linspace(-5, 5, 201)
     y = (

@@ -34,7 +34,7 @@ from .scan_analysis import PR_ATOL, collect_uniques
 
 # Defined in peak_models, which the scan viewer imports without pyplot, and
 # re-exported here where they have always been.
-from .peak_models import Model, fit_peak, fit_peaks  # noqa: F401
+from .peak_models import Model, fit_peak
 
 plt.ion()
 
