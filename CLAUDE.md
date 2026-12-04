@@ -44,6 +44,7 @@ polartools/
   load_data.py              base layer: SPEC / CSV / HDF5 / databroker / tiled → DataFrame
   absorption.py             XAS, XMCD, normalization
   diffraction.py            Bragg peak fitting (lmfit), HKL
+  peak_models.py            lmfit peak shapes, fit_peak / fit_peaks; no pyplot (viewer + diffraction)
   pressure_calibration.py   Au/Ag standards, on top of diffraction
   process_images.py         area-detector reduction (dask)
   process_flyscan.py        flyscan reduction: position stream + detector ROI

@@ -40,8 +40,12 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
 - **Statistics, Integrate, Fit** — max, min, half-max centre and FWHM per
   curve; trapezoidal and background-subtracted areas; and peak fitting
   (Gauss, Lorentzian, Lorentzian², pseudo-Voigt) over a sloping line, with
-  centre, FWHM, height, area and R² reported per curve. **Multi** fits several
-  peaks at once over one shared line.
+  centre, FWHM, height, area and R² reported per curve. The fits are lmfit's,
+  and every fitted value but R² comes with its one-sigma uncertainty — shown
+  as `value ± error` in the table, written beside each value in the export,
+  and drawn as error bars on the trend plot. A pseudo-Voigt also reports its
+  *eta*, the Lorentzian share of the area (lmfit's `fraction`). **Multi** fits
+  several peaks at once over one shared line, each peak with its own errors.
 - **Show dY/dX** — overlays each curve's derivative and moves the fit onto it,
   which is how a knife edge or an absorption edge becomes measurable.
 - **Log X / Log Y** — beside the plot toolbar, put either axis on a log
@@ -173,6 +177,7 @@ modules, importable without Qt:
 | --- | --- |
 | {mod}`polartools.master_file` | listing, `read_scan_info`, `read_stream`, baseline and metadata, finding the `Img`/`Spc` files |
 | {mod}`polartools.scan_analysis` | mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits |
+| {mod}`polartools.peak_models` | the lmfit peak models and fits under those (`fit_peak`, `fit_peaks`) |
 | {mod}`polartools.mca` | `SpectrumData` and the spectrum viewer's trend |
 | {mod}`polartools.image_stack` | `ImageData` and box-ROI metrics |
 

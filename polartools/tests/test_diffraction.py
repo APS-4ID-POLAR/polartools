@@ -76,6 +76,108 @@ def test_fit_peak_pseudovoigt():
     assert abs(result.best_values["center"]) < 0.3
 
 
+def test_fit_peak_default_is_lmfit_guess_unchanged():
+    # The default path is the one fit_peak always had: lmfit's own guess,
+    # amplitude and sigma held non-negative, a plain sum of two models.
+    import lmfit
+
+    x, y = _make_gaussian()
+    mod = lmfit.models.GaussianModel() + lmfit.models.LinearModel()
+    pars = lmfit.models.LinearModel().make_params(intercept=y.min(), slope=0)
+    pars += lmfit.models.GaussianModel().guess(y, x=x)
+    pars["sigma"].set(min=0)
+    pars["amplitude"].set(min=0)
+    reference = mod.fit(y, pars, x=x)
+    result = fit_peak(x, y)
+    assert result.best_values == reference.best_values
+    assert result.params["amplitude"].min == 0
+    # Lists work too now, not just arrays.
+    listed = fit_peak(list(x), list(y))
+    assert listed.best_values == pytest.approx(reference.best_values)
+
+
+def test_fit_peak_masks_nan():
+    x, y = _make_gaussian()
+    clean = fit_peak(x, y).best_values
+    y = y.copy()
+    y[::7] = np.nan
+    result = fit_peak(x, y)
+    assert result.success
+    assert result.best_values["center"] == pytest.approx(
+        clean["center"], abs=0.05
+    )
+
+
+def test_fit_peak_signed_fits_a_dip():
+    x, y = _make_gaussian()
+    dip = 500.0 - y
+    unsigned = fit_peak(x, dip)
+    assert unsigned.params["height"].value >= 0  # cannot go negative
+    result = fit_peak(x, dip, signed=True)
+    assert result.success
+    assert result.params["height"].value == pytest.approx(-100, rel=0.03)
+    assert result.params["amplitude"].value < 0
+    assert result.params["center"].value == pytest.approx(0, abs=0.05)
+    assert result.params["fwhm"].value == pytest.approx(2.3548, rel=0.03)
+    for name in ("center", "fwhm", "height", "amplitude"):
+        assert 0 < result.params[name].stderr < 1
+
+
+def test_fit_peak_fwhm_and_fraction_keywords():
+    x, y = _make_gaussian()
+    seeded = fit_peak(x, y, model=Model.PseudoVoigt, fwhm=2.0, fraction=0.0)
+    assert seeded.params["fraction"].value == 0
+    assert not seeded.params["fraction"].vary
+    assert seeded.params["fwhm"].value == pytest.approx(2.3548, rel=0.03)
+    signed = fit_peak(x, y, model=Model.PseudoVoigt, signed=True)
+    assert 0 <= signed.params["fraction"].value < 0.1  # it is a Gaussian
+
+
+def test_fit_peak_lorentzian2():
+    # Squared Lorentzian of height 50, FWHM 1.5 at 0.2, on a line.
+    x = np.linspace(-6, 6, 241)
+    sigma = 1.5 / (2 * np.sqrt(np.sqrt(2) - 1))
+    y = 50 / (1 + ((x - 0.2) / sigma) ** 2) ** 2 + 3 + 0.1 * x
+    y += np.random.default_rng(3).normal(0, 0.2, x.size)
+    for signed in (False, True):
+        p = fit_peak(x, y, model=Model.Lorentzian2, signed=signed).params
+        assert p["center"].value == pytest.approx(0.2, abs=0.01)
+        assert p["fwhm"].value == pytest.approx(1.5, rel=0.01)
+        assert p["height"].value == pytest.approx(50, rel=0.01)
+        # Area is height x FWHM x the shape's own integral.
+        area = 50 * 1.5 * np.pi / (4 * np.sqrt(np.sqrt(2) - 1))
+        assert p["amplitude"].value == pytest.approx(area, rel=0.02)
+
+
+def test_lorentzian2_area_is_amplitude():
+    from polartools.peak_models import lorentzian2
+
+    x = np.linspace(-2000, 2000, 4000001)
+    assert np.trapezoid(lorentzian2(x, 3.0, 0.5, 0.7), x) == pytest.approx(
+        3.0, rel=1e-6
+    )
+
+
+def test_fit_peaks_two_peaks_prefixed():
+    from polartools.diffraction import fit_peaks
+
+    x = np.linspace(-5, 5, 201)
+    y = (
+        10 * np.exp(-4 * np.log(2) * ((x + 2) / 1.0) ** 2)
+        - 6 * np.exp(-4 * np.log(2) * ((x - 2) / 1.2) ** 2)
+        + 1.0
+    )
+    result = fit_peaks(
+        x, y, [(8, -1.5, 1.5), (-4, 1.5, 1.5)], Model.Gaussian, intercept=1
+    )
+    p = result.params
+    assert p["p1_center"].value == pytest.approx(-2, abs=1e-6)
+    assert p["p2_center"].value == pytest.approx(2, abs=1e-6)
+    assert p["p1_height"].value == pytest.approx(10, abs=1e-6)
+    assert p["p2_height"].value == pytest.approx(-6, abs=1e-6)
+    assert p["p2_fwhm"].value == pytest.approx(1.2, abs=1e-6)
+
+
 # ---------------------------------------------------------------------------
 # get_type
 # ---------------------------------------------------------------------------
