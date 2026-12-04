@@ -925,7 +925,9 @@ def read_stream(
 
     Fields the stream does not hold are left out of the result rather than
     raising, so a selection spanning files that do not all record the same
-    thing -- or all the same streams -- still plots what it can.
+    thing -- or all the same streams -- still plots what it can. Text fields
+    (``*_full_file_name``, ``aps_status_*``) are left out the same way: they
+    have no number to plot, and casting them raised.
     """
     out: dict[str, np.ndarray] = {}
     with h5py.File(path, "r") as f:
@@ -942,7 +944,9 @@ def read_stream(
                 continue
             item = group.get(name)
             if item is not None and "value" in item:
-                out[name] = np.asarray(item["value"][()], dtype=float)
+                value = item["value"]
+                if value.dtype.kind in "biuf":
+                    out[name] = np.asarray(value[()], dtype=float)
     return out
 
 

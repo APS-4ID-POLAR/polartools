@@ -655,7 +655,7 @@ def read_dichro_grid(
     # Same test as :func:`reduce_dichro`: "plus" is the larger retarder
     # readback, so the two halves of the split are named the same way the
     # 1D reduction names them.
-    pr_plus = np.isclose(pr[:size], retarders.max(), atol=PR_ATOL)
+    pr_plus = np.isclose(pr[:size], retarders.max(), rtol=0.0, atol=PR_ATOL)
     mu = absorption(detector[:size], monitor[:size], transmission)
 
     # Try the readback first, then its setpoint, the same order
@@ -878,23 +878,57 @@ def step_groups(
     ]
 
 
-def stack_mean(pieces: list[np.ndarray], rows: int) -> np.ndarray:
-    """The mean of *pieces* row by row over *rows*, counting only the finite.
+def mean_and_error(values) -> tuple[np.ndarray, np.ndarray]:
+    """Mean and standard error of stacked repeats (axis 0), finite values only.
+
+    A repeat that reads inf or NaN at a point -- a dead monitor, a row it
+    never reached -- is left out of that point rather than spoiling it, and
+    a point with no finite value stays NaN. The error is the sample standard
+    deviation (``ddof=1``) over the square root of the count, and NaN where
+    fewer than two repeats are finite: one value has no spread to estimate,
+    and a zero there would read as a perfectly known point. Shared with
+    :func:`polartools.absorption.load_multi_xas` and its kin.
+    """
+    values = np.asarray(values, dtype=float)
+    values = np.where(np.isfinite(values), values, np.nan)
+    count = np.count_nonzero(np.isfinite(values), axis=0)
+    with (
+        np.errstate(divide="ignore", invalid="ignore"),
+        warnings.catch_warnings(),
+    ):
+        warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN columns
+        mean = np.nanmean(values, axis=0)
+        error = np.nanstd(values, axis=0, ddof=1) / np.sqrt(count)
+    return mean, np.where(count >= 2, error, np.nan)
+
+
+def stack_stats(
+    pieces: list[np.ndarray], rows: int | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """:func:`mean_and_error` of *pieces* row by row, padded to *rows*.
 
     A measurement stopped part way leaves its last rows short, so a row only
     some of the pieces reached is the mean of those and a row none of them
     reached comes back NaN -- never a short piece quietly read as zero.
-    Shared by the repeats within one scan and the repeats across several,
-    which are the same reduction asked for twice.
+    Row by row, never by interpolation: repeats step the same points. *rows*
+    defaults to the longest piece. Shared by the repeats within one scan,
+    the repeats across several and the spectrum viewer's frames, which are
+    the same reduction asked for three times.
     """
+    if rows is None:
+        rows = max((np.size(piece) for piece in pieces), default=0)
     stack = np.full((len(pieces), rows), np.nan)
     for row, piece in enumerate(pieces):
-        taken = np.asarray(piece, dtype=float)
+        taken = np.asarray(piece, dtype=float).ravel()[:rows]
         stack[row, : taken.size] = taken
-    counted = np.count_nonzero(np.isfinite(stack), axis=0)
-    return np.where(
-        counted > 0, np.nansum(stack, axis=0) / np.maximum(counted, 1), np.nan
-    )
+    if not pieces:
+        return np.empty(0), np.empty(0)
+    return mean_and_error(stack)
+
+
+def stack_mean(pieces: list[np.ndarray], rows: int | None = None) -> np.ndarray:
+    """The mean half of :func:`stack_stats`."""
+    return stack_stats(pieces, rows)[0]
 
 
 def group_curve(
@@ -921,23 +955,39 @@ def group_curve(
 def collect_uniques(values: np.ndarray, atol: float) -> np.ndarray:
     """The distinct settings in *values*, counting any two within *atol* as one.
 
-    ``process_data.collect_uniques`` verbatim. A readback never repeats
-    exactly, so the settings have to be found by distance; the first value of
-    each cluster is the one kept, which is why the result follows the sorted
-    order rather than the order measured.
+    ``process_data.collect_uniques``, but with the tolerance absolute: numpy's
+    default ``rtol`` adds 1e-5 of the value, 0.07 eV at 7 keV, which merged
+    neighbouring energies of a 0.1 eV scan and counted their rows twice. A
+    readback never repeats exactly, so the settings have to be found by
+    distance; the first value of each cluster is the one kept, which is why
+    the result follows the sorted order rather than the order measured.
     """
     unique = np.unique(values)
     kept = [unique[0]]
     for value in unique[1:]:
-        if not np.any(np.isclose(value, kept, atol=atol)):
+        if not np.any(np.isclose(value, kept, rtol=0.0, atol=atol)):
             kept.append(value)
     return np.array(kept)
+
+
+def raw_absorption(detector, monitor, transmission: bool) -> np.ndarray:
+    """``log(monitor/detector)`` in transmission, ``detector/monitor`` else.
+
+    The one formula both the library loaders (:mod:`polartools.absorption`)
+    and the scan viewer use. Infinities are kept and numpy warns about them;
+    :func:`absorption` is the viewer's masked form. It lives here rather than
+    in :mod:`polartools.absorption` so the viewer need not import that module,
+    which costs seconds at start-up.
+    """
+    detector = np.asarray(detector)
+    monitor = np.asarray(monitor)
+    return np.log(monitor / detector) if transmission else detector / monitor
 
 
 def absorption(
     detector: np.ndarray, monitor: np.ndarray, transmission: bool
 ) -> np.ndarray:
-    """``log(monitor/detector)`` or ``detector/monitor``, NaN where not finite.
+    """:func:`raw_absorption`, NaN where not finite.
 
     A dead I0 gives an infinity rather than an exception, and treating that as
     missing drops it out of a group's mean instead of poisoning the mean with
@@ -945,7 +995,7 @@ def absorption(
     see :meth:`HdfViewer._contrast_message`.
     """
     with np.errstate(divide="ignore", invalid="ignore"):
-        mu = np.log(monitor / detector) if transmission else detector / monitor
+        mu = raw_absorption(detector, monitor, transmission)
     return np.where(np.isfinite(mu), mu, np.nan)
 
 
@@ -1022,12 +1072,12 @@ def reduce_dichro(
     energies = collect_uniques(energy, ENERGY_ATOL)
     retarders = collect_uniques(pr, PR_ATOL)
     fields = collect_uniques(current, SPLIT_ATOL)
-    field_plus = np.isclose(current, fields.max(), atol=SPLIT_ATOL)
-    pr_plus = np.isclose(pr, retarders.max(), atol=PR_ATOL)
+    field_plus = np.isclose(current, fields.max(), rtol=0.0, atol=SPLIT_ATOL)
+    pr_plus = np.isclose(pr, retarders.max(), rtol=0.0, atol=PR_ATOL)
 
     out = {key: [] for key in ("energy",) + CONTRASTS}
     for value in energies:
-        here = np.isclose(energy, value, atol=ENERGY_ATOL)
+        here = np.isclose(energy, value, rtol=0.0, atol=ENERGY_ATOL)
         groups = (
             mu[here & pr_plus & field_plus],
             mu[here & pr_plus & ~field_plus],
@@ -1079,8 +1129,13 @@ def reduce_lockin(
     s = +/-1::
 
         dc(s) = A + D*s                 ac(s) = k*(C + E*s)
-        xas   = mean([dc(+), dc(-)])    xncd  = ac(+) + ac(-)
-        xmucd = dc(+) - dc(-)           xmcd  = ac(+) - ac(-)
+        xas   = mean([dc(+), dc(-)])    xncd  = (ac(+) + ac(-)) / 2 = k*C
+        xmucd = dc(+) - dc(-)           xmcd  = (ac(+) - ac(-)) / 2 = k*E
+
+    XMCD and XNCD are halved so they mean what the dichro reduction's do --
+    the helicity difference averaged over the two fields -- and what
+    :func:`polartools.absorption.xmcd_average` returns as ``xmcd`` and
+    ``artifact``. Without it the lock-in panels read twice the dichro ones.
 
     *ac* is used exactly as handed in -- the caller has already subtracted
     :data:`ACOFF_FIELD` -- so it carries the lock-in's own units and gain,
@@ -1121,11 +1176,11 @@ def reduce_lockin(
     # "Plus" is the largest current, as in the dichro reduction. With one
     # setting every point is plus, no energy has the pair it needs, and the
     # loop below yields nothing.
-    field_plus = np.isclose(current, fields.max(), atol=SPLIT_ATOL)
+    field_plus = np.isclose(current, fields.max(), rtol=0.0, atol=SPLIT_ATOL)
 
     out = {key: [] for key in ("energy",) + CONTRASTS}
     for value in energies:
-        here = np.isclose(energy, value, atol=ENERGY_ATOL)
+        here = np.isclose(energy, value, rtol=0.0, atol=ENERGY_ATOL)
         plus, minus = here & field_plus, here & ~field_plus
         groups = (mu[plus], mu[minus], ac[plus], ac[minus])
         if any(not np.isfinite(group).any() for group in groups):
@@ -1133,9 +1188,9 @@ def reduce_lockin(
         dc_p, dc_m, ac_p, ac_m = (float(np.nanmean(group)) for group in groups)
         out["energy"].append(float(value))
         out["xas"].append(np.mean([dc_p, dc_m]))
-        out["xmcd"].append(ac_p - ac_m)
+        out["xmcd"].append((ac_p - ac_m) / 2.0)
         out["xmucd"].append(dc_p - dc_m)
-        out["xncd"].append(ac_p + ac_m)
+        out["xncd"].append((ac_p + ac_m) / 2.0)
 
     result = {key: np.array(values) for key, values in out.items()}
     result["mode"] = MODE_LOCKIN_POL
@@ -1401,17 +1456,21 @@ def same_grid(x_a: np.ndarray, x_b: np.ndarray) -> bool:
     still the same grid as far as it got. The tolerance is a fraction of the
     scan's own step rather than an absolute distance, there being no one
     figure that suits an energy in keV and an angle in degrees at once; see
-    :data:`SAME_X_STEPS` for where the half comes from.
+    :data:`SAME_X_STEPS` for where the half comes from. With no step to
+    scale by -- one point, or a column that never moved -- the comparison
+    falls back to exact, as the spectrum viewer's copy of this did.
     """
     rows = min(np.size(x_a), np.size(x_b))
-    if rows < 2:
+    if rows < 1:
         return False
     first = np.asarray(x_a, dtype=float)[:rows]
     second = np.asarray(x_b, dtype=float)[:rows]
     shared = np.isfinite(first) & np.isfinite(second)
-    step = max(curve_step(first), curve_step(second))
-    if not shared.any() or not step:
+    if not shared.any():
         return False
+    step = max(curve_step(first), curve_step(second))
+    if not step:
+        return bool(np.allclose(first[shared], second[shared]))
     gap = float(np.max(np.abs(first[shared] - second[shared])))
     return gap <= SAME_X_STEPS * step
 
@@ -2962,6 +3021,11 @@ def export_table(
             name = name_of(curve)
             names.append(f"y[{name}]")
             columns.append(np.asarray(curve["y"], dtype=float))
+            # Repeats averaged together carry their standard error.
+            error = curve.get("yerr")
+            if error is not None:
+                names.append(f"err[{name}]")
+                columns.append(np.asarray(error, dtype=float))
             # Absent rather than None in anything stashed before the drawing
             # loop materializes it -- a map, say -- so ask rather than index.
             derivative = curve.get("dy_dx")

@@ -842,8 +842,9 @@ def test_reduce_lockin_combinations():
     np.testing.assert_allclose(out["energy"], [7.0, 7.1])
     np.testing.assert_allclose(out["xas"], 3.0)
     np.testing.assert_allclose(out["xmucd"], 2.0)
-    np.testing.assert_allclose(out["xmcd"], 0.6)
-    np.testing.assert_allclose(out["xncd"], 0.8)
+    # XMCD and XNCD are halved to match the dichro panels and xmcd_average.
+    np.testing.assert_allclose(out["xmcd"], 0.3)
+    np.testing.assert_allclose(out["xncd"], 0.4)
     assert out["mode"] == sa.MODE_LOCKIN_POL
     assert out["n_steps"] == 2 and out["n_complete"] == 2
     assert out["n_finite"] == 4
@@ -855,7 +856,7 @@ def test_reduce_lockin_ac_is_not_normalised():
         energy, current, dc, ac, np.full(4, 2.0), transmission=False
     )
     np.testing.assert_allclose(out["xmucd"], 1.0)  # dc/monitor
-    np.testing.assert_allclose(out["xmcd"], 0.6)  # ac as handed in
+    np.testing.assert_allclose(out["xmcd"], 0.3)  # ac as handed in, halved
 
 
 def test_reduce_lockin_single_field_gives_nothing():
@@ -1083,13 +1084,33 @@ def test_same_grid_stopped_scan_compares_overlap():
 @pytest.mark.parametrize(
     "a, b",
     [
-        (np.array([1.0]), np.array([1.0])),  # too short
-        (np.zeros(5), np.zeros(5)),  # no step
+        (np.array([1.0]), np.array([1.1])),  # one point, not equal
+        (np.zeros(5), np.ones(5)),  # no step, not equal
         (np.full(3, np.nan), np.arange(3.0)),  # nothing shared
+        (np.empty(0), np.arange(3.0)),  # nothing at all
     ],
 )
 def test_same_grid_false(a, b):
     assert not sa.same_grid(a, b)
+
+
+def test_same_grid_without_a_step_compares_exactly():
+    assert sa.same_grid(np.array([2.0]), np.array([2.0]))
+    assert sa.same_grid(np.zeros(5), np.zeros(5))
+
+
+def test_stack_stats_mean_and_standard_error():
+    mean, error = sa.stack_stats([np.array([1.0, 2, 3]), np.array([3.0, 4])])
+    np.testing.assert_allclose(mean, [2.0, 3.0, 3.0])
+    # ddof=1: two values 1 and 3 have std sqrt(2), error sqrt(2)/sqrt(2) = 1.
+    np.testing.assert_allclose(error[:2], [1.0, 1.0])
+    assert np.isnan(error[2])  # one value, no spread
+    assert sa.stack_mean([]).size == 0
+
+
+def test_stack_mean_ignores_infinities():
+    got = sa.stack_mean([np.array([1.0, 2, np.inf, 5]), np.array([3.0, 2, 5])])
+    np.testing.assert_allclose(got, [2.0, 2.0, 5.0, 5.0])
 
 
 def test_sample_atol_by_stage_and_fallback():
@@ -1098,3 +1119,31 @@ def test_sample_atol_by_stage_and_fallback():
     assert sa.sample_atol("huber_euler_chi") == 0.05
     assert sa.sample_atol(sa.TEMPERATURE_FIELD) == sa.TEMPERATURE_ATOL
     assert sa.sample_atol("anything_else") == sa.TEMPERATURE_ATOL
+
+
+def test_reduce_dichro_keeps_fine_energy_steps_apart():
+    # 0.15 eV steps at 7.2 keV: numpy's default rtol added 0.07 eV to the
+    # 0.1 eV tolerance, merging neighbours and counting rows in two bins.
+    energies = 7.2 + np.arange(5) * 0.00015
+    energy = np.repeat(energies, 4)
+    pr = np.tile([19.6, 10.2, 19.6, 10.2], 5)
+    current = np.tile([1.0, 1.0, -1.0, -1.0], 5)
+    out = sa.reduce_dichro(energy, pr, current, np.ones(20), np.full(20, 2.0))
+    assert out["n_energies"] == 5 and out["n_complete"] == 5
+
+
+def test_export_table_writes_the_standard_error():
+    x = np.arange(3.0)
+    curve = {
+        "x": x,
+        "y": x,
+        "yerr": np.full(3, 0.1),
+        "path": "a",
+        "tag": "",
+        "y_field": "det",
+        "on_right": False,
+        "combo": "1-2: det",
+    }
+    names, columns = sa.export_table([curve], {"a": "1"}, True, False)
+    assert names == ["x[1-2: det]", "y[1-2: det]", "err[1-2: det]"]
+    np.testing.assert_allclose(columns[2], 0.1)

@@ -22,14 +22,18 @@ Functions to load and process x-ray absorption data.
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
-from .load_data import load_table, is_Bluesky_specfile
+from pathlib import Path
+
+from .load_data import HDF_DEFAULT_FNAME_FORMAT, load_table, is_Bluesky_specfile
+from .master_file import read_scan_info
+from .scan_analysis import mean_and_error, raw_absorption
 import numpy as np
 from scipy.interpolate import interp1d
 from spec2nexus.spec import SpecDataFile, SpecDataFileNotFound, NotASpecDataFile
 from ._larch import finde0, index_nearest
 from xraydb import xray_line, xray_edge, material_mu
 from lmfit.models import PolynomialModel
-from warnings import warn, catch_warnings, simplefilter
+from warnings import warn
 import matplotlib.pyplot as plt
 
 _spec_default_cols = dict(
@@ -102,21 +106,37 @@ def _mean_over_scans(values):
     interpolation onto the common grid) are skipped the same way. A point with
     no finite value in any scan stays NaN.
 
-    Returns the mean and the error of the mean. The error is NaN where fewer
-    than two scans are finite: one value carries no spread to estimate it
-    from, and a zero there would read as a perfectly known point.
+    Returns the mean and the standard error of the mean (sample standard
+    deviation, ``ddof=1``). The error is NaN where fewer than two scans are
+    finite: one value carries no spread to estimate it from, and a zero there
+    would read as a perfectly known point. The arithmetic is
+    :func:`polartools.scan_analysis.mean_and_error`, which the scan viewer
+    averages with too.
     """
-    values = np.where(np.isfinite(values), values, np.nan)
-    count = np.sum(np.isfinite(values), axis=0)
-    with catch_warnings():
-        simplefilter("ignore", RuntimeWarning)  # all-NaN columns
-        mean = np.nanmean(values, axis=0)
-        error = np.nanstd(values, axis=0) / np.sqrt(count)
-    error = np.where(count >= 2, error, np.nan)
-    return mean, error
+    return mean_and_error(values)
 
 
-def _select_default_names(source, **kwargs):
+def _hinted_names(scan, folder="", fname_format=HDF_DEFAULT_FNAME_FORMAT, **_):
+    """Bluesky defaults, with the detector and monitor a master file hints.
+
+    The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names
+    miss on current files; the hints say what each scan counted against.
+    """
+    names = dict(_bluesky_default_cols)
+    try:
+        hints = read_scan_info(Path(folder) / fname_format.format(scan))[
+            "hints"
+        ]
+    except (OSError, KeyError, ValueError):
+        return names
+    if hints["detectors"]:
+        names["detector"] = hints["detectors"][0]
+    if hints["monitor"]:
+        names["monitor"] = hints["monitor"]
+    return names
+
+
+def _select_default_names(source, scan=None, **kwargs):
     # Select default parameters
     if isinstance(source, (str, SpecDataFile)) and source not in (
         "csv",
@@ -130,8 +150,11 @@ def _select_default_names(source, **kwargs):
             _defaults = _bluesky_default_cols if check else _spec_default_cols
         except (NotASpecDataFile, SpecDataFileNotFound):
             _defaults = _bluesky_default_cols
+    elif isinstance(source, str) and source != "csv" and scan is not None:
+        # h5/hdf5/hdf: the master file's hints name the chambers.
+        _defaults = _hinted_names(scan, **kwargs)
     else:
-        # csv, h5/hdf5/hdf, or databroker — all use Bluesky column names.
+        # csv or databroker — Bluesky column names.
         _defaults = _bluesky_default_cols
     return _defaults
 
@@ -160,10 +183,11 @@ def load_absorption(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission : bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor
@@ -190,7 +214,7 @@ def load_absorption(
     :func:`polartools.load_data.load_table`
     """
 
-    _defaults = _select_default_names(source, **kwargs)
+    _defaults = _select_default_names(source, scan, **kwargs)
 
     if not positioner:
         positioner = _defaults["positioner"]
@@ -202,16 +226,9 @@ def load_absorption(
     # Load data
     table = load_table(scan, source, **kwargs)
 
-    if transmission:
-        return (
-            table[positioner].values,
-            np.log(table[monitor] / table[detector]).values,
-        )
-    else:
-        return (
-            table[positioner].values,
-            (table[detector] / table[monitor]).values,
-        )
+    return table[positioner].values, raw_absorption(
+        table[detector].values, table[monitor].values, transmission
+    )
 
 
 def load_lockin(
@@ -270,7 +287,7 @@ def load_lockin(
     :func:`polartools.load_data.load_table`
     """
 
-    _defaults = _select_default_names(source, **kwargs)
+    _defaults = _select_default_names(source, scan, **kwargs)
 
     if not positioner:
         positioner = _defaults["positioner"]
@@ -316,9 +333,11 @@ def load_dichro(
         Bluesky. Defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. Defaults to the ion chamber 5.
+        as in Bluesky. Defaults to the ion chamber 5 (for
+        HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
-        Name of the monitor detector. Defaults to the ion chamber 4.
+        Name of the monitor detector. Defaults to the ion chamber 4 (for HDF5
+        master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor.
@@ -368,21 +387,21 @@ def load_dichro(
         monm = table[monitor + "(-)"].values
         detm = table[detector + "(-)"].values
 
-        if transmission:
-            xanes = (np.log(monp / detp) + np.log(monm / detm)) / 2.0
-            xmcd = np.log(monp / detp) - np.log(monm / detm)
-        else:
-            xanes = (detp / monp + detm / monm) / 2.0
-            xmcd = detp / monp - detm / monm
+        mup = raw_absorption(detp, monp, transmission)
+        mum = raw_absorption(detm, monm, transmission)
+        xanes = (mup + mum) / 2.0
+        xmcd = mup - mum
 
     else:
         x0, y0 = load_absorption(
             scan, source, positioner, detector, monitor, transmission, **kwargs
         )
+        # A scan stopped part way through a +--+ quadruplet leaves up to three
+        # rows over; they hold no complete XMCD point, so they are dropped.
         size = x0.size // 4
 
-        x0 = x0.reshape(size, 4)
-        y0 = y0.reshape(size, 4)
+        x0 = x0[: size * 4].reshape(size, 4)
+        y0 = y0[: size * 4].reshape(size, 4)
 
         x = x0.mean(axis=1)
         xanes = y0.mean(axis=1)
@@ -419,10 +438,11 @@ def load_multi_xas(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor
@@ -528,10 +548,11 @@ def load_multi_dichro(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor

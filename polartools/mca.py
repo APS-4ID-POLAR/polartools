@@ -18,9 +18,9 @@ from pathlib import Path
 
 import h5py
 import numpy as np
-from .master_file import METADATA_PATH
 from .master_file import SPECTRUM_DATA_PATH
 from .master_file import master_path_for_spectrum
+from .master_file import read_scan_info
 
 
 NDATTR_PATH = "entry/instrument/NDAttributes"
@@ -78,7 +78,7 @@ POLARIZATION_CANDIDATES = (
     "pr3_th",
 )
 # How far a retarder field must move to count as toggling: _scan_viewer_base's
-# PR_ATOL, copied for the import-cycle reason given above _yaml_block_items.
+# PR_ATOL (scan_analysis), kept here so the spectrum viewer need not import it.
 POLARIZATION_ATOL = 0.1
 # The stream a dichro scan reduces into, one row per point. Only its length
 # is read here -- the rows per point -- never its values, which are the
@@ -86,13 +86,6 @@ POLARIZATION_ATOL = 0.1
 DICHRO_STREAM_PATH = "entry/instrument/bluesky/streams/dichro_monitor"
 # The longest polarization cycle looked for when the dichro stream is missing.
 MAX_POLARIZATION_PERIOD = 16
-
-
-# How far two scans' X values may differ and still be averaged together, as a
-# fraction of one step. Relative and not absolute for the reason
-# scan_viewer.same_grid gives: no one figure suits an energy in keV and a motor
-# position in mm at once. Half a step apart is two different grids.
-SAME_X_STEPS = 0.5
 
 
 # Keyed by (path, mtime, size), like _RESOLVE_CACHE: a listing re-asks about
@@ -151,128 +144,6 @@ def is_multi_frame_scan(spectrum: Path) -> bool:
 
 
 # -- What the master says the scan was --------------------------------------
-#
-# Read here rather than imported, which is the part worth explaining:
-# ``scan_viewer`` already does all of this and better, in read_scan_info and
-# read_stream, but it imports *this* module to open its "Load Spectrum..."
-# windows, so importing it back would be a cycle. This module already opens
-# the master for the point count and already owns PRIMARY_STREAM_PATH, so the
-# little that the trend pane needs lands here instead: the scanned axis, the
-# field names, and the values of a named field. The hint-resolution rule below
-# is deliberately the same one as scan_viewer's _resolve_hint_field, and
-# should be changed in step with it.
-
-
-def _yaml_block_items(text: str, key: str | None) -> list[str]:
-    """Items of a one-level YAML list, as bluesky's metadata writes them.
-
-    No PyYAML, for the same reason :mod:`image_viewer` hand-parses the
-    detectors block: these are two fixed shapes written by one writer, not
-    arbitrary documents. ``motors`` is a tagged flat list::
-
-        !!python/tuple
-        - energy
-
-    and the ``dimensions`` entry of ``hints`` nests one level further, each
-    dimension pairing its axes with the stream they are in::
-
-        dimensions:
-        - !!python/tuple
-          - - energy
-          - primary
-
-    With *key* the block under ``key:`` is read and the doubly-dashed axis
-    lines are taken; without it the whole text is read as a flat list.
-    """
-    lines = str(text).splitlines()
-    if key is not None:
-        try:
-            start = next(
-                i for i, line in enumerate(lines) if line.strip() == f"{key}:"
-            )
-        except StopIteration:
-            return []
-        # The block ends at the next unindented key -- "monitor: ..." here.
-        rest = lines[start + 1 :]
-        end = next(
-            (
-                i
-                for i, line in enumerate(rest)
-                if line[:1] not in (" ", "-", "") and ":" in line
-            ),
-            len(rest),
-        )
-        lines = rest[:end]
-        # "- - energy" is the axis; "- primary" beside it is the stream.
-        return [
-            line.strip()[4:].strip()
-            for line in lines
-            if line.strip().startswith("- - ")
-        ]
-    return [
-        line.strip()[2:].strip()
-        for line in lines
-        if line.strip().startswith("- ") and not line.strip().startswith("- - ")
-    ]
-
-
-def _meta_text(master, key: str) -> str:
-    """One metadata value as text, or ``""``."""
-    try:
-        with h5py.File(master, "r") as f:
-            meta = f.get(METADATA_PATH)
-            node = None if meta is None else meta.get(key)
-            if node is None:
-                return ""
-            value = node[()]
-    except (OSError, AttributeError, ValueError, IndexError):
-        return ""
-    if isinstance(value, bytes):
-        return value.decode("utf-8", "replace")
-    return str(value)
-
-
-def scan_axis_field(master: Path | None, fields: list[str]) -> str | None:
-    """The field this scan stepped, out of those *fields* actually holds.
-
-    The scan's own hints first and its ``motors`` metadata second -- the order
-    ``scan_viewer.scan_x_field`` uses -- so an energy scan opens on ``energy``
-    and a ``lup`` on ``Samp_x`` without either being written down here. That
-    matters more than it looks: the sample-motor scans record no ``energy``
-    field at all, so an axis hardcoded to energy would be dead on them.
-
-    ``None`` when the scan names no axis these fields carry, which is also
-    what a missing master gives.
-    """
-    if master is None:
-        return None
-    hints = _meta_text(master, "hints")
-    names = _yaml_block_items(hints, "dimensions") + _yaml_block_items(
-        _meta_text(master, "motors"), None
-    )
-    for name in names:
-        # A motor records its readback under its own name and its demand under
-        # a suffixed one; which exist depends on the motor.
-        for candidate in (name, f"{name}_user_setpoint", f"{name}_setpoint"):
-            if candidate in fields:
-                return candidate
-    return None
-
-
-def hint_scalar(master: Path | None, key: str) -> str:
-    """One ``key: value`` line of the scan's hints, as text, or ``""``.
-
-    ``_scan_viewer_base._yaml_scalar`` for the one shape needed here -- the
-    ``polarization: dichro`` line -- read here for the import-cycle reason
-    given above :func:`_yaml_block_items`.
-    """
-    if master is None:
-        return ""
-    for line in _meta_text(master, "hints").splitlines():
-        name, sep, value = line.partition(":")
-        if sep and name == key:
-            return value.strip()
-    return ""
 
 
 def stream_length(master: Path | None, stream_path: str) -> int | None:
@@ -445,33 +316,6 @@ def infer_bin_range(total: np.ndarray) -> tuple[int, int]:
     return max(0, low - pad), min(last, high + pad)
 
 
-def stack_mean(pieces: list[np.ndarray]) -> np.ndarray:
-    """Mean of several 1-D arrays of unequal length, padding with NaN.
-
-    The same function, and the same reasoning, as ``scan_viewer.stack_mean``.
-    It is copied rather than imported because ``scan_viewer`` imports *this*
-    module, so the dependency cannot run the other way.
-
-    Row by row, never by interpolation: repeated scans step the same points,
-    and one stopped part way is then simply short. A short scan leaves NaN
-    where it did not reach, which is not the same as zero -- the mean over the
-    tail is over the scans that got there, and a point no scan reached comes
-    back NaN and is left off the plot.
-    """
-    if not pieces:
-        return np.empty(0)
-    rows = max(p.size for p in pieces)
-    stack = np.full((len(pieces), rows), np.nan)
-    for row, piece in enumerate(pieces):
-        stack[row, : piece.size] = piece
-    counted = np.count_nonzero(np.isfinite(stack), axis=0)
-    # nansum of an all-NaN column is 0, so the where() is what keeps an
-    # unreached point out of the plot instead of drawing it on the axis.
-    return np.where(
-        counted > 0, np.nansum(stack, axis=0) / np.maximum(counted, 1), np.nan
-    )
-
-
 def write_aligned_columns(
     path: Path, names: list[str], columns: list[np.ndarray], header: list[str]
 ) -> None:
@@ -521,30 +365,6 @@ def write_aligned_columns(
                 ).rstrip()
                 + "\n"
             )
-
-
-def same_grid(first: np.ndarray, second: np.ndarray) -> bool:
-    """Whether two X columns step the same points, over the length they share.
-
-    :data:`SAME_X_STEPS` of a step is the tolerance. Shaped after
-    ``scan_viewer.same_grid``; the point of it here is only to decide whether
-    averaging the two is honest, so a disagreement is reported rather than
-    acted on.
-    """
-    n = min(first.size, second.size)
-    if n < 1:
-        return False
-    a, b = np.asarray(first[:n], float), np.asarray(second[:n], float)
-    both = np.isfinite(a) & np.isfinite(b)
-    if not both.any():
-        return False
-    step = (
-        float(np.median(np.abs(np.diff(a[np.isfinite(a)])))) if n > 1 else 0.0
-    )
-    if step <= 0:
-        # One point, or a column that does not move: fall back to exact.
-        return bool(np.allclose(a[both], b[both]))
-    return float(np.max(np.abs(a[both] - b[both]))) <= SAME_X_STEPS * step
 
 
 # -- Reading the spectrum file ----------------------------------------------
@@ -616,7 +436,9 @@ class SpectrumData:
         if self.multi_frame and self.odd_frames is not None:
             self.split = "parity"
         elif (
-            hint_scalar(self.master, "polarization") == DICHRO_HINT
+            self.master is not None
+            and read_scan_info(self.master)["hints"]["polarization"]
+            == DICHRO_HINT
             and self.row_index is not None
         ):
             self.pol_fields = polarization_fields(self.master)

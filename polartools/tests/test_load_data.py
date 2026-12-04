@@ -1,6 +1,7 @@
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+import numpy as np
 import pytest
 from polartools import load_data
 from os.path import join
@@ -233,3 +234,26 @@ def test_parse_scan_list(text, expected):
 def test_parse_scan_list_empty_raises(text):
     with pytest.raises(ValueError):
         load_data.parse_scan_list(text)
+
+
+def test_hdf5_table_cuts_ragged_columns_and_skips_frames(make_master):
+    path = make_master(
+        "scan_000007_master.hdf",
+        primary={
+            "a": [1, 2, 3],
+            "b": [4.0, 5.0],  # a scan stopped part way
+            "frame": np.zeros((3, 2, 2)),  # not a column
+            "name": [b"x", b"y", b"z"],
+        },
+    )
+    table = load_data.load_table(7, "hdf5", folder=str(path.parent))
+    assert list(table["a"]) == [1, 2] and list(table["b"]) == [4.0, 5.0]
+    assert "frame" not in table and list(table["name"]) == [b"x", b"y"]
+
+
+def test_load_table_hdf5_kwargs_raise_no_warning(make_master, recwarn):
+    path = make_master("other_7.h5", primary={"a": [1, 2]})
+    load_data.load_table(
+        7, "hdf5", folder=str(path.parent), fname_format="other_{}.h5"
+    )
+    assert not [w for w in recwarn if "not used" in str(w.message)]

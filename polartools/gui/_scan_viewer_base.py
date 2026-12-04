@@ -486,6 +486,7 @@ from ..scan_analysis import reduce_lockin
 from ..scan_analysis import same_grid
 from ..scan_analysis import scan_groups
 from ..scan_analysis import stack_mean
+from ..scan_analysis import stack_stats
 from ..scan_analysis import step_groups
 from ..scan_analysis import trend_points
 from ..scan_analysis import write_columns
@@ -3568,7 +3569,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         same points, to within 0.07 of a step everywhere in this data, and a
         scan stopped part way is then simply short. :func:`stack_mean`
         averages the rows it reached and leaves the rest blank, which is
-        what the repeats inside a single scan already do.
+        what the repeats inside a single scan already do. Each averaged
+        curve carries its standard error as ``yerr`` (:func:`stack_stats`).
 
         Returns the curves to draw and the names of the groups made, for the
         axis label and the export header to say what was averaged.
@@ -3610,6 +3612,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                 group = [curves[index] for index in cluster]
                 first = group[0]
                 rows = max(np.size(curve["x"]) for curve in group)
+                y, yerr = stack_stats([c["y"] for c in group], rows)
                 name = _unit_tag(tags, [Path(c["path"]) for c in group])
                 base = f"{name}: {first['y_field']}"
                 label = f"{base} @ {first['tag']}" if first["tag"] else base
@@ -3623,7 +3626,10 @@ class HdfViewer(QtWidgets.QMainWindow):
                     # in tags still finds one. Never used to name it.
                     "path": first["path"],
                     "x": stack_mean([c["x"] for c in group], rows),
-                    "y": stack_mean([c["y"] for c in group], rows),
+                    "y": y,
+                    # The standard error over the repeats, drawn as error
+                    # bars and exported beside the mean.
+                    "yerr": yerr,
                     "color": first["color"],
                     "tag": first["tag"],
                     "panel": first["panel"],
@@ -5397,6 +5403,15 @@ class HdfViewer(QtWidgets.QMainWindow):
                 label=curve["legend"],
                 color=curve["color"],
             )
+            if curve.get("yerr") is not None:
+                axis.errorbar(
+                    curve["x"],
+                    curve["y"],
+                    yerr=curve["yerr"],
+                    fmt="none",
+                    ecolor=curve["color"],
+                    elinewidth=0.8,
+                )
             # Differentiated here rather than where the dashed line is drawn
             # further down, so that the gradient is taken once for all its
             # uses -- the dashed line, the statistics row, and now the fit --
