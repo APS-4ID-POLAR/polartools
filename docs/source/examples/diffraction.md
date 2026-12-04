@@ -13,7 +13,7 @@ and a databroker-aware `dbplot` shortcut.
 from polartools.diffraction import fit_peak, Model
 from polartools.load_data import load_table
 
-df = load_table(scan_id=42, source="myfile.dat", folder="/data/2024-1")
+df = load_table(scan=42, source="myfile.dat", folder="/data/2024-1")
 
 result = fit_peak(
     xdata=df["th"],
@@ -156,7 +156,7 @@ plot_fit(
 )
 
 # straight from a databroker catalog
-dbplot(db, scan_id=42)
+dbplot(42, db)
 ```
 
 ## Notes
