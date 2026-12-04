@@ -15,7 +15,6 @@ from pathlib import Path
 import h5py
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.interpolate import RegularGridInterpolator, griddata
 from scipy.ndimage import gaussian_filter
 from scipy.ndimage import median_filter
@@ -365,6 +364,8 @@ def plot_difference_series(
     the sample: shared limits would then span the whole excursion and squash
     every map into a sliver.
     """
+    import matplotlib.pyplot as plt
+
     nrow = int(np.ceil(len(series) / ncol))
     deviation = np.concatenate(
         [(s["diff"] - s["offset"]).ravel() for s in series]
@@ -433,6 +434,8 @@ def plot_stitched(
     structure carries. It saturates harder at the ends, which also makes
     per-scan artefact bands obvious.
     """
+    import matplotlib.pyplot as plt
+
     deviation = np.concatenate(
         [(s["diff"] - s["offset"]).ravel() for s in series]
     )
@@ -509,6 +512,8 @@ def write_gif(
 
     Returns the path written.
     """
+    import matplotlib.pyplot as plt
+
     from matplotlib.animation import PillowWriter
 
     # One scale for the whole animation, but chosen so no single frame blows
@@ -678,6 +683,8 @@ def plot_line_cut(
     extrema locate the walls and their width sets an upper bound on the probe
     size convolved with the true wall width.
     """
+    import matplotlib.pyplot as plt
+
     y_at, x, _i_a, _i_b, _mean, diff, kept = line_cut(entry, y0)
     fig, ax = plt.subplots(
         1, 3, figsize=figsize, gridspec_kw=dict(width_ratios=[1, 1.35, 1.35])

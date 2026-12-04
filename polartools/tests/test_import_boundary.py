@@ -78,3 +78,44 @@ def test_library_module_imports_without_qt(module):
     assert result.returncode == 0, (
         f"{module} imported GUI modules:\n{result.stdout}{result.stderr}"
     )
+
+
+# Modules not built on load_data, whose apstools import loads pyplot through
+# bluesky (out of scope for #135).
+PYPLOT_FREE = [
+    "polartools.dichro_maps",
+    "polartools.process_flyscan",
+    "polartools.process_images",
+    "polartools.master_file",
+    "polartools.scan_analysis",
+    "polartools.peak_models",
+]
+
+
+def test_library_import_leaves_pyplot_alone():
+    # Importing the library must not switch on interactive mode (diffraction
+    # used to call plt.ion()), and plotting modules import pyplot lazily.
+    check = (
+        "import importlib, sys, matplotlib\n"
+        "for name in sys.argv[1].split(','):\n"
+        "    importlib.import_module(name)\n"
+        "assert 'matplotlib.pyplot' not in sys.modules, 'pyplot imported'\n"
+        "for name in sys.argv[2].split(','):\n"
+        "    importlib.import_module(name)\n"
+        "assert not matplotlib.is_interactive(), 'interactive mode on'\n"
+    )
+    env = dict(os.environ, MPLBACKEND="Agg")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            check,
+            ",".join(PYPLOT_FREE),
+            ",".join(LIBRARY_MODULES),
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

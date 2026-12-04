@@ -17,7 +17,6 @@ Functions to load and process x-ray diffraction data.
 
 import numpy as np
 from pandas import DataFrame
-import matplotlib.pyplot as plt
 import copy
 from os.path import join
 from spec2nexus.spec import SpecDataFile
@@ -36,7 +35,6 @@ from .scan_analysis import PR_ATOL, collect_uniques
 # re-exported here where they have always been.
 from .peak_models import Model, fit_peak
 
-plt.ion()
 
 rng = np.random.default_rng(seed=42)
 
@@ -238,6 +236,8 @@ def fit_series(
         Contains the fit results. See:
         https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
     """
+    import matplotlib.pyplot as plt
+
     # Select default parameters
     model = kwargs.pop("model", Model.Gaussian)
     folder = kwargs.pop("folder", "")
@@ -385,10 +385,7 @@ def fit_series(
             index += 1
     if output:
         ax.legend(loc=0)
-        if hasattr(__builtins__, "__IPYTHON__"):
-            plt.get_current_fig_manager().show()
-        else:
-            plt.show()
+        plt.show(block=False)
 
     return DataFrame(
         fit_result,
@@ -1048,6 +1045,8 @@ def plot_2d(
     2D plot, png-file
 
     """
+    import matplotlib.pyplot as plt
+
     dichro = False
     if isinstance(scans, int):
         scan_series = [scans, scans, 1]
@@ -1418,10 +1417,7 @@ def plot_2d(
             ax[num].set_ylabel(z_label)
             ax[num].legend(loc=0)
 
-    if hasattr(__builtins__, "__IPYTHON__"):
-        plt.get_current_fig_manager().show()
-    else:
-        plt.show()
+    plt.show(block=False)
     if output:
         plt.savefig(output, dpi=600, transparent=True, bbox_inches="tight")
 
@@ -1506,6 +1502,7 @@ def plot_fit(
     plot: plot of fitted data as function of variable changing between scans
 
     """
+    import matplotlib.pyplot as plt
 
     data = fit_series(
         scan_series,
@@ -1587,10 +1584,7 @@ def plot_fit(
     else:
         x_label = var_series
     ax3.set_xlabel(x_label)
-    if hasattr(__builtins__, "__IPYTHON__"):
-        plt.get_current_fig_manager().show()
-    else:
-        plt.show()
+    plt.show(block=False)
 
     return data
 
@@ -1709,6 +1703,7 @@ def plot_data(
     matplotlib.axes.Axes
         Axes object holding the plot.
     """
+    import matplotlib.pyplot as plt
 
     model = kwargs.pop("model", Model.Gaussian)
     folder = kwargs.pop("folder", "")
@@ -1884,10 +1879,7 @@ def plot_data(
     ax.legend(loc=0)
     if deriv:
         ax2.legend(loc=4)
-    if hasattr(__builtins__, "__IPYTHON__"):
-        plt.get_current_fig_manager().show()
-    else:
-        plt.show()
+    plt.show(block=False)
 
 
 def dbplot(

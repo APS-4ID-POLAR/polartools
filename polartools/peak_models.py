@@ -11,7 +11,7 @@
 has always offered, and are re-exported from there. They live here, with the
 multi-peak :func:`fit_peaks` the scan viewer's fits run on
 (:mod:`polartools.scan_analysis`), so that the viewer gets lmfit without
-paying for what ``diffraction`` imports -- pyplot, ``plt.ion()``, spec2nexus
+paying for what ``diffraction`` imports -- spec2nexus, ``load_data``
 and xarray, over a second at startup. This module imports numpy and lmfit and
 nothing else.
 
