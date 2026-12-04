@@ -1147,3 +1147,11 @@ def test_export_table_writes_the_standard_error():
     names, columns = sa.export_table([curve], {"a": "1"}, True, False)
     assert names == ["x[1-2: det]", "y[1-2: det]", "err[1-2: det]"]
     np.testing.assert_allclose(columns[2], 0.1)
+
+
+def test_build_grid_averages_a_cell_visited_twice():
+    slow = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
+    fast = np.array([0.0, 1.0, 0.0, 1.0, 1.0])
+    values = np.array([1.0, 2.0, 3.0, 4.0, 6.0])
+    grid = sa._build_grid(slow, fast, values, (2, 2), "s", "f")
+    assert grid["z"][1, 1] == 5.0

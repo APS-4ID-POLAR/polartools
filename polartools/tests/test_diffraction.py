@@ -327,3 +327,84 @@ def test_load_mesh_log_replaces_zeros():
     measured = measured[~np.isnan(measured)]  # padding, where mrange trims
     assert measured.size > 0
     assert np.isfinite(measured).all()
+
+
+# ---------------------------------------------------------------------------
+# Synthetic grid scans (no real mesh fixture in the repo)
+# ---------------------------------------------------------------------------
+
+
+def _grid_range(**extra):
+    return {
+        "plan_name": "grid_scan",
+        "motor0": "sx",
+        "motor1": "sy",
+        "detector": "det",
+        "xint": 2,
+        "yint": 2,
+        "y0": 0.0,
+        "y1": 1.0,
+        **extra,
+    }
+
+
+def test_load_mesh_averages_a_cell_measured_twice(monkeypatch):
+    import pandas as pd
+    from polartools import diffraction
+
+    table = pd.DataFrame(
+        {
+            "sx": [0.0, 0.0, 1.0, 1.0, 1.0],
+            "sy": [0.0, 1.0, 0.0, 1.0, 1.0],  # (1, 1) visited twice
+            "det": [1.0, 2.0, 3.0, 4.0, 6.0],
+        }
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    xi, yi, zi, *_ = load_mesh(1, _grid_range())
+    assert zi[1, 1] == 5.0  # mean of 4 and 6, not 10
+
+
+def test_load_mesh_log_applies_to_the_grid(monkeypatch):
+    import pandas as pd
+    from polartools import diffraction
+
+    table = pd.DataFrame(
+        {"sx": [0.0, 0.0, 1, 1], "sy": [0.0, 1, 0, 1], "det": [1.0, 10, 100, 0]}
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    _, _, zi, *_ = load_mesh(1, _grid_range(), log=True)
+    np.testing.assert_allclose(zi, [[0.0, 2.0], [1.0, 0.0]])
+
+
+def test_load_mesh_full_range_pads_a_stopped_spec_mesh():
+    scan_range = get_type(MESH_SCAN, source=SPEC_FILE, folder=PATH)
+    xi, yi, zi, *_ = load_mesh(
+        MESH_SCAN, scan_range, source=SPEC_FILE, mrange="full", folder=PATH
+    )
+    assert zi.shape == (yi.size, xi.size)
+    assert np.isnan(zi[-1]).all() and np.isfinite(zi[0]).all()
+
+
+@pytest.mark.parametrize("pr_name", ["pr2_pzt_localdc", "pr2_pzt_localDC"])
+def test_load_dichromesh_grid_scan(monkeypatch, pr_name):
+    import pandas as pd
+    from polartools import diffraction
+    from polartools.diffraction import load_dichromesh
+
+    # Two cells, each visited at both retarder settings, readbacks jittered,
+    # and the stage readback wandering so the setpoint must be used.
+    table = pd.DataFrame(
+        {
+            "sx": [0.0001, 0.0002, 1.0001, 0.9998, 0.0003],
+            "sx_user_setpoint": [0.0, 0.0, 1.0, 1.0, 0.0],
+            "sy": [0.0, 0.0, 0.0, 0.0, 0.0],
+            pr_name: [10.17, 19.59, 10.18, 19.60, 19.58],
+            "det": [1.0, 3.0, 5.0, 7.0, 5.0],
+        }
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    xi, yi, zl, zr, x_label, *_ = load_dichromesh(1, _grid_range(yint=1))
+    assert x_label == "sx_user_setpoint"
+    np.testing.assert_allclose(xi, [0.0, 1.0])
+    np.testing.assert_allclose(zl, [[1.0, 5.0]])  # lower retarder setting
+    np.testing.assert_allclose(zr, [[4.0, 7.0]])  # (3 + 5) / 2 at x = 0

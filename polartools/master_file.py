@@ -1190,7 +1190,10 @@ def baseline_values(path: Path, fields: tuple[str, ...]) -> dict[str, float]:
 
     Numeric fields only, and a field the scan did not record is left out
     rather than filled in -- :func:`_baseline_numbers` does the reading and
-    the remembering, and says why.
+    the remembering, and says why. For a field that is moved *during* the
+    scan the mean is neither setting;
+    :func:`polartools.dichro_maps.baseline_value` reads the before value
+    alone for that reason.
     """
     numbers = _baseline_numbers(path)
     return {

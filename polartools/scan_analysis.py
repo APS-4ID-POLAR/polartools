@@ -412,8 +412,16 @@ def _build_grid(slow, fast, values, shape, slow_name, fast_name) -> dict | None:
     if not (complete or declared):
         return None
 
-    grid = np.full((len(y_axis), len(x_axis)), np.nan)
-    grid[rows, columns] = values
+    # A cell visited twice is the mean of its visits, as merge_grids treats a
+    # cell two scans share -- assigning would keep only the last.
+    values = np.asarray(values, dtype=float)
+    finite = np.isfinite(values)
+    total = np.zeros((len(y_axis), len(x_axis)))
+    count = np.zeros_like(total)
+    np.add.at(total, (rows[finite], columns[finite]), values[finite])
+    np.add.at(count, (rows[finite], columns[finite]), 1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        grid = np.where(count > 0, total / count, np.nan)
     return {
         "x_name": fast_name,
         "y_name": slow_name,
@@ -1697,7 +1705,8 @@ def curve_stats(x: np.ndarray, y: np.ndarray) -> dict[str, float | None]:
     half-max level (halfway between the curve's min and max) either side of
     the peak -- the same convention tools like SPEC's peak search use --
     rather than a fit, so they are ``None`` when the peak sits at an end of
-    the data (no crossing on that side).
+    the data (no crossing on that side). :func:`polartools.dichro_maps.peak_fwhm`
+    measures half maximum from zero instead, for line cuts about zero.
 
     These are the table's "Center"/"FWHM" columns. ``peak_fit`` below
     answers the same two questions by fitting a model instead, and fills
