@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=e55bddc7"></script>
+    <script src="../../../_static/documentation_options.js?v=dfe6183d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+g584c27bbe" />
+  <meta name="docsearch:version" content="0.7.0.post29+g5921fcc4b" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -702,9 +702,6 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.lookup_position" title="polartools.load_data.lookup_position"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lookup_position</span></code></a>(db, scan[, search_string, query])</p></td>
 <td><p>Lookup positioner values in past scans.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.parse_scan_list" title="polartools.load_data.parse_scan_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_scan_list</span></code></a>(text)</p></td>
-<td><p>Parse a comma- or semicolon-separated list of scans.</p></td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -1120,34 +1117,6 @@ that can be used with <cite>meta_keys=”short”</cite> or <cite>meta_keys=”l
 </dl>
 </dd></dl>
 
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.load_data.parse_scan_list">
-<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">parse_scan_list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/load_data.html#parse_scan_list"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.load_data.parse_scan_list" title="Link to this definition">#</a></dt>
-<dd><p>Parse a comma- or semicolon-separated list of scans.</p>
-<p>Each entry becomes an <code class="docutils literal notranslate"><span class="pre">int</span></code> (a scan number) when it is one, and stays a
-string otherwise (e.g. a run uid), as <a class="reference internal" href="#polartools.load_data.load_table" title="polartools.load_data.load_table"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_table()</span></code></a> accepts both.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>text</strong><span class="classifier">str</span></dt><dd><p>For example <code class="docutils literal notranslate"><span class="pre">&quot;10,</span> <span class="pre">11;</span> <span class="pre">12&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;10,</span> <span class="pre">3f2a9c&quot;</span></code>.</p>
-</dd>
-</dl>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><dl class="simple">
-<dt><strong>scans</strong><span class="classifier">list</span></dt><dd><p>The scans, in the order given.</p>
-</dd>
-</dl>
-</dd>
-<dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt>ValueError</dt><dd><p>If <em>text</em> holds no entries.</p>
-</dd>
-</dl>
-</dd>
-</dl>
-</dd></dl>
-
 </section>
 </section>
 
@@ -1216,7 +1185,6 @@ string otherwise (e.g. a run uid), as <a class="reference internal" href="#polar
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.show_meta"><code class="docutils literal notranslate"><span class="pre">show_meta()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.collect_meta"><code class="docutils literal notranslate"><span class="pre">collect_meta()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.lookup_position"><code class="docutils literal notranslate"><span class="pre">lookup_position()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.parse_scan_list"><code class="docutils literal notranslate"><span class="pre">parse_scan_list()</span></code></a></li>
 </ul>
 </li>
 </ul>

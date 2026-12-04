@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=e55bddc7"></script>
+    <script src="../../_static/documentation_options.js?v=dfe6183d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+g584c27bbe" />
+  <meta name="docsearch:version" content="0.7.0.post29+g5921fcc4b" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -612,44 +612,6 @@
 <span class="w">    </span><span class="sd">"""Sort arrays by x and remove duplicate x values."""</span>
     <span class="n">_</span><span class="p">,</span> <span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">return_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">],)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">)</span>
-
-
-<div class="viewcode-block" id="drop_nonfinite">
-<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.drop_nonfinite">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">drop_nonfinite</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="n">ys</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Drop the points where any column is NaN or infinite, then sort by *x*.</span>
-
-<span class="sd">    The ``load_multi_*`` loaders average repeated scans with ``nanmean``, so a</span>
-<span class="sd">    point that is bad in every scan (or in the only scan) is still NaN, and</span>
-<span class="sd">    the lmfit fits in :func:`normalize_absorption` refuse NaN.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    x : iterable</span>
-<span class="sd">        Column to sort by, usually the energy.</span>
-<span class="sd">    *ys : iterable</span>
-<span class="sd">        Columns of the same length, kept in step with *x*.</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    x, *ys : numpy.ndarray</span>
-<span class="sd">        The finite points, sorted by *x*.</span>
-<span class="sd">    dropped : int</span>
-<span class="sd">        How many points were dropped.</span>
-<span class="sd">    """</span>
-    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-    <span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">]</span>
-    <span class="n">good</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">:</span>
-        <span class="n">good</span> <span class="o">&amp;=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
-    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">good</span><span class="p">])</span>
-    <span class="k">return</span> <span class="p">(</span>
-        <span class="n">x</span><span class="p">[</span><span class="n">good</span><span class="p">][</span><span class="n">order</span><span class="p">],</span>
-        <span class="o">*</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">good</span><span class="p">][</span><span class="n">order</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">),</span>
-        <span class="nb">int</span><span class="p">((</span><span class="o">~</span><span class="n">good</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
-    <span class="p">)</span></div>
-
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_mean_over_scans</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
@@ -1938,7 +1900,6 @@
     <span class="n">load_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
     <span class="n">normalization_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
     <span class="n">normalization_parameters_minus</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">lockin_factor</span><span class="o">=</span><span class="mf">87.0</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Process the XMCD scans of +/- magnetic fields.</span>
@@ -1967,10 +1928,6 @@
 <span class="sd">        If provided, used to normalize the "minus" data independently. When</span>
 <span class="sd">        None (default), the "minus" data is normalized with the same</span>
 <span class="sd">        parameters as the "plus" data.</span>
-<span class="sd">    lockin_factor : float, optional</span>
-<span class="sd">        Conversion factor of the lock-in XMCD signal: for</span>
-<span class="sd">        ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for</span>
-<span class="sd">        "dichro". Defaults to 87.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1986,13 +1943,6 @@
 <span class="sd">    :func:`polartools.absorption.load_multi_dichro`</span>
 <span class="sd">    :func:`polartools.absorption.load_multi_lockin`</span>
 <span class="sd">    :func:`polartools.absorption.normalize_absorption`</span>
-<span class="sd">    :func:`polartools.absorption.normalize_xmcd`</span>
-<span class="sd">    :func:`polartools.absorption.xmcd_average`</span>
-
-<span class="sd">    Notes</span>
-<span class="sd">    -----</span>
-<span class="sd">    Points that are not finite in the averaged scans are dropped before the</span>
-<span class="sd">    normalization (see :func:`drop_nonfinite`).</span>
 <span class="sd">    """</span>
 
     <span class="k">if</span> <span class="n">xmcd_kind</span> <span class="o">==</span> <span class="s2">"dichro"</span><span class="p">:</span>
@@ -2011,92 +1961,15 @@
         <span class="k">else</span> <span class="n">normalization_parameters_minus</span>
     <span class="p">)</span>
 
-    <span class="n">factor</span> <span class="o">=</span> <span class="n">lockin_factor</span> <span class="k">if</span> <span class="n">xmcd_kind</span> <span class="o">==</span> <span class="s2">"lockin"</span> <span class="k">else</span> <span class="mf">1.0</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">scans</span><span class="p">,</span> <span class="n">parameters</span> <span class="ow">in</span> <span class="p">(</span>
-        <span class="p">(</span><span class="n">scans_plus</span><span class="p">,</span> <span class="n">normalization_parameters</span><span class="p">),</span>
-        <span class="p">(</span><span class="n">scans_minus</span><span class="p">,</span> <span class="n">minus_parameters</span><span class="p">),</span>
-    <span class="p">):</span>
-        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
-        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">drop_nonfinite</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
-        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-            <span class="n">normalize_xmcd</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="n">factor</span><span class="p">,</span> <span class="o">**</span><span class="n">parameters</span><span class="p">)</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">results</span><span class="p">)</span></div>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans_plus</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
+    <span class="n">plus</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">)</span>
+    <span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)]</span> <span class="o">/</span> <span class="n">plus</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span>
 
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans_minus</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
+    <span class="n">minus</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">minus_parameters</span><span class="p">)</span>
+    <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)]</span> <span class="o">/</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span>
 
-
-<div class="viewcode-block" id="normalize_xmcd">
-<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.normalize_xmcd">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">normalize_xmcd</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Normalize the XANES and XMCD of one magnetic field direction.</span>
-
-<span class="sd">    The XANES is normalized by :func:`normalize_absorption`, and the XMCD is</span>
-<span class="sd">    divided by the edge step found there (and by *factor*), so both are on the</span>
-<span class="sd">    scale of a unit edge jump.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    energy, mu, xmcd : iterable</span>
-<span class="sd">        Incident energy (eV), raw XANES and raw XMCD, one value per point.</span>
-<span class="sd">    factor : float, optional</span>
-<span class="sd">        Extra divisor of the XMCD, e.g. the lock-in conversion factor.</span>
-<span class="sd">        Defaults to 1.</span>
-<span class="sd">    **normalization_parameters</span>
-<span class="sd">        Passed to :func:`normalize_absorption`.</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    results : dict</span>
-<span class="sd">        Output of :func:`normalize_absorption`, with "xmcd" added.</span>
-<span class="sd">    """</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">)</span>
-    <span class="n">results</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">energy</span><span class="p">)]</span> <span class="o">/</span> <span class="n">results</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span> <span class="o">/</span> <span class="n">factor</span>
-    <span class="p">)</span>
-    <span class="k">return</span> <span class="n">results</span></div>
-
-
-
-<div class="viewcode-block" id="xmcd_average">
-<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.xmcd_average">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">xmcd_average</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">minus</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Combine the two magnetic field directions on the "plus" energy grid.</span>
-
-<span class="sd">    The "minus" data is linearly interpolated onto ``plus["energy"]`` (NaN</span>
-<span class="sd">    outside its range), so the two need not share an energy grid.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    plus, minus : dict</span>
-<span class="sd">        Each needs "energy", "norm" and "xmcd", as returned by</span>
-<span class="sd">        :func:`process_xmcd` or :func:`normalize_xmcd`.</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    results : dict</span>
-<span class="sd">        "energy" (the plus grid), "xanes" (mean of the normalized XANES),</span>
-<span class="sd">        "xmcd" (half the plus - minus difference) and "artifact" (half the</span>
-<span class="sd">        plus + minus sum, which should be zero).</span>
-<span class="sd">    """</span>
-    <span class="n">energy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">])</span>
-    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]):</span>
-        <span class="n">norm</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">minus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">norm</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span>
-                <span class="n">energy</span><span class="p">,</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">],</span> <span class="n">minus</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">left</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-            <span class="p">)</span>
-            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"norm"</span><span class="p">,</span> <span class="s2">"xmcd"</span><span class="p">)</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span>
-        <span class="s2">"energy"</span><span class="p">:</span> <span class="n">energy</span><span class="p">,</span>
-        <span class="s2">"xanes"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]</span> <span class="o">+</span> <span class="n">norm</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-        <span class="s2">"xmcd"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">-</span> <span class="n">xmcd</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-        <span class="s2">"artifact"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">+</span> <span class="n">xmcd</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-    <span class="p">}</span></div>
+    <span class="k">return</span> <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span></div>
 
 
 
@@ -2301,9 +2174,7 @@
 <span class="sd">        keys: "energy", "norm", and "xmcd".</span>
 <span class="sd">    minus : dictionary</span>
 <span class="sd">        XMCD taken using the "minus" magnetic field. It needs at least three</span>
-<span class="sd">        keys: "energy", "norm", and "xmcd". It may be on a different energy</span>
-<span class="sd">        grid; it is interpolated onto the "plus" one (see</span>
-<span class="sd">        :func:`xmcd_average`).</span>
+<span class="sd">        keys: "energy", "norm", and "xmcd".</span>
 <span class="sd">    file_name : string</span>
 <span class="sd">        File name (including folder if not current).</span>
 <span class="sd">    header : string, optional</span>
@@ -2318,9 +2189,13 @@
 <span class="sd">    :func:`polartools.absorption.normalize_absorption`</span>
 <span class="sd">    """</span>
 
-    <span class="n">average</span> <span class="o">=</span> <span class="n">xmcd_average</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">minus</span><span class="p">)</span>
     <span class="n">combined</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-        <span class="p">[</span><span class="n">average</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,</span> <span class="s2">"xanes"</span><span class="p">,</span> <span class="s2">"xmcd"</span><span class="p">,</span> <span class="s2">"artifact"</span><span class="p">)]</span>
+        <span class="p">(</span>
+            <span class="n">plus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">],</span>
+            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]</span> <span class="o">+</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">-</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">+</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">()</span>
 
     <span class="n">header</span> <span class="o">+=</span> <span class="s2">"Energy</span><span class="se">\t</span><span class="s2">XANES</span><span class="se">\t</span><span class="s2">XMCD</span><span class="se">\t</span><span class="s2">Artifact"</span>

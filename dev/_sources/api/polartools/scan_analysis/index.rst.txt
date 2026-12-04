@@ -355,6 +355,12 @@ Module Contents
    curve that looked fine. Length, not depth, is what tells the two apart --
    scan 89's one dead row is 5% of a 20-point scan and still a spike.
 
+   A first or last row has only one neighbour, and the missing one counts as
+   live, so a dead end point is masked. Whether it is a spike or the edge of
+   a dump that carries on into the next scan cannot be told from this file,
+   and left in it ends the normalised curve on a spike that sets the whole
+   y-range; masking it hides at most one row of a dump.
+
    Neighbours are the rows either side *in acquisition order*, so this wants
    one file's column at a time: run two files together and the join would
    stand one scan's last row next to another's first.
