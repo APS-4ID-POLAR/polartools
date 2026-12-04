@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=dfe6183d"></script>
+    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+g5921fcc4b" />
+  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1346,12 +1346,6 @@
 <span class="sd">    consecutive rows. Deleting that would hide a quarter of the run behind a</span>
 <span class="sd">    curve that looked fine. Length, not depth, is what tells the two apart --</span>
 <span class="sd">    scan 89's one dead row is 5% of a 20-point scan and still a spike.</span>
-
-<span class="sd">    A first or last row has only one neighbour, and the missing one counts as</span>
-<span class="sd">    live, so a dead end point is masked. Whether it is a spike or the edge of</span>
-<span class="sd">    a dump that carries on into the next scan cannot be told from this file,</span>
-<span class="sd">    and left in it ends the normalised curve on a spike that sets the whole</span>
-<span class="sd">    y-range; masking it hides at most one row of a dump.</span>
 
 <span class="sd">    Neighbours are the rows either side *in acquisition order*, so this wants</span>
 <span class="sd">    one file's column at a time: run two files together and the join would</span>

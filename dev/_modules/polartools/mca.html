@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=dfe6183d"></script>
+    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post29+g5921fcc4b" />
+  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1020,15 +1020,14 @@
     <span class="n">tail</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">BIN_MASS_QUANTILE</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="n">low</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="n">tail</span><span class="p">))</span>
     <span class="n">high</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">tail</span><span class="p">))</span>
-    <span class="c1"># A single spike holds all the mass at one bin, and an empty-but-for-noise</span>
-    <span class="c1"># file can put both ends in the same place: fall back to everything rather</span>
-    <span class="c1"># than open on a degenerate axis. Judged before padding, which would</span>
-    <span class="c1"># otherwise turn one bin into a three-bin window.</span>
-    <span class="k">if</span> <span class="n">high</span> <span class="o">&lt;=</span> <span class="n">low</span><span class="p">:</span>
-        <span class="k">return</span> <span class="mi">0</span><span class="p">,</span> <span class="n">last</span>
 
     <span class="n">pad</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">)</span> <span class="o">*</span> <span class="n">BIN_RANGE_MARGIN</span><span class="p">)))</span>
-    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">low</span> <span class="o">-</span> <span class="n">pad</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">pad</span><span class="p">)</span></div>
+    <span class="n">low</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">low</span> <span class="o">-</span> <span class="n">pad</span><span class="p">)</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">pad</span><span class="p">)</span>
+    <span class="c1"># A single spike holds all the mass at one bin, and an empty-but-for-noise</span>
+    <span class="c1"># file can put both ends in the same place: fall back to everything rather</span>
+    <span class="c1"># than open on a degenerate axis.</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span> <span class="k">if</span> <span class="n">high</span> <span class="o">&gt;</span> <span class="n">low</span> <span class="k">else</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span></div>
 
 
 

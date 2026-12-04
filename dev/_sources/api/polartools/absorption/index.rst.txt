@@ -33,6 +33,7 @@ Functions
 
 .. autoapisummary::
 
+   polartools.absorption.drop_nonfinite
    polartools.absorption.load_absorption
    polartools.absorption.load_lockin
    polartools.absorption.load_dichro
@@ -45,6 +46,8 @@ Functions
    polartools.absorption.post_edge_flatten
    polartools.absorption.fluo_corr
    polartools.absorption.process_xmcd
+   polartools.absorption.normalize_xmcd
+   polartools.absorption.xmcd_average
    polartools.absorption.plot_xmcd
    polartools.absorption.save_xas
    polartools.absorption.save_xmcd
@@ -52,6 +55,46 @@ Functions
 
 Module Contents
 ---------------
+
+.. py:function:: drop_nonfinite(x, *ys)
+
+   
+   Drop the points where any column is NaN or infinite, then sort by *x*.
+
+   The ``load_multi_*`` loaders average repeated scans with ``nanmean``, so a
+   point that is bad in every scan (or in the only scan) is still NaN, and
+   the lmfit fits in :func:`normalize_absorption` refuse NaN.
+
+   :Parameters:
+
+       **x** : iterable
+           Column to sort by, usually the energy.
+
+       **\*ys** : iterable
+           Columns of the same length, kept in step with *x*.
+
+
+
+   :Returns:
+
+       **x, *ys** : numpy.ndarray
+           The finite points, sorted by *x*.
+
+       **dropped** : int
+           How many points were dropped.
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
 
 .. py:function:: load_absorption(scan, source, positioner=None, detector=None, monitor=None, transmission=True, **kwargs)
 
@@ -909,7 +952,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_xmcd(scans_plus, scans_minus, source, xmcd_kind='dichro', load_parameters=dict(), normalization_parameters=dict(), normalization_parameters_minus=None)
+.. py:function:: process_xmcd(scans_plus, scans_minus, source, xmcd_kind='dichro', load_parameters=dict(), normalization_parameters=dict(), normalization_parameters_minus=None, lockin_factor=87.0)
 
    
    Process the XMCD scans of +/- magnetic fields.
@@ -946,6 +989,11 @@ Module Contents
            None (default), the "minus" data is normalized with the same
            parameters as the "plus" data.
 
+       **lockin_factor** : float, optional
+           Conversion factor of the lock-in XMCD signal: for
+           ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for
+           "dichro". Defaults to 87.
+
 
 
    :Returns:
@@ -973,7 +1021,92 @@ Module Contents
            ..
        :func:`polartools.absorption.normalize_absorption`
            ..
+       :func:`polartools.absorption.normalize_xmcd`
+           ..
+       :func:`polartools.absorption.xmcd_average`
+           ..
        
+   .. rubric:: Notes
+
+   Points that are not finite in the averaged scans are dropped before the
+   normalization (see :func:`drop_nonfinite`).
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: normalize_xmcd(energy, mu, xmcd, *, factor=1.0, **normalization_parameters)
+
+   
+   Normalize the XANES and XMCD of one magnetic field direction.
+
+   The XANES is normalized by :func:`normalize_absorption`, and the XMCD is
+   divided by the edge step found there (and by *factor*), so both are on the
+   scale of a unit edge jump.
+
+   :Parameters:
+
+       **energy, mu, xmcd** : iterable
+           Incident energy (eV), raw XANES and raw XMCD, one value per point.
+
+       **factor** : float, optional
+           Extra divisor of the XMCD, e.g. the lock-in conversion factor.
+           Defaults to 1.
+
+       **\*\*normalization_parameters**
+           Passed to :func:`normalize_absorption`.
+
+
+
+   :Returns:
+
+       **results** : dict
+           Output of :func:`normalize_absorption`, with "xmcd" added.
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: xmcd_average(plus, minus)
+
+   
+   Combine the two magnetic field directions on the "plus" energy grid.
+
+   The "minus" data is linearly interpolated onto ``plus["energy"]`` (NaN
+   outside its range), so the two need not share an energy grid.
+
+   :Parameters:
+
+       **plus, minus** : dict
+           Each needs "energy", "norm" and "xmcd", as returned by
+           :func:`process_xmcd` or :func:`normalize_xmcd`.
+
+
+
+   :Returns:
+
+       **results** : dict
+           "energy" (the plus grid), "xanes" (mean of the normalized XANES),
+           "xmcd" (half the plus - minus difference) and "artifact" (half the
+           plus + minus sum, which should be zero).
+
+
+
+
+
+
+
+
 
 
 
@@ -1087,7 +1220,9 @@ Module Contents
 
        **minus** : dictionary
            XMCD taken using the "minus" magnetic field. It needs at least three
-           keys: "energy", "norm", and "xmcd".
+           keys: "energy", "norm", and "xmcd". It may be on a different energy
+           grid; it is interpolated onto the "plus" one (see
+           :func:`xmcd_average`).
 
        **file_name** : string
            File name (including folder if not current).
