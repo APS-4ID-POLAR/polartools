@@ -15,10 +15,8 @@ Functions to load and process x-ray diffraction data.
     ~dbplot
 """
 
-from enum import Enum
 import numpy as np
 from pandas import DataFrame
-import lmfit.models
 import matplotlib.pyplot as plt
 import copy
 from os.path import join
@@ -31,6 +29,10 @@ from .load_data import (
     collect_meta,
     load_databroker,
 )
+
+# Defined in peak_models, which the scan viewer imports without pyplot, and
+# re-exported here where they have always been.
+from .peak_models import Model, fit_peak, fit_peaks  # noqa: F401
 
 plt.ion()
 
@@ -47,47 +49,6 @@ _bluesky_default_cols = dict(
     detector="APDSector4",
     monitor="Ion Ch 3",
 )
-
-
-class Model(Enum):
-    Gaussian = lmfit.models.GaussianModel
-    Lorentzian = lmfit.models.LorentzianModel
-    PseudoVoigt = lmfit.models.PseudoVoigtModel
-
-
-def fit_peak(xdata, ydata, model=Model.Gaussian):
-    """
-    Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.
-
-    Uses lmfit (https://lmfit.github.io/lmfit-py/).
-
-    Parameters
-    ----------
-    xdata : iterable
-        List of x-axis values.
-    yydata : iterable
-        List of y-axis values.
-    model: enumeration
-        fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt
-
-    Returns
-    -------
-    fit : lmfit ModelResult class
-        Contains the fit results. See:
-        https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
-    """
-
-    peak_mod = model.value()
-    background = lmfit.models.LinearModel()
-    mod = peak_mod + background
-    pars = background.make_params(intercept=ydata.min(), slope=0)
-    pars += peak_mod.guess(ydata, x=xdata)
-    pars["sigma"].set(min=0)
-    pars["amplitude"].set(min=0)
-
-    fit = mod.fit(ydata, pars, x=xdata)
-
-    return fit
 
 
 def load_info(scan_id, info, source=None, **kwargs):

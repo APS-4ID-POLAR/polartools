@@ -1,9 +1,9 @@
 """Reduce scans read from master files: grids, contrasts, averages, fits.
 
 Mesh-scan grids, the four-quadrant (dichro) and lock-in XMCD reductions,
-grouping and averaging of repeated scans, curve statistics, the scipy peak
+grouping and averaging of repeated scans, curve statistics, the lmfit peak
 fits, curve arithmetic, trends and column export. Builds on
-:mod:`polartools.master_file`.
+:mod:`polartools.master_file` and, for the fits, :mod:`polartools.peak_models`.
 
 This is the analysis the scan viewer (:mod:`polartools.gui.scan_viewer`)
 runs, moved out of it unchanged (#135) so that notebooks get the same
@@ -19,8 +19,11 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import curve_fit
 from scipy.signal import find_peaks
+from .peak_models import GAUSS_AREA
+from .peak_models import LORENTZ_AREA
+from .peak_models import Model
+from .peak_models import fit_peaks
 from .master_file import ACOFF_FIELD
 from .master_file import AC_FIELD
 from .master_file import DC_FIELD
@@ -1733,37 +1736,52 @@ def _peak_lorentzian2(x: np.ndarray, centre: float, fwhm: float) -> np.ndarray:
 # Lorentzian and Gaussian at one shared FWHM, which is the whole trick of
 # the pseudo-Voigt: both are already unit height at the centre and already
 # half height at centre +/- fwhm/2, so any mix of them is too, and the
-# blend keeps that FWHM without a correction term. *eta* is the Lorentzian
-# fraction -- 1 is the pure Lorentzian, 0 the pure Gauss -- and it is
-# fitted rather than assumed, which is what PEAK_MIX below arranges.
+# blend keeps that FWHM without a correction term. *eta* is lmfit's
+# ``fraction``, the Lorentzian share of the **area** -- 1 is the pure
+# Lorentzian, 0 the pure Gauss -- and it is fitted rather than assumed,
+# which is what PEAK_MIX below arranges. Until the fits moved to lmfit it
+# was the share of the *height*; the two agree at either end and nowhere
+# between, a Lorentzian being half as wide again in area as a Gauss of the
+# same height and width -- a height share of a half is an area share of
+# 0.596. Weighted here so the blend still stands at unit height.
 def _peak_pseudo_voigt_mixed(
     x: np.ndarray, centre: float, fwhm: float, eta: float
 ) -> np.ndarray:
-    return eta * _peak_lorentzian(x, centre, fwhm) + (1.0 - eta) * _peak_gauss(
-        x, centre, fwhm
+    area = _pseudo_voigt_area(eta)
+    return area * (
+        eta / LORENTZ_AREA * _peak_lorentzian(x, centre, fwhm)
+        + (1.0 - eta) / GAUSS_AREA * _peak_gauss(x, centre, fwhm)
     )
 
 
-# The same shape with the mixing held at a half: where the fit starts, and
+# The mixing the fixed shape is held at: the two halves at equal *height*,
+# which is the shape this viewer has always meant by "Pseudo-Voigt" and
+# what its fits reported before lmfit, kept so that they report the same
+# numbers now. In lmfit's area convention that is not a half but
+# LORENTZ_AREA / (LORENTZ_AREA + GAUSS_AREA), 0.596.
+PEAK_MIX_FIXED = LORENTZ_AREA / (LORENTZ_AREA + GAUSS_AREA)
+
+
+# The same shape with the mixing held fixed: where the fit starts, and
 # what it falls back to when a free eta will not stand. Kept as a function
 # of three parameters of its own because that is the signature PEAK_SHAPES
 # promises and that every shape without a mixing has.
 def _peak_pseudo_voigt(x: np.ndarray, centre: float, fwhm: float) -> np.ndarray:
-    return _peak_pseudo_voigt_mixed(x, centre, fwhm, 0.5)
+    return _peak_pseudo_voigt_mixed(x, centre, fwhm, PEAK_MIX_FIXED)
 
 
 def _pseudo_voigt_area(eta: float) -> float:
     """The mix's own integral, at unit height and unit FWHM.
 
-    Linear in *eta*, because the integral of a sum is the sum of the
-    integrals: no third closed form is needed beyond the two above, and a
-    fitted mixing reaches the "Fit area" column without a quadrature
-    anywhere. At eta a half this is the constant the fixed shape carried
-    before the mixing was fitted, to the last bit -- halving is exact.
+    With *eta* the share of the area, the height is the area times the sum
+    of each half's height per unit area, so this is the reciprocal of that
+    sum -- the two closed forms above and no quadrature, which is how a
+    fitted mixing reaches the "Fit area" column. lmfit's ``amplitude`` is
+    the same number times the height and width; the fits read it from
+    there. At :data:`PEAK_MIX_FIXED` this is the mean of the two pure
+    shapes' integrals, which is what the fixed shape has always carried.
     """
-    return float(
-        eta * np.pi / 2.0 + (1.0 - eta) * np.sqrt(np.pi / (4.0 * np.log(2.0)))
-    )
+    return float(1.0 / ((1.0 - eta) / GAUSS_AREA + eta / LORENTZ_AREA))
 
 
 # Each shape is paired with the integral of its own function over the whole
@@ -1780,9 +1798,31 @@ PEAK_SHAPES = {
         _peak_lorentzian2,
         float(np.pi / (4.0 * np.sqrt(np.sqrt(2.0) - 1.0))),
     ),
-    # Half of each of the two above it. Its area comes from the same
+    # The two above it at equal heights. Its area comes from the same
     # function the fitted mixing uses, so the two cannot drift apart.
-    "Pseudo-Voigt": (_peak_pseudo_voigt, _pseudo_voigt_area(0.5)),
+    "Pseudo-Voigt": (_peak_pseudo_voigt, _pseudo_voigt_area(PEAK_MIX_FIXED)),
+}
+# The lmfit model each shape is fitted with -- see polartools.peak_models.
+# The functions above draw the answer and these find it; they are the same
+# curves, which the tests hold them to.
+PEAK_MODELS = {
+    "Gauss": Model.Gaussian,
+    "Lorentzian": Model.Lorentzian,
+    "Lorentzian squared": Model.Lorentzian2,
+    "Pseudo-Voigt": Model.PseudoVoigt,
+}
+# Each fitted value's uncertainty, keyed as the value is with "_err" on the
+# end, mapped to the lmfit parameter whose standard error it is. lmfit's
+# own: one sigma from the covariance, scaled by the reduced chi-square, and
+# propagated through the constraint for the area, which is not solved for
+# directly. None wherever lmfit could not estimate one -- a singular
+# covariance, typically a parameter the data does not constrain.
+PEAK_ERRORS = {
+    "fit_center_err": "center",
+    "fit_fwhm_err": "fwhm",
+    "fit_height_err": "height",
+    "fit_area_err": "amplitude",
+    "fit_eta_err": "fraction",
 }
 # The shapes that carry a mixing parameter of their own, paired with the
 # area factor as a function of it. Being listed here is what tells both
@@ -1798,10 +1838,13 @@ PEAK_SHAPES = {
 #
 # Measured on the scans the tooltips name. It is kept where it buys
 # something -- scan 31's derivative at two peaks goes 0.996363 to
-# 0.997166 at eta 0.690 and 0.802, scan 34 goes 0.998357 to 0.999409 at
-# 0.851 and 0.073 -- and refused where it does not: scan 32 at two peaks
+# 0.997166 at eta 0.767 and 0.857, scan 34 goes 0.998357 to 0.999409 at
+# 0.894 and 0.104 -- and refused where it does not: scan 32 at two peaks
 # runs its first component to the 1.000 rail, and scan 109 drives one
-# component under the step size. Those two fall back to the fixed half,
+# component under the step size. (Those etas are area shares, converted
+# from the height shares they were measured as -- 0.690, 0.802, 0.851
+# and 0.073 -- which describe the same fit.) Those two fall back to the
+# fixed shape,
 # report precisely the fit they reported before and leave the eta cell
 # blank, which is the honest reading and is why the fallback exists at
 # all rather than letting one of the three cases "Multi" is for decline.
@@ -1839,69 +1882,93 @@ PEAK_SEED_PROMINENCE = 0.05
 # Bounded least squares walks to its answer in much smaller steps than the
 # unbounded fit peak_fit does, and with three parameters a component there
 # are a good many more of them to take. Generous rather than measured: the
-# failure mode is a RuntimeError and a blank row, and even eight parameters
-# over fifty points is a few milliseconds.
+# failure mode is a fit lmfit reports as unsuccessful and a blank row.
 PEAK_FIT_MULTI_MAXFEV = 60000
+
+
+def _peak_errors(params, prefix: str = "") -> dict[str, float | None]:
+    """The ``fit_*_err`` keys off one fitted peak's lmfit parameters.
+
+    *prefix* picks the component out of a "Multi" fit. A parameter the
+    model lacks -- the mixing, on every shape but one -- or one lmfit gave
+    no finite standard error reads ``None``, the blank cell.
+    """
+    errors: dict[str, float | None] = {}
+    for key, name in PEAK_ERRORS.items():
+        par = params.get(prefix + name)
+        err = None if par is None or par.stderr is None else float(par.stderr)
+        errors[key] = err if err is not None and np.isfinite(err) else None
+    return errors
 
 
 def _peak_mix_refine(
     xs: np.ndarray,
     ys: np.ndarray,
-    mixed,
+    model: Model,
     start: tuple[float, float, float, float, float],
     span: float,
     spread: float,
     step: float,
-) -> tuple[float, float, float, float, float, float] | None:
+):
     """Re-solve one fitted peak with the shape's mixing set free.
 
-    *mixed* is the shape's four-parameter form and *start* is what
+    *model* is the shape's lmfit model and *start* is what
     :func:`peak_fit` already has -- height, centre, FWHM, slope, offset.
-    The mixing is seeded at the half the fixed shape assumes, so the
-    six-parameter solve starts from the five-parameter answer with only
-    the mixing left to find.
+    The mixing is seeded where the fixed shape holds it
+    (:data:`PEAK_MIX_FIXED`), so the six-parameter solve starts from the
+    five-parameter answer with only the mixing left to find.
 
-    Returns the six refined parameters, or ``None`` for "keep the answer
-    you had". That happens when the solver gives up, when the refined
-    peak fails any of the four geometric tests ``peak_fit`` has just
-    applied -- a freed mixing can trade width against shape and walk out
-    of them -- or when the mixing does not land strictly between its own
-    two ends, which PEAK_MIX explains.
+    Returns the refined lmfit ``ModelResult``, or ``None`` for "keep the
+    answer you had". That happens when the solver gives up, when the
+    refined peak fails any of the four geometric tests ``peak_fit`` has
+    just applied -- a freed mixing can trade width against shape and walk
+    out of them -- or when the mixing does not land strictly between its
+    own two ends, which PEAK_MIX explains.
 
-    Unbounded, like the fit it refines. Bounding it would switch
-    ``curve_fit`` from Levenberg-Marquardt to a trust region and move
-    every other parameter along with the mixing; the ends are tested
-    here afterwards instead, exactly as the geometry already is.
+    Unbounded, like the fit it refines. Bounding it would mean either a
+    trust region in place of Levenberg-Marquardt, moving every other
+    parameter along with the mixing, or lmfit's change of variable, under
+    which a mixing that wants to be outside its ends creeps towards them
+    and stops short of the rail test; the ends are tested here afterwards
+    instead, exactly as the geometry already is.
     """
     height, centre, fwhm, line_slope, line_offset = start
-
-    def model(grid, height, centre, fwhm, line_slope, line_offset, eta):
-        return (
-            height * mixed(grid, centre, fwhm, eta)
-            + line_slope * grid
-            + line_offset
-        )
-
     try:
         # As peak_fit: catch_warnings only saves and restores the filter
-        # state, and the simplefilter is what silences the covariance and
-        # overflow warnings scipy prints straight to stderr.
+        # state, and the simplefilter is what silences the overflow
+        # warnings numpy prints straight to stderr.
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            popt, _covariance = curve_fit(
-                model,
+            result = fit_peaks(
                 xs,
                 ys,
-                p0=[height, centre, fwhm, line_slope, line_offset, 0.5],
-                maxfev=20000,
+                [(height, centre, fwhm)],
+                model,
+                slope=line_slope,
+                intercept=line_offset,
+                fraction=PEAK_MIX_FIXED,
+                max_nfev=20000,
             )
-    except (RuntimeError, ValueError):
+    except (RuntimeError, ValueError, np.linalg.LinAlgError):
         return None
-    if not np.all(np.isfinite(popt)):
+    if not result.success:
         return None
+    values = result.params
     height, centre, fwhm, line_slope, line_offset, eta = (
-        float(value) for value in popt
+        values[name].value
+        for name in (
+            "height",
+            "center",
+            "fwhm",
+            "slope",
+            "intercept",
+            "fraction",
+        )
     )
+    if not np.all(
+        np.isfinite([height, centre, fwhm, line_slope, line_offset, eta])
+    ):
+        return None
     if not xs[0] <= centre <= xs[-1]:
         return None
     if not 0.0 < fwhm <= span:
@@ -1916,7 +1983,7 @@ def _peak_mix_refine(
     # report the same shapes as measured and the same ones as pure.
     if not PEAK_MIX_RAIL <= eta <= 1.0 - PEAK_MIX_RAIL:
         return None
-    return height, centre, fwhm, line_slope, line_offset, eta
+    return result
 
 
 def peak_fit(
@@ -1938,6 +2005,12 @@ def peak_fit(
     measured above that line, which is why it comes out below the curve's
     own maximum (46664 against 51863 on scan 32).
 
+    Solved by lmfit (:func:`polartools.peak_models.fit_peaks`), with
+    Levenberg-Marquardt, for the height and FWHM directly. Each of
+    ``fit_center``, ``fit_fwhm``, ``fit_height``, ``fit_area`` and
+    ``fit_eta`` has a ``_err`` partner: lmfit's one-sigma standard error,
+    ``None`` where it could not estimate one -- see PEAK_ERRORS.
+
     Every value is ``None`` when no trustworthy fit came back, which the
     table shows as a blank row and the export writes as ``(none)``. That
     happens a great deal more often than it might seem it should, and
@@ -1956,11 +2029,11 @@ def peak_fit(
         "fit_r2": None,
         "fit_slope": None,
         "fit_offset": None,
+        **dict.fromkeys(PEAK_ERRORS),
     }
-    entry = PEAK_SHAPES.get(shape)
-    if entry is None:
+    model = PEAK_MODELS.get(shape)
+    if model is None:
         return stats
-    peak, area_factor = entry
 
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -1992,30 +2065,35 @@ def peak_fit(
     tallest = int(np.argmax(np.abs(residual)))
     width = fwhm_seed if fwhm_seed and fwhm_seed > 0.0 else span / 10.0
 
-    def model(grid, height, centre, fwhm, line_slope, line_offset):
-        return (
-            height * peak(grid, centre, fwhm) + line_slope * grid + line_offset
-        )
-
     try:
         # catch_warnings on its own only saves and restores the filter
-        # state -- it suppresses nothing, and a flat curve prints
-        # "OptimizeWarning: Covariance of the parameters could not be
-        # estimated" straight to stderr through it. The simplefilter is
-        # what silences that, and the RuntimeWarning from an overflowing
-        # np.exp on a bad step. This file neither prints nor logs.
+        # state -- it suppresses nothing. The simplefilter is what silences
+        # the RuntimeWarning from an overflowing np.exp on a bad step, which
+        # would otherwise go straight to stderr. This file neither prints
+        # nor logs.
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            popt, _covariance = curve_fit(
-                model,
+            result = fit_peaks(
                 xs,
                 ys,
-                p0=[residual[tallest], xs[tallest], width, slope, offset],
-                maxfev=20000,
+                [(residual[tallest], xs[tallest], width)],
+                model,
+                slope=slope,
+                intercept=offset,
+                # The pseudo-Voigt starts as the fixed shape; the mixing
+                # is set free afterwards, below. Ignored by the others.
+                fraction=PEAK_MIX_FIXED,
+                vary_fraction=False,
+                max_nfev=20000,
             )
-    except (RuntimeError, ValueError):
+    except (RuntimeError, ValueError, np.linalg.LinAlgError):
         return stats
-    height, centre, fwhm, line_slope, line_offset = (float(v) for v in popt)
+    if not result.success:
+        return stats
+    height, centre, fwhm, line_slope, line_offset = (
+        float(result.params[name].value)
+        for name in ("height", "center", "fwhm", "slope", "intercept")
+    )
 
     # The gate. An unbounded five-parameter fit returns nonsense without
     # raising and without complaining: over 400 curves of pure noise, 76
@@ -2029,7 +2107,7 @@ def peak_fit(
     # so the Y axis scales to the spike and the real curve flattens onto
     # the axis. Before these two the worst model spanned 6.6e28 times the
     # data's own Y range; after them, under ten.
-    if not np.all(np.isfinite(popt)):
+    if not np.all(np.isfinite([height, centre, fwhm, line_slope, line_offset])):
         return stats
     if not xs[0] <= centre <= xs[-1]:
         return stats
@@ -2051,61 +2129,71 @@ def peak_fit(
     # still reports the fit it would have reported anyway -- the answer
     # already in hand is the fallback, at no extra solve.
     eta: float | None = None
-    mixed = PEAK_MIX.get(shape)
     # One more parameter wants one more reading, keeping the two degrees
     # of freedom PEAK_FIT_MIN_POINTS was chosen to leave.
-    if mixed is not None and xs.size >= PEAK_FIT_MIN_POINTS + 1:
+    if shape in PEAK_MIX and xs.size >= PEAK_FIT_MIN_POINTS + 1:
         refined = _peak_mix_refine(
             xs,
             ys,
-            mixed[0],
+            model,
             (height, centre, fwhm, line_slope, line_offset),
             span,
             spread,
             step,
         )
         if refined is not None:
-            height, centre, fwhm, line_slope, line_offset, eta = refined
-            area_factor = mixed[1](eta)
-    profile = (
-        peak(xs, centre, fwhm)
-        if eta is None
-        else mixed[0](xs, centre, fwhm, eta)
-    )
+            result = refined
+            height, centre, fwhm, line_slope, line_offset, eta = (
+                float(result.params[name].value)
+                for name in (
+                    "height",
+                    "center",
+                    "fwhm",
+                    "slope",
+                    "intercept",
+                    "fraction",
+                )
+            )
 
     # R2 against the background-subtracted data, not the raw curve. With a
     # sloping line in the model the line otherwise explains most of the
     # variance by itself and the number stops discriminating: pure noise
     # scored 0.62 to 0.87 that way, which a reader would take for a real
     # fit. Taken over the peak alone, the same noise sits around 0.29 and
-    # the rocking curves stay above 0.96.
+    # the rocking curves stay above 0.96. The residual is the whole
+    # model's, the line being on both sides of it.
     base = line_slope * xs + line_offset
     target = ys - base
     ss_total = float(np.sum((target - target.mean()) ** 2))
     if ss_total > 0.0:
-        ss_residual = float(np.sum((target - height * profile) ** 2))
+        ss_residual = float(np.sum((ys - result.best_fit) ** 2))
         stats["fit_r2"] = 1.0 - ss_residual / ss_total
     stats["fit_center"] = centre
     stats["fit_fwhm"] = fwhm
     stats["fit_height"] = height
     # Blank for every shape without a mixing, and for one whose mixing was
     # refused: in both the model drawn is the three-parameter shape, and a
-    # printed 0.5 would read as a measurement when it is an assumption.
+    # printed 0.596 would read as a measurement when it is an assumption.
     stats["fit_eta"] = eta
     # The integrated intensity of the peak alone, the sloping line taken
     # off: height x FWHM x the shape's own integral, which is exact rather
-    # than a sum over the drawn points. Deliberately the whole line and not
-    # just the scanned range, so that the same peak measured over a wider
-    # sweep reports the same intensity and the repeats stay comparable --
-    # which is the whole reason for fitting them. The price is paid by the
-    # Lorentzian, 6 to 11% of whose area on scans 32 to 38 lies in tails
-    # beyond where anybody actually measured; the Gaussian extrapolates
-    # nothing worth printing and its square under 1%. A dip fits a negative
-    # height and so reports a negative area, exactly as the height column
-    # does, rather than pretending to an intensity it does not have.
-    stats["fit_area"] = height * fwhm * area_factor
+    # than a sum over the drawn points -- lmfit's ``amplitude``. Deliberately
+    # the whole line and not just the scanned range, so that the same peak
+    # measured over a wider sweep reports the same intensity and the
+    # repeats stay comparable -- which is the whole reason for fitting
+    # them. The price is paid by the Lorentzian, 6 to 11% of whose area on
+    # scans 32 to 38 lies in tails beyond where anybody actually measured;
+    # the Gaussian extrapolates nothing worth printing and its square under
+    # 1%. A dip fits a negative height and so reports a negative area,
+    # exactly as the height column does, rather than pretending to an
+    # intensity it does not have.
+    stats["fit_area"] = float(result.params["amplitude"].value)
     stats["fit_slope"] = line_slope
     stats["fit_offset"] = line_offset
+    stats.update(_peak_errors(result.params))
+    # A mixing held fixed has no error to report, whatever lmfit carries.
+    if eta is None:
+        stats["fit_eta_err"] = None
     return stats
 
 
@@ -2252,119 +2340,105 @@ def _peak_solve(
     ys: np.ndarray,
     peaks: int,
     step: float,
-    peak,
+    model: Model,
     seeds: list[tuple[float, float, float]],
     slope: float,
     offset: float,
-    mixed=None,
-) -> (
-    tuple[
-        float | None,
-        list[tuple[float, float, float, float | None]],
-        float,
-        float,
-    ]
-    | None
-):
+    mixed: bool = False,
+) -> tuple[float | None, list[dict], float, float] | None:
     """Solve one seeding and gate the answer, or ``None`` if it will not do.
 
-    Returns ``(r2, [(centre, fwhm, height, eta), ...], slope, offset)``
-    with the components ordered by centre. ``None`` is this seeding
-    declined: the solver gave up, or came back with something the gates
-    refuse, and the caller is free to try another seeding or to report no
-    fit at all.
+    Returns ``(r2, components, slope, offset)``, each component a dict of
+    ``fit_center``, ``fit_fwhm``, ``fit_height``, ``fit_area``,
+    ``fit_eta`` and their ``_err`` partners, ordered by centre. ``None``
+    is this seeding declined: the solver gave up, or came back with
+    something the gates refuse, and the caller is free to try another
+    seeding or to report no fit at all.
 
-    *mixed* is the shape's four-parameter form for a shape that has one,
-    and giving it is what spends a fourth parameter a component on the
-    mixing; left out, every component is solved on three and its ``eta``
-    comes back ``None``. The caller solves both ways and keeps the better
-    answer -- see PEAK_MIX and ``peak_fit_multi``.
+    *mixed* spends a fourth parameter a component on the mixing, for a
+    shape that has one; left False, every component is solved on three --
+    a pseudo-Voigt's mixing held at :data:`PEAK_MIX_FIXED` -- and its
+    ``fit_eta`` comes back ``None``. The caller solves both ways and keeps
+    the better answer -- see PEAK_MIX and ``peak_fit_multi``.
 
     Expects *xs* sorted, *step* and the data's span and range positive,
     and warnings already silenced -- ``peak_fit_multi`` sees to all four.
     """
     span = float(xs[-1] - xs[0])
     spread = float(ys.max() - ys.min())
-    # The stride through the solver's flat parameter vector, which is
-    # what the mixing costs: everything below indexes components by it.
-    width = 3 if mixed is None else 4
-    guess: list[float] = []
-    lower: list[float] = []
-    upper: list[float] = []
-    for height, centre, fwhm in seeds:
-        guess += [height, centre, fwhm]
-        # Bounded, where peak_fit only checks afterwards. With several
-        # components free at once there is always somewhere for a runaway
-        # to hide, so the solver is held to the same geometry the gate
-        # below tests: inside the data, and no taller than
-        # PEAK_FIT_MAX_HEIGHT times the data's range.
-        #
-        # The width is the one that deliberately falls short of its gate,
-        # at a tenth of a step rather than a step. A bound is a place the
-        # solver is allowed to sit, so a bound at the gate is a gate that
-        # can never fire -- and it did not: scan 171's derivative, which
-        # is too ragged for its own step size and which peak_fit declines
-        # outright, came back as two components pinned at exactly one
-        # step and R2 0.17. Left room beneath it, the solver goes under,
-        # the strict test below catches it, and the two paths agree
-        # again. The bound is kept off zero only because a width of
-        # nothing divides by nothing in every shape in PEAK_SHAPES.
-        lower += [-PEAK_FIT_MAX_HEIGHT * spread, xs[0], step / 10.0]
-        upper += [PEAK_FIT_MAX_HEIGHT * spread, xs[-1], span]
-        if mixed is not None:
-            # Seeded at the half the fixed shape assumes, so the mixed
-            # solve starts from the shape the fixed one would have
-            # fitted, and bounded by the two pure shapes it blends --
-            # outside them one of the halves turns negative and the
-            # profile stops being a peak. Unlike the width above, these
-            # two are deliberately set *at* the gate rather than beyond
-            # it, and the margin that lets the gate still fire is kept
-            # on the gate's side instead -- see PEAK_MIX_RAIL. A mixing
-            # resting on either wall is the solver asking for a pure
-            # Gauss or a pure Lorentzian, which is what gets caught.
-            guess.append(0.5)
-            lower.append(0.0)
-            upper.append(1.0)
-    guess += [slope, offset]
-    lower += [-np.inf, -np.inf]
-    upper += [np.inf, np.inf]
-    # curve_fit raises ValueError on a seed outside its bounds, and a
-    # padded seed on a short scan can be: reach/10 is under one step
-    # wherever there are fewer than ten readings.
-    guess = [min(max(g, lo), hi) for g, lo, hi in zip(guess, lower, upper)]
-
-    def model(grid, *free):
-        total = free[-2] * grid + free[-1]
-        for k in range(peaks):
-            block = free[width * k : width * k + width]
-            total = total + block[0] * (
-                peak(grid, block[1], block[2])
-                if mixed is None
-                else mixed(grid, block[1], block[2], block[3])
-            )
-        return total
-
+    # Bounded, where peak_fit only checks afterwards. With several
+    # components free at once there is always somewhere for a runaway to
+    # hide, so the solver is held to the same geometry the gate below
+    # tests: inside the data, and no taller than PEAK_FIT_MAX_HEIGHT times
+    # the data's range. Bounds on the height and the width directly, which
+    # is why fit_peaks solves for those two rather than lmfit's area and
+    # sigma.
+    #
+    # The width is the one that deliberately falls short of its gate, at
+    # a tenth of a step rather than a step. A bound is a place the solver
+    # is allowed to sit, so a bound at the gate is a gate that can never
+    # fire -- and it did not: scan 171's derivative, which is too ragged
+    # for its own step size and which peak_fit declines outright, came
+    # back as two components pinned at exactly one step and R2 0.17. Left
+    # room beneath it, the solver goes under, the strict test below
+    # catches it, and the two paths agree again. The bound is kept off
+    # zero only because a width of nothing divides by nothing in every
+    # shape in PEAK_SHAPES.
+    #
+    # The mixing, where it is free, is bounded by the two pure shapes it
+    # blends -- outside them one of the halves turns negative and the
+    # profile stops being a peak. Unlike the width, these two are
+    # deliberately set *at* the gate rather than beyond it, and the margin
+    # that lets the gate still fire is kept on the gate's side instead --
+    # see PEAK_MIX_RAIL. A mixing resting on either wall is the solver
+    # asking for a pure Gauss or a pure Lorentzian, which is what gets
+    # caught. It starts where the fixed shape holds it, so the mixed solve
+    # starts from the shape the fixed one would have fitted.
+    #
+    # A seed outside its bounds -- a padded seed on a short scan can be,
+    # reach/10 being under one step wherever there are fewer than ten
+    # readings -- is pulled onto the nearest one by lmfit itself.
+    bounds = {
+        "height": (-PEAK_FIT_MAX_HEIGHT * spread, PEAK_FIT_MAX_HEIGHT * spread),
+        "center": (float(xs[0]), float(xs[-1])),
+        "fwhm": (step / 10.0, span),
+        "fraction": (0.0, 1.0),
+    }
     try:
-        popt, _covariance = curve_fit(
-            model,
+        result = fit_peaks(
             xs,
             ys,
-            p0=guess,
-            bounds=(lower, upper),
-            maxfev=PEAK_FIT_MULTI_MAXFEV,
+            seeds,
+            model,
+            slope=slope,
+            intercept=offset,
+            fraction=PEAK_MIX_FIXED,
+            vary_fraction=mixed,
+            bounds=bounds,
+            method="least_squares",
+            max_nfev=PEAK_FIT_MULTI_MAXFEV,
         )
     except (RuntimeError, ValueError, np.linalg.LinAlgError):
         return None
-    if not np.all(np.isfinite(popt)):
+    if not result.success:
         return None
-    line_slope, line_offset = float(popt[-2]), float(popt[-1])
+    values = result.params
+    line_slope = float(values["slope"].value)
+    line_offset = float(values["intercept"].value)
+    if not np.isfinite(line_slope) or not np.isfinite(line_offset):
+        return None
 
-    found: list[tuple[float, float, float, float | None]] = []
+    found: list[dict] = []
     for k in range(peaks):
-        height = float(popt[width * k])
-        centre = float(popt[width * k + 1])
-        fwhm = float(popt[width * k + 2])
-        eta = None if mixed is None else float(popt[width * k + 3])
+        prefix = "" if peaks == 1 else f"p{k + 1}_"
+        height = float(values[prefix + "height"].value)
+        centre = float(values[prefix + "center"].value)
+        fwhm = float(values[prefix + "fwhm"].value)
+        eta = float(values[prefix + "fraction"].value) if mixed else None
+        if not np.all(np.isfinite([height, centre, fwhm])) or (
+            eta is not None and not np.isfinite(eta)
+        ):
+            return None
         # peak_fit's four geometric tests, once per component, and the
         # whole seeding declined when any one of them fails. Declined
         # whole rather than per component because the model is drawn as a
@@ -2390,11 +2464,25 @@ def _peak_solve(
             PEAK_MIX_RAIL <= eta <= 1.0 - PEAK_MIX_RAIL
         ):
             return None
-        found.append((centre, fwhm, height, eta))
-    # By centre, so "peak 1" is the leftmost -- see peak_fit_multi. By
-    # the centre alone and not the whole tuple, so that the mixing, which
-    # is None for every shape without one, is never compared.
-    found.sort(key=lambda component: component[0])
+        component = {
+            "fit_center": centre,
+            "fit_fwhm": fwhm,
+            "fit_height": height,
+            # Each component's own integrated intensity, on the same
+            # terms peak_fit states: height x width x the shape's
+            # integral over the whole line, the shared background off --
+            # lmfit's amplitude. The integral is the mixing's where one
+            # was fitted, so two components of one fit can take two
+            # different factors -- they are two different shapes.
+            "fit_area": float(values[prefix + "amplitude"].value),
+            "fit_eta": eta,
+            **_peak_errors(values, prefix),
+        }
+        if eta is None:
+            component["fit_eta_err"] = None
+        found.append(component)
+    # By centre, so "peak 1" is the leftmost -- see peak_fit_multi.
+    found.sort(key=lambda component: component["fit_center"])
 
     # R2 against the background-subtracted data, for the reason peak_fit
     # gives: with a sloping line in the model the line explains most of
@@ -2406,14 +2494,7 @@ def _peak_solve(
     ss_total = float(np.sum((target - target.mean()) ** 2))
     r2: float | None = None
     if ss_total > 0.0:
-        shaped = np.zeros_like(xs)
-        for centre, fwhm, height, eta in found:
-            shaped = shaped + height * (
-                peak(xs, centre, fwhm)
-                if eta is None
-                else mixed(xs, centre, fwhm, eta)
-            )
-        r2 = 1.0 - float(np.sum((target - shaped) ** 2)) / ss_total
+        r2 = 1.0 - float(np.sum((ys - result.best_fit) ** 2)) / ss_total
     return r2, found, line_slope, line_offset
 
 
@@ -2440,6 +2521,9 @@ def peak_fit_multi(
     the curve's own row shows five blank cells and the numbers appear on
     the peak rows underneath it. ``fit_slope``/``fit_offset`` are kept,
     because the shared line is what ``peak_model`` needs to draw the sum.
+    Each component carries its own ``_err`` keys, as ``peak_fit``
+    describes; they come from the joint fit's covariance, so two
+    components that overlap share the blame for it and both widen.
 
     Two things this cannot do, both measured and both in the tooltips.
 
@@ -2470,12 +2554,13 @@ def peak_fit_multi(
         "fit_slope": None,
         "fit_offset": None,
         "fit_peaks": None,
+        **dict.fromkeys(PEAK_ERRORS),
     }
     entry = PEAK_SHAPES.get(shape)
     if entry is None or peaks < 1:
         return stats
-    peak, area_factor = entry
-    mixed = PEAK_MIX.get(shape)
+    peak, _area_factor = entry
+    model = PEAK_MODELS[shape]
 
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -2505,8 +2590,8 @@ def peak_fit_multi(
 
     try:
         # As peak_fit: catch_warnings only saves and restores the filter
-        # state, and it is the simplefilter that silences the covariance
-        # and overflow warnings scipy prints straight to stderr. polyfit
+        # state, and it is the simplefilter that silences the overflow
+        # warnings numpy prints straight to stderr. polyfit
         # is inside it too, for its RankWarning on a flat end. This file
         # neither prints nor logs.
         with warnings.catch_warnings():
@@ -2551,7 +2636,7 @@ def peak_fit_multi(
                     seedings.append(seeds)
             # And, for a shape with a mixing, every one of those
             # seedings solved twice more: once with the mixing free and
-            # once with it held at a half, keeping whichever scores
+            # once with it held fixed, keeping whichever scores
             # best. The free solves are tried first so that a tie keeps
             # the measured mixing over the assumed one.
             #
@@ -2562,14 +2647,14 @@ def peak_fit_multi(
             # direction in which to get lost. The caution is the same
             # one the two seedings already get, and it is free -- where
             # the mixing is turned down the fixed answer is in hand.
-            attempts = [None]
+            attempts = [False]
             # A fourth parameter a component asks a reading a component
             # more, on the same terms the minimum above is written to.
             if (
-                mixed is not None
+                shape in PEAK_MIX
                 and xs.size >= PEAK_FIT_MIN_POINTS + 4 * peaks - 3
             ):
-                attempts.insert(0, mixed[0])
+                attempts.insert(0, True)
             best = None
             best_score = -np.inf
             for mix in attempts:
@@ -2579,7 +2664,7 @@ def peak_fit_multi(
                         ys,
                         peaks,
                         step,
-                        peak,
+                        model,
                         seeds,
                         float(slope),
                         float(offset),
@@ -2601,25 +2686,14 @@ def peak_fit_multi(
     r2, found, line_slope, line_offset = best
 
     components: list[dict[str, float | None]] = []
-    for centre, fwhm, height, eta in found:
+    for fitted in found:
         component = _blank_stats()
         component.update(
             {
-                "fit_center": centre,
-                "fit_fwhm": fwhm,
-                "fit_height": height,
-                # Each component's own integrated intensity, on the same
-                # terms peak_fit states: height x width x the shape's
-                # integral over the whole line, the shared background
-                # off. The integral is the mixing's where one was
-                # fitted, so two components of one fit can take two
-                # different factors -- they are two different shapes.
-                "fit_area": height
-                * fwhm
-                * (area_factor if eta is None else mixed[1](eta)),
-                # Blank unless this component's own mixing was fitted
-                # and kept, which peak_fit says more about.
-                "fit_eta": eta,
+                # fit_eta among them, blank unless this component's own
+                # mixing was fitted and kept, which peak_fit says more
+                # about.
+                **fitted,
                 "fit_r2": r2,
                 "fit_slope": line_slope,
                 "fit_offset": line_offset,
@@ -2640,7 +2714,7 @@ def _peak_shaped(
     *stats* is a whole fit or one of its components. ``fit_eta`` is
     there and not ``None`` only where a mixing was fitted and kept, so a
     shape that has none -- and a pseudo-Voigt whose mixing was refused
-    and which fell back to the fixed half -- goes through *peak* exactly
+    and which fell back to the fixed shape -- goes through *peak* exactly
     as it did before there was a mixing to fit.
     """
     eta = stats.get("fit_eta")
@@ -2873,12 +2947,16 @@ def fit_export_columns(mixed: bool) -> list[tuple[str, str]]:
     Named by their stats keys without the prefix all of them share, so a
     column can be matched by eye to the table heading it came from. The
     mixing only where there is one to report, on the same terms as that
-    table's own column -- see :func:`fit_columns`.
+    table's own column -- see :func:`fit_columns`. Each quantity is
+    followed by its uncertainty, ``height_err`` after ``height`` and so
+    on -- see PEAK_ERRORS.
     """
     return [
-        (key.removeprefix("fit_"), key)
+        (name + suffix, key + suffix)
         for key in TREND_QUANTITIES.values()
         if mixed or key != "fit_eta"
+        for name in (key.removeprefix("fit_"),)
+        for suffix in ("", "_err")
     ]
 
 

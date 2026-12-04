@@ -30,6 +30,7 @@ LIBRARY_MODULES = [
     "polartools.manage_database",
     "polartools.master_file",
     "polartools.mca",
+    "polartools.peak_models",
     "polartools.pressure_calibration",
     "polartools.process_flyscan",
     "polartools.process_images",

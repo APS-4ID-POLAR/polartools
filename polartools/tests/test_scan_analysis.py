@@ -163,13 +163,28 @@ def test_pseudo_voigt_area_endpoints_and_half():
     assert sa._pseudo_voigt_area(0.0) == pytest.approx(
         sa.PEAK_SHAPES["Gauss"][1]
     )
-    assert sa._pseudo_voigt_area(0.5) == sa.PEAK_SHAPES["Pseudo-Voigt"][1]
+    # The fixed shape is the equal-height blend, whose area is the mean.
+    fixed = sa._pseudo_voigt_area(sa.PEAK_MIX_FIXED)
+    assert fixed == pytest.approx(sa.PEAK_SHAPES["Pseudo-Voigt"][1])
+    assert fixed == pytest.approx((np.pi / 2 + sa.PEAK_SHAPES["Gauss"][1]) / 2)
 
 
-def test_pseudo_voigt_mixed_is_the_blend():
+def test_pseudo_voigt_fixed_is_equal_heights():
     x = np.array([0.7])
-    blend = 0.3 * sa._peak_lorentzian(x, 0, 1) + 0.7 * sa._peak_gauss(x, 0, 1)
-    np.testing.assert_allclose(sa._peak_pseudo_voigt_mixed(x, 0, 1, 0.3), blend)
+    blend = 0.5 * sa._peak_lorentzian(x, 0, 1) + 0.5 * sa._peak_gauss(x, 0, 1)
+    np.testing.assert_allclose(sa._peak_pseudo_voigt(x, 0, 1), blend)
+
+
+@pytest.mark.parametrize("eta", [0.0, 0.3, 0.8, 1.0])
+def test_pseudo_voigt_mixed_eta_is_the_area_share(eta):
+    # Unit height, and eta of its area Lorentzian -- lmfit's fraction.
+    x = np.linspace(-400, 400, 800001)
+    mixed = sa._peak_pseudo_voigt_mixed(x, 0, 1, eta)
+    assert mixed[x.size // 2] == pytest.approx(1.0)
+    area = sa._pseudo_voigt_area(eta)
+    lorentz = area * eta / (np.pi / 2) * sa._peak_lorentzian(x, 0, 1)
+    assert np.trapezoid(mixed, x) == pytest.approx(area, rel=2e-3)
+    assert np.trapezoid(lorentz, x) == pytest.approx(eta * area, rel=2e-3)
 
 
 def test_peak_mix_only_lists_pseudo_voigt():
@@ -268,6 +283,72 @@ def test_peak_fit_declines_peak_outside_data():
     assert fit["fit_center"] is None or 0 <= fit["fit_center"] <= 1
 
 
+ERROR_KEYS = [
+    "fit_center_err",
+    "fit_fwhm_err",
+    "fit_height_err",
+    "fit_area_err",
+]
+
+
+def test_peak_fit_errors_are_small_and_shrink_with_noise():
+    y = 10 * sa._peak_gauss(X, 0.4, 1.5) + 2.0 + 0.3 * X
+    quiet = sa.peak_fit(X, noisy(y, 0.01), "Gauss")
+    loud = sa.peak_fit(X, noisy(y, 0.1), "Gauss")
+    for key in ERROR_KEYS:
+        assert 0 < quiet[key] < loud[key]
+    # About what one sigma of noise over 101 points should give.
+    assert quiet["fit_center_err"] < 0.01
+    assert abs(loud["fit_center"] - 0.4) < 4 * loud["fit_center_err"]
+    # No mixing fitted, so no error on it either.
+    assert quiet["fit_eta_err"] is None
+
+
+def test_peak_fit_pseudo_voigt_reports_eta_error():
+    y = 8 * sa._peak_pseudo_voigt_mixed(X, 0.0, 1.2, 0.3) + 1.0
+    fit = sa.peak_fit(X, noisy(y, 0.002), "Pseudo-Voigt")
+    assert fit["fit_eta"] is not None
+    assert 0 < fit["fit_eta_err"] < 0.05
+
+
+def test_peak_fit_declined_has_blank_errors():
+    fit = sa.peak_fit(X, np.ones(X.size), "Gauss")
+    assert all(fit[key] is None for key in [*ERROR_KEYS, "fit_eta_err"])
+
+
+@pytest.mark.parametrize(
+    "shape, model",
+    [
+        ("Gauss", sa.Model.Gaussian),
+        ("Lorentzian", sa.Model.Lorentzian),
+        ("Lorentzian squared", sa.Model.Lorentzian2),
+        ("Pseudo-Voigt", sa.Model.PseudoVoigt),
+    ],
+)
+def test_peak_fit_agrees_with_fit_peak(shape, model):
+    # The viewer's fit and the library's are one engine: same shape, same
+    # data, same answer, errors included.
+    from polartools.diffraction import fit_peak
+
+    func, _ = sa.PEAK_SHAPES[shape]
+    y = noisy(6 * func(X, 0.3, 1.4) + 1.0 + 0.1 * X, 0.02)
+    ours = sa.peak_fit(X, y, shape)
+    theirs = fit_peak(X, y, model).params
+    pairs = [
+        ("fit_center", "center"),
+        ("fit_fwhm", "fwhm"),
+        ("fit_height", "height"),
+        ("fit_area", "amplitude"),
+    ]
+    if shape == "Pseudo-Voigt":
+        pairs.append(("fit_eta", "fraction"))
+    for key, name in pairs:
+        assert ours[key] == pytest.approx(theirs[name].value, rel=1e-4)
+        assert ours[key + "_err"] == pytest.approx(
+            theirs[name].stderr, rel=1e-2
+        )
+
+
 # ------------------------------------------------------------- peak_fit_multi
 
 
@@ -310,6 +391,16 @@ def test_peak_fit_multi_components_are_blank_curve_rows():
     fit = sa.peak_fit_multi(X, two_gaussians(), "Gauss", 2)
     for part in fit["fit_peaks"]:
         assert part["max_y"] is None and part["area"] is None
+
+
+def test_peak_fit_multi_components_carry_errors():
+    fit = sa.peak_fit_multi(X, two_gaussians(), "Gauss", 2)
+    for part in fit["fit_peaks"]:
+        for key in ERROR_KEYS:
+            assert 0 < part[key] < 0.1 * abs(part[key.removesuffix("_err")])
+        assert part["fit_eta_err"] is None
+    # The curve's own row stays blank, errors included.
+    assert all(fit[key] is None for key in ERROR_KEYS)
 
 
 def test_peak_fit_multi_derivative_lobes_are_found():
@@ -454,16 +545,16 @@ def test_peak_mix_refine_recovers_eta_and_declines_bad_input():
     span, spread = 10.0, float(np.ptp(y))
     step = float(np.median(np.diff(X)))
     got = sa._peak_mix_refine(
-        X, y, sa._peak_pseudo_voigt_mixed, (8, 0, 1.2, 0, 1), span, spread, step
+        X, y, sa.Model.PseudoVoigt, (8, 0, 1.2, 0, 1), span, spread, step
     )
     assert got is not None
-    assert got[5] == pytest.approx(0.3, abs=0.05)
+    assert got.params["fraction"].value == pytest.approx(0.3, abs=0.05)
     # A required width below the step size refuses the refinement.
     assert (
         sa._peak_mix_refine(
             X,
             y,
-            sa._peak_pseudo_voigt_mixed,
+            sa.Model.PseudoVoigt,
             (8, 0, 1.2, 0, 1),
             span,
             spread,
@@ -490,11 +581,21 @@ def test_fit_export_columns():
     plain = sa.fit_export_columns(False)
     assert plain == [
         ("height", "fit_height"),
+        ("height_err", "fit_height_err"),
         ("fwhm", "fit_fwhm"),
+        ("fwhm_err", "fit_fwhm_err"),
         ("area", "fit_area"),
+        ("area_err", "fit_area_err"),
         ("center", "fit_center"),
+        ("center_err", "fit_center_err"),
     ]
-    assert sa.fit_export_columns(True)[-1] == ("eta", "fit_eta")
+    assert sa.fit_export_columns(True)[-2:] == [
+        ("eta", "fit_eta"),
+        ("eta_err", "fit_eta_err"),
+    ]
+    # Every error column is one the fits fill.
+    for _name, key in sa.fit_export_columns(True):
+        assert key in sa.peak_fit(X, X, "Gauss")
 
 
 def test_fit_column_gaps_are_nan():

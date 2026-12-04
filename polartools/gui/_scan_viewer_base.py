@@ -182,11 +182,18 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
 - a "Fit" toggle with a shape beside it -- Gauss, Lorentzian, Lorentzian
   squared or pseudo-Voigt, the last a Gauss and a Lorentzian blended at
   one shared width in a proportion fitted along with the rest and
-  reported as "Fit eta", 1 the pure Lorentzian and 0 the pure Gauss --
+  reported as "Fit eta", the Lorentzian share of the area (lmfit's
+  ``fraction``), 1 the pure Lorentzian and 0 the pure Gauss --
   fitting ``peak + m*x + c`` to every curve on screen, drawing
   the model over the data in the curve's own colour and giving the table
   five further columns: the fitted centre, FWHM, height and area, and an
-  R2, with eta a sixth for the one shape that has one.
+  R2, with eta a sixth for the one shape that has one. The fits are
+  lmfit's (``polartools.peak_models``), the same engine as
+  ``diffraction.fit_peak``, and every fitted value but R2 is shown with
+  its one-sigma uncertainty, "0.0447 ± 0.0003", in the cell, the export
+  and as error bars on the trend; about fifteen times slower than the
+  scipy fit they replaced, a few milliseconds a curve, which was the
+  price agreed for the error bars.
   Where the "Center"/"FWHM" columns interpolate half-max crossings between
   two points, the fit uses every point at once, which is what the repeats
   ask for: over scans 32 to 38 the crossing width spreads 78% of its
@@ -198,7 +205,7 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   on purpose, so that the same peak swept wider reports the same
   intensity; the Lorentzian pays for that with 6 to 11% of its area in
   tails past the ends of the scan, the pseudo-Voigt with whatever share
-  of that its fitted eta asks for -- 4 to 7% at a half -- where
+  of that its fitted eta asks for -- 4 to 7% at equal heights -- where
   the Gaussian has nothing worth printing and its square under 1%. The
   background is always a sloping line because on those scans it
   genuinely slopes -- 1754 counts at the left edge against 476 at the
@@ -448,6 +455,7 @@ from ..scan_analysis import CONTRAST_LABELS
 from ..scan_analysis import CONTRAST_SOURCES
 from ..scan_analysis import ENERGY_ATOL
 from ..scan_analysis import PEAK_MIX
+from ..scan_analysis import PEAK_MIX_FIXED
 from ..scan_analysis import PEAK_SHAPES
 from ..scan_analysis import PR_ATOL
 from ..scan_analysis import REDUCE_MONITORS
@@ -1415,13 +1423,13 @@ class HdfViewer(QtWidgets.QMainWindow):
             " tails, and squared sits between them. Pseudo-Voigt blends a"
             " Gauss and a Lorentzian at one width, for a peak whose core"
             " and tails disagree about which it is, and fits the"
-            ' proportion as well: "Fit eta" is how much of it is'
-            " Lorentzian, 1 all of it and 0 none.\n"
+            ' proportion as well: "Fit eta" is how much of its area is'
+            " Lorentzian (lmfit's fraction), 1 all of it and 0 none.\n"
             "That column stands blank where a free mixing would not hold"
-            " -- it starts at a half and is kept only if it settles clear"
-            ' of either end, since a solver resting on "pure Gauss" or'
+            " -- it starts at equal heights (0.596) and is kept only if it"
+            ' settles clear of either end, since a solver resting on "pure Gauss" or'
             ' "pure Lorentzian" has not measured a blend, and both of'
-            " those are in this combo already. The fixed half-and-half"
+            " those are in this combo already. The fixed equal-height"
             " shape is fitted alongside in any case and whichever scores"
             " better is the one drawn, so the extra parameter can only"
             " help: at two peaks scan 34 goes R2 0.9984 to 0.9994 with it"
@@ -1441,7 +1449,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.fit_btn.setToolTip(
             "Fit the chosen peak shape plus a sloping line to every curve"
             " shown, and draw the model over it.\n"
-            "Adds the fitted centre, width, height and R2 to the table.\n"
+            "Adds the fitted centre, width, height and R2 to the table,"
+            " each value but R2 with its one-sigma uncertainty from lmfit,"
+            ' as "value ± error".\n'
             "The fitted width disagrees with the FWHM column, and both are"
             " right: FWHM is a half-max crossing of the curve as it stands,"
             " while the fit takes the sloping background out from under it"
@@ -1456,7 +1466,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             " how wide the scan was, it is the one to compare repeats"
             " with. On a Lorentzian 6 to 11% of it is tail beyond the ends"
             " of the scan, and on a pseudo-Voigt whatever share of that"
-            " its fitted eta asks for -- 4 to 7% at a half.\n"
+            " its fitted eta asks for -- 4 to 7% at equal heights.\n"
             "Read R2 first. A peak model fitted to something that is not a"
             " peak comes back looking perfectly reasonable and is not: on"
             " the edge in scan 171 all four shapes report a centre to five"
@@ -3263,12 +3273,16 @@ class HdfViewer(QtWidgets.QMainWindow):
             # A declined fit becomes a gap rather than a straight line drawn
             # across it: nan breaks the line where the number is missing,
             # which is the honest picture of a scan that would not fit.
-            self.trend_ax.plot(
+            # Error bars are lmfit's one sigma, and a point lmfit gave no
+            # error for simply has none drawn (nan, as for the gaps).
+            self.trend_ax.errorbar(
                 [position for position, _stats in points],
                 _fit_column(points, key),
+                yerr=_fit_column(points, key + "_err"),
                 marker="o",
                 markersize=4,
                 linewidth=1,
+                capsize=2,
                 label=field,
             )
         self.trend_ax.set_xlabel(against)
@@ -4437,9 +4451,15 @@ class HdfViewer(QtWidgets.QMainWindow):
         # than an absent line. Only rows that were offered to the fit get a
         # line at all -- see where record["fits"] is filled.
         if plotted["fitted"]:
-
-            def fit_of(value: float | None) -> str:
-                return "(none)" if value is None else f"{value:.6g}"
+            # "+/-" and an error after each value lmfit gave one for, and
+            # nothing after one it could not -- ASCII, as the rest of the
+            # header is.
+            def fit_of(value: float | None, err: float | None = None) -> str:
+                if value is None:
+                    return "(none)"
+                return f"{value:.6g}" + (
+                    "" if err is None else f" +/- {err:.2g}"
+                )
 
             # Two shapes of model share these lines, so the explaining one
             # says which was used. Under "Multi" each line below is one
@@ -4456,12 +4476,15 @@ class HdfViewer(QtWidgets.QMainWindow):
                 )
                 + (
                     "   --   peaks + m*x + c, three parameters each over"
-                    " one shared line, least squares, ordered by centre;"
-                    " one line below per peak"
+                    " one shared line, least squares (lmfit), ordered by"
+                    " centre; one line below per peak"
                     if plotted["multi"]
                     else "   --   peak + m*x + c, five parameters,"
-                    " least squares"
+                    " least squares (lmfit)"
                 )
+                + "; +/- is lmfit's one-sigma standard error, scaled by the"
+                " reduced chi-square, and absent where it could not be"
+                " estimated"
                 + "; the height is above that sloping line, so it sits"
                 " below Max Y and the width disagrees with the FWHM column;"
                 " the area is height x fwhm x the shape's own integral over"
@@ -4476,12 +4499,13 @@ class HdfViewer(QtWidgets.QMainWindow):
                     " sides"
                 )
                 + (
-                    "; eta is the pseudo-Voigt's fitted Lorentzian"
-                    " fraction, 1 pure Lorentzian and 0 pure Gauss, and"
-                    " a peak reporting one was fitted on a parameter"
-                    " more than the count just given -- a peak without"
-                    " one is the fixed half-and-half shape, which is"
-                    " what was drawn for it"
+                    "; eta is the pseudo-Voigt's fitted Lorentzian share of"
+                    " the area (lmfit's fraction), 1 pure Lorentzian and 0"
+                    " pure Gauss, and a peak reporting one was fitted on a"
+                    " parameter more than the count just given -- a peak"
+                    " without one is the fixed shape, Gauss and Lorentzian"
+                    f" at equal heights (eta {PEAK_MIX_FIXED:.3f}), which"
+                    " is what was drawn for it"
                     if plotted["fit_shape"] in PEAK_MIX
                     else ""
                 )
@@ -4496,15 +4520,24 @@ class HdfViewer(QtWidgets.QMainWindow):
                 r2,
                 slope,
                 offset,
+                centre_err,
+                fwhm_err,
+                eta_err,
+                height_err,
+                area_err,
             ) in plotted["fits"]:
                 lines.append(
-                    f"fit[{label}] = {fit_of(centre)}"
-                    f"   --   fwhm {fit_of(fwhm)}"
+                    f"fit[{label}] = {fit_of(centre, centre_err)}"
+                    f"   --   fwhm {fit_of(fwhm, fwhm_err)}"
                     # Left out rather than written "(none)", so that a
                     # shape with no mixing exports the line it always did.
-                    + (f"   --   eta {fit_of(eta)}" if eta is not None else "")
-                    + f"   --   height {fit_of(height)}"
-                    f"   --   area {fit_of(area)}"
+                    + (
+                        f"   --   eta {fit_of(eta, eta_err)}"
+                        if eta is not None
+                        else ""
+                    )
+                    + f"   --   height {fit_of(height, height_err)}"
+                    f"   --   area {fit_of(area, area_err)}"
                     f"   --   r2 {fit_of(r2)}"
                     f"   --   slope {fit_of(slope)}"
                     f"   --   offset {fit_of(offset)}"
@@ -5824,6 +5857,13 @@ class HdfViewer(QtWidgets.QMainWindow):
                         stats.get("fit_r2"),
                         stats.get("fit_slope"),
                         stats.get("fit_offset"),
+                        # The uncertainties last, in the order of the
+                        # values they belong to.
+                        stats.get("fit_center_err"),
+                        stats.get("fit_fwhm_err"),
+                        stats.get("fit_eta_err"),
+                        stats.get("fit_height_err"),
+                        stats.get("fit_area_err"),
                     )
                 )
         # Last, so that the curves carry the derivatives the loop above put on
@@ -6102,6 +6142,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         def fmt(value: float | None) -> str:
             return "" if value is None else f"{value:.6g}"
 
+        # A fitted value and its uncertainty in one cell, "0.0447 ± 0.0003":
+        # five more columns would push the table past the width at which
+        # its scrollbar eats a row (see _size_stats_table), and a number is
+        # read with its error or not at all. The value alone where lmfit
+        # gave no error.
+        def fit_fmt(stats: dict, key: str) -> str:
+            err = stats.get(key + "_err")
+            text = fmt(stats.get(key))
+            return f"{text} ± {err:.2g}" if text and err is not None else text
+
         self._set_stats_columns(areas, fits, mixed)
         self.stats_table.setRowCount(len(rows))
         for row, (label, stats) in enumerate(rows):
@@ -6122,16 +6172,16 @@ class HdfViewer(QtWidgets.QMainWindow):
                 # raise on the first scan with the derivative shown. A blank
                 # cell is the right answer for such a row in any case.
                 values += [
-                    fmt(stats.get("fit_center")),
-                    fmt(stats.get("fit_fwhm")),
+                    fit_fmt(stats, "fit_center"),
+                    fit_fmt(stats, "fit_fwhm"),
                 ]
                 # In the order fit_columns puts the headings, which is
                 # why both of them ask it rather than agreeing by hand.
                 if mixed:
-                    values.append(fmt(stats.get("fit_eta")))
+                    values.append(fit_fmt(stats, "fit_eta"))
                 values += [
-                    fmt(stats.get("fit_height")),
-                    fmt(stats.get("fit_area")),
+                    fit_fmt(stats, "fit_height"),
+                    fit_fmt(stats, "fit_area"),
                     fmt(stats.get("fit_r2")),
                 ]
             for col, text in enumerate(values):
