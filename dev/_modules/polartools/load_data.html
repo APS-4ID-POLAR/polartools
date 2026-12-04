@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -795,7 +795,8 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    pandas.DataFrame</span>
-<span class="sd">        Table with one column per top-level key.</span>
+<span class="sd">        Table with one column per top-level key holding 1-D data, cut to</span>
+<span class="sd">        the shortest column so a partly written scan still loads.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
@@ -805,9 +806,14 @@
     <span class="n">output</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Only 1-D columns fit a table; area-detector frames and the like</span>
+        <span class="c1"># stay in the file.</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">output</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span><span class="p">[()]</span>
-    <span class="k">return</span> <span class="n">DataFrame</span><span class="p">(</span><span class="n">output</span><span class="p">)</span></div>
+    <span class="c1"># A scan stopped part way can leave its columns one row apart: the</span>
+    <span class="c1"># shortest wins, as in the scan viewer.</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">((</span><span class="n">column</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">DataFrame</span><span class="p">({</span><span class="n">key</span><span class="p">:</span> <span class="n">column</span><span class="p">[:</span><span class="n">size</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span></div>
 
 
 
@@ -874,9 +880,8 @@
 <span class="sd">    :func:`polartools.load_data.hdf5_to_dataframe`</span>
 <span class="sd">    :func:`h5py.File`</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">hdf5_to_dataframe</span><span class="p">(</span>
-        <span class="n">load_hdf5_master</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">=</span><span class="n">fname_format</span><span class="p">)[</span><span class="n">h5_location</span><span class="p">]</span>
-    <span class="p">)</span></div>
+    <span class="k">with</span> <span class="n">load_hdf5_master</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">=</span><span class="n">fname_format</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">hdf5_to_dataframe</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="n">h5_location</span><span class="p">])</span></div>
 
 
 
@@ -926,11 +931,11 @@
     <span class="n">_kwargs</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">folder</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"folder"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">source</span> <span class="o">==</span> <span class="s2">"csv"</span><span class="p">:</span>
-        <span class="n">name_format</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"name_format"</span><span class="p">,</span> <span class="s2">"scan_</span><span class="si">{}</span><span class="s2">_primary.csv"</span><span class="p">)</span>
+        <span class="n">name_format</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"name_format"</span><span class="p">,</span> <span class="s2">"scan_</span><span class="si">{}</span><span class="s2">_primary.csv"</span><span class="p">)</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">folder</span><span class="p">,</span> <span class="n">name_format</span><span class="o">=</span><span class="n">name_format</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">source</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hdf5"</span><span class="p">,</span> <span class="s2">"h5"</span><span class="p">,</span> <span class="s2">"hdf"</span><span class="p">):</span>
-        <span class="n">fname_format</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"fname_format"</span><span class="p">,</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">)</span>
-        <span class="n">h5_location</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"h5_location"</span><span class="p">,</span> <span class="n">BLUESKY_DEFAULT_LOCATION</span><span class="p">)</span>
+        <span class="n">fname_format</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"fname_format"</span><span class="p">,</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">)</span>
+        <span class="n">h5_location</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"h5_location"</span><span class="p">,</span> <span class="n">BLUESKY_DEFAULT_LOCATION</span><span class="p">)</span>
         <span class="n">table</span> <span class="o">=</span> <span class="n">load_hdf5_data</span><span class="p">(</span>
             <span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">=</span><span class="n">fname_format</span><span class="p">,</span> <span class="n">h5_location</span><span class="o">=</span><span class="n">h5_location</span>
         <span class="p">)</span>

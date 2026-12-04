@@ -58,6 +58,7 @@ Functions
    polartools.dichro_maps.realign_pair
    polartools.dichro_maps.tile_pairs
    polartools.dichro_maps.common_y_range
+   polartools.dichro_maps.smooth_map
    polartools.dichro_maps.grid_difference
 
 
@@ -77,6 +78,13 @@ Module Contents
    ``diffractometers`` metadata blob also carries a mono energy, but it can be
    stale -- it read 6.200 keV for a whole energy series -- so labels must not
    come from there.
+
+   The reading taken *before* the scan, unlike
+   :func:`polartools.master_file.baseline_values`, which means the before and
+   after readings. Scan pairing needs the setting the scan ran at: a
+   retarder moved during scan 189 (20.0 to 27.648) means 23.8, which is
+   neither setting. It also reads one field, not the whole baseline, which
+   keeps pairing hundreds of scans fast.
 
 
 
@@ -229,6 +237,11 @@ Module Contents
    Being a ratio of absorbances it divides out the sample thickness, so it
    measures the magnetisation itself rather than magnetisation x path length.
 
+   The flyscan viewer's ``asymmetry`` is this ratio and its ``norm_mean`` is
+   twice it. The viewer computes them on transmission ``I/I0``, where a small
+   sum means a thick sample -- the signal, not open beam -- so pass
+   ``floor_frac=0`` there to mask only an exactly zero sum, as it does.
+
 
 
 
@@ -246,7 +259,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: pair_difference(scan_a, scan_b, roi, folder, grid_n=200, quantity='transmission')
+.. py:function:: pair_difference(scan_a, scan_b, roi, folder, grid_n=200, quantity='transmission', interp_method='linear')
 
    
    Regrid both scans of a pair and return ``(XG, YG, difference, mean)``.
@@ -258,7 +271,9 @@ Module Contents
    ``quantity`` selects what is differenced: ``"transmission"`` gives
    ``I/I0``, ``"absorbance"`` gives ``mu*t = ln(I0/I)``. The transform is
    applied per point *before* interpolating, because a log of an interpolated
-   value is not the interpolation of the logs.
+   value is not the interpolation of the logs. ``interp_method`` is passed to
+   :func:`scipy.interpolate.griddata` (``"linear"``, ``"cubic"`` or
+   ``"nearest"``), as the flyscan viewer offers.
 
 
 
@@ -277,7 +292,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: average_pairs(pairs, roi, folder, grid_n=200)
+.. py:function:: average_pairs(pairs, roi, folder, grid_n=200, interp_method='linear')
 
    
    Average several dichro pairs measured at the same position.
@@ -290,7 +305,8 @@ Module Contents
 
    Returns ``(XG, YG, mean_difference, mean_transmission, stack)``, where
    ``stack`` holds the individual offset-removed differences so the caller can
-   see how far the repeats agree.
+   see how far the repeats agree. ``interp_method`` is as for
+   :func:`pair_difference`.
 
 
 
@@ -506,6 +522,12 @@ Module Contents
    Walks out to each side until the curve falls through half the peak height
    and interpolates the crossing. Returns ``(fwhm, x_lo, x_hi)``, with NaNs if
    the peak does not come back down inside the cut.
+
+   Half maximum is measured from zero and the peak may be of either sign --
+   right for a derivative or difference line cut that sits about zero.
+   :func:`polartools.scan_analysis.curve_stats` measures from the midpoint of
+   the curve's own range instead, which suits a scan peak on a background;
+   on a peak over a background of 1 the two differ several-fold.
 
 
 
@@ -879,6 +901,33 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
+.. py:function:: smooth_map(diff, smooth_mode, smooth_param)
+
+   
+   Filter a difference map, giving NaN cells no weight.
+
+   ``smooth_mode`` is ``"gaussian"`` (``smooth_param`` is sigma in grid
+   cells, at least 0.1; NaN cells are excluded from the weights), ``"median"``
+   (``smooth_param`` is the window, forced odd and at least 3) or anything
+   else for no filtering. The flyscan viewer's smoothing.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
 .. py:function:: grid_difference(trimmed, grid_n, interp_method='linear', diff_mode='sub', smooth_mode='none', smooth_param=1.5)
 
    
@@ -888,7 +937,7 @@ Module Contents
    :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a
    ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by
    :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by
-   :func:`_smooth_diff`.
+   :func:`smooth_map`.
 
    Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed
    ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.

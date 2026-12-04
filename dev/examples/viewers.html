@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -610,18 +610,28 @@ what makes a transmission XAS scan readable straight off <code class="docutils l
 <li><p><strong>Statistics, Integrate, Fit</strong> — max, min, half-max centre and FWHM per
 curve; trapezoidal and background-subtracted areas; and peak fitting
 (Gauss, Lorentzian, Lorentzian², pseudo-Voigt) over a sloping line, with
-centre, FWHM, height, area and R² reported per curve. <strong>Multi</strong> fits several
-peaks at once over one shared line.</p></li>
+centre, FWHM, height, area and R² reported per curve. The fits are lmfit’s,
+and every fitted value but R² comes with its one-sigma uncertainty — shown
+as <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">±</span> <span class="pre">error</span></code> in the table, written beside each value in the export,
+and drawn as error bars on the trend plot. A pseudo-Voigt also reports its
+<em>eta</em>, the Lorentzian share of the area (lmfit’s <code class="docutils literal notranslate"><span class="pre">fraction</span></code>). <strong>Multi</strong> fits
+several peaks at once over one shared line, each peak with its own errors.</p></li>
 <li><p><strong>Show dY/dX</strong> — overlays each curve’s derivative and moves the fit onto it,
 which is how a knife edge or an absorption edge becomes measurable.</p></li>
 <li><p><strong>Log X / Log Y</strong> — beside the plot toolbar, put either axis on a log
 scale (the right-hand Y axes too). Points at or below zero are left out.</p></li>
 <li><p><strong>XMCD panels</strong> — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
 against energy, grouping each energy’s points into the four
-(polarization, field) quadrants.</p></li>
+(polarization, field) quadrants. Lock-in XMCD and XNCD are half the
+difference and sum of the two fields’ AC signals, so they mean what the
+dichro panels and <code class="docutils literal notranslate"><span class="pre">polartools.absorption.xmcd_average</span></code> mean.</p></li>
+<li><p><strong>Average scans</strong> — replaces repeats of one measurement with their mean,
+row by row, drawn with error bars (the standard error over the repeats,
+<code class="docutils literal notranslate"><span class="pre">ddof=1</span></code>) and exported as an <code class="docutils literal notranslate"><span class="pre">err[...]</span></code> column beside the mean.</p></li>
 <li><p><strong>Remove spikes</strong> — drops points taken while the beam was gone, judged by
 the monitor against its own scan’s median. Only lone points go; a stretch of
-dead points is a beam-down run and is left visible.</p></li>
+dead points is a beam-down run and is left visible. A dead first or last
+point counts as lone.</p></li>
 <li><p><strong>Two-motor grid scans</strong> are drawn as colour maps instead, one per ticked Y
 field, with <strong>Clip map scale</strong> for the odd wild cell and <strong>Center on 0</strong> for
 signed channels in a diverging colormap. Selected grid scans over the same
@@ -735,10 +745,13 @@ modules, importable without Qt:</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="../api/polartools/scan_analysis/index.html#module-polartools.scan_analysis" title="polartools.scan_analysis"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.scan_analysis</span></code></a></p></td>
 <td><p>mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/polartools/mca/index.html#module-polartools.mca" title="polartools.mca"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.mca</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/polartools/peak_models/index.html#module-polartools.peak_models" title="polartools.peak_models"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.peak_models</span></code></a></p></td>
+<td><p>the lmfit peak models and fits under those (<code class="docutils literal notranslate"><span class="pre">fit_peak</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_peaks</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/polartools/mca/index.html#module-polartools.mca" title="polartools.mca"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.mca</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SpectrumData</span></code> and the spectrum viewer’s trend</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/polartools/image_stack/index.html#module-polartools.image_stack" title="polartools.image_stack"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.image_stack</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/polartools/image_stack/index.html#module-polartools.image_stack" title="polartools.image_stack"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.image_stack</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ImageData</span></code> and box-ROI metrics</p></td>
 </tr>
 </tbody>

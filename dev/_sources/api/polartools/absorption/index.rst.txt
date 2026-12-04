@@ -117,11 +117,12 @@ Module Contents
 
        **detector** : string, optional
            Detector to be read from this scan, again it needs to be the same name
-           as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+           as in Bluesky. If None is passed, it defaults to the ion chamber 5
+           (for HDF5 master files, the detector the scan's hints name).
 
        **monitor** : string, optional
            Name of the monitor detector. If None is passed, it defaults to the ion
-           chamber 4.
+           chamber 4 (for HDF5 master files, the monitor the scan's hints name).
 
        **transmission** : bool, optional
            Flag to select between transmission mode -> ln(monitor/detector)
@@ -261,10 +262,12 @@ Module Contents
 
        **detector** : string, optional
            Detector to be read from this scan, again it needs to be the same name
-           as in Bluesky. Defaults to the ion chamber 5.
+           as in Bluesky. Defaults to the ion chamber 5 (for
+           HDF5 master files, the detector the scan's hints name).
 
        **monitor** : string, optional
-           Name of the monitor detector. Defaults to the ion chamber 4.
+           Name of the monitor detector. Defaults to the ion chamber 4 (for HDF5
+           master files, the monitor the scan's hints name).
 
        **transmission: bool, optional**
            Flag to select between transmission mode -> ln(monitor/detector)
@@ -339,11 +342,12 @@ Module Contents
 
        **detector** : string, optional
            Detector to be read from this scan, again it needs to be the same name
-           as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+           as in Bluesky. If None is passed, it defaults to the ion chamber 5
+           (for HDF5 master files, the detector the scan's hints name).
 
        **monitor** : string, optional
            Name of the monitor detector. If None is passed, it defaults to the ion
-           chamber 4.
+           chamber 4 (for HDF5 master files, the monitor the scan's hints name).
 
        **transmission: bool, optional**
            Flag to select between transmission mode -> ln(monitor/detector)
@@ -419,11 +423,12 @@ Module Contents
 
        **detector** : string, optional
            Detector to be read from this scan, again it needs to be the same name
-           as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+           as in Bluesky. If None is passed, it defaults to the ion chamber 5
+           (for HDF5 master files, the detector the scan's hints name).
 
        **monitor** : string, optional
            Name of the monitor detector. If None is passed, it defaults to the ion
-           chamber 4.
+           chamber 4 (for HDF5 master files, the monitor the scan's hints name).
 
        **transmission: bool, optional**
            Flag to select between transmission mode -> ln(monitor/detector)

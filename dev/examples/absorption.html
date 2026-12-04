@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -585,19 +585,19 @@ combination of ±-field scans.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_absorption</span>
 
 <span class="n">energy</span><span class="p">,</span> <span class="n">mu</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
+    <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">"myfile.dat"</span><span class="p">,</span>
     <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
     <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
     <span class="n">detector</span><span class="o">=</span><span class="s2">"It"</span><span class="p">,</span>  <span class="c1"># transmission detector</span>
-    <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># μ = -log(It / I0)</span>
+    <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># μ = ln(I0 / It)</span>
 <span class="p">)</span>
 </pre></div>
 </div>
 <p>For fluorescence:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
+    <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">"myfile.dat"</span><span class="p">,</span>
     <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
     <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
     <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span><span class="p">,</span>  <span class="c1"># fluorescence detector</span>
@@ -605,19 +605,32 @@ combination of ±-field scans.</p>
 <span class="p">)</span>
 </pre></div>
 </div>
+<p>For HDF5 master files (<code class="docutils literal notranslate"><span class="pre">source=&quot;hdf5&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">detector</span></code> and <code class="docutils literal notranslate"><span class="pre">monitor</span></code> default to
+the ones the scan’s own hints name (<code class="docutils literal notranslate"><span class="pre">hI1</span></code> and <code class="docutils literal notranslate"><span class="pre">hI0</span></code> on current files), so
+they can usually be left out:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span><span class="mi">65</span><span class="p">,</span> <span class="s2">"hdf5"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2026-3/lineup"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The formula is the one the scan viewer uses
+(<code class="docutils literal notranslate"><span class="pre">polartools.scan_analysis.raw_absorption</span></code>); the viewer only adds masking of
+non-finite points.</p>
 </section>
 <section id="loading-lockin-dichroism-scans">
 <h2>Loading lockin / dichroism scans<a class="headerlink" href="#loading-lockin-dichroism-scans" title="Link to this heading">#</a></h2>
-<p>For lockin-detected XMCD on a single scan (modulated polarization):</p>
+<p>For a single lock-in scan (modulated polarization), <code class="docutils literal notranslate"><span class="pre">load_lockin</span></code> returns the
+energy, the DC channel and the AC channel with its offset removed, all in raw
+counts:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_lockin</span>
 
-<span class="n">energy</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="n">xas</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
-    <span class="n">lockin</span><span class="o">=</span><span class="s2">"lockin"</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="n">energy</span><span class="p">,</span> <span class="n">dc</span><span class="p">,</span> <span class="n">ac</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span><span class="mi">63</span><span class="p">,</span> <span class="s2">"hdf5"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2026-3/lineup"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For a single dichro scan (the retarder toggled <code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">−</span> <span class="pre">−</span> <span class="pre">+</span></code> at each energy),
+<code class="docutils literal notranslate"><span class="pre">load_dichro</span></code> returns the energy, XANES and XMCD. A scan stopped part way
+through a quadruplet keeps every complete point:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dichro</span>
+
+<span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span><span class="mi">65</span><span class="p">,</span> <span class="s2">"hdf5"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2026-3/lineup"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -716,21 +729,22 @@ the same code path the XMCD GUI uses, so both give the same numbers.</p>
 </section>
 <section id="bulk-processing-many-scans">
 <h2>Bulk processing many scans<a class="headerlink" href="#bulk-processing-many-scans" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">load_multi_xas</span></code>, <code class="docutils literal notranslate"><span class="pre">load_multi_dichro</span></code>, and <code class="docutils literal notranslate"><span class="pre">load_multi_lockin</span></code> accept lists
-of scan IDs and return a single concatenated DataFrame interpolated onto a
-common energy grid. Useful for averaging:</p>
+<p><code class="docutils literal notranslate"><span class="pre">load_multi_xas</span></code>, <code class="docutils literal notranslate"><span class="pre">load_multi_dichro</span></code>, and <code class="docutils literal notranslate"><span class="pre">load_multi_lockin</span></code> take a list of
+scans, interpolate them onto the first scan’s energies and average them. Each
+point’s error is the standard error of the mean (sample standard deviation,
+<code class="docutils literal notranslate"><span class="pre">ddof=1</span></code>, over the square root of the number of scans), NaN where fewer than
+two scans are finite. The scan viewer’s averaged curves use the same
+arithmetic and draw it as error bars.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_multi_xas</span>
 
-<span class="n">bulk</span> <span class="o">=</span> <span class="n">load_multi_xas</span><span class="p">(</span>
-    <span class="n">scan_ids</span><span class="o">=</span><span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">14</span><span class="p">],</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
+<span class="n">energy</span><span class="p">,</span> <span class="n">mean_mu</span><span class="p">,</span> <span class="n">mu_error</span> <span class="o">=</span> <span class="n">load_multi_xas</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">14</span><span class="p">],</span>
+    <span class="s2">"myfile.dat"</span><span class="p">,</span>
     <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
     <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
     <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span><span class="p">,</span>
     <span class="n">transmission</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span>
-
-<span class="n">mean_mu</span> <span class="o">=</span> <span class="n">bulk</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># average across scans</span>
 </pre></div>
 </div>
 </section>

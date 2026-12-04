@@ -40,18 +40,28 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
 - **Statistics, Integrate, Fit** — max, min, half-max centre and FWHM per
   curve; trapezoidal and background-subtracted areas; and peak fitting
   (Gauss, Lorentzian, Lorentzian², pseudo-Voigt) over a sloping line, with
-  centre, FWHM, height, area and R² reported per curve. **Multi** fits several
-  peaks at once over one shared line.
+  centre, FWHM, height, area and R² reported per curve. The fits are lmfit's,
+  and every fitted value but R² comes with its one-sigma uncertainty — shown
+  as `value ± error` in the table, written beside each value in the export,
+  and drawn as error bars on the trend plot. A pseudo-Voigt also reports its
+  *eta*, the Lorentzian share of the area (lmfit's `fraction`). **Multi** fits
+  several peaks at once over one shared line, each peak with its own errors.
 - **Show dY/dX** — overlays each curve's derivative and moves the fit onto it,
   which is how a knife edge or an absorption edge becomes measurable.
 - **Log X / Log Y** — beside the plot toolbar, put either axis on a log
   scale (the right-hand Y axes too). Points at or below zero are left out.
 - **XMCD panels** — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
   against energy, grouping each energy's points into the four
-  (polarization, field) quadrants.
+  (polarization, field) quadrants. Lock-in XMCD and XNCD are half the
+  difference and sum of the two fields' AC signals, so they mean what the
+  dichro panels and `polartools.absorption.xmcd_average` mean.
+- **Average scans** — replaces repeats of one measurement with their mean,
+  row by row, drawn with error bars (the standard error over the repeats,
+  `ddof=1`) and exported as an `err[...]` column beside the mean.
 - **Remove spikes** — drops points taken while the beam was gone, judged by
   the monitor against its own scan's median. Only lone points go; a stretch of
-  dead points is a beam-down run and is left visible.
+  dead points is a beam-down run and is left visible. A dead first or last
+  point counts as lone.
 - **Two-motor grid scans** are drawn as colour maps instead, one per ticked Y
   field, with **Clip map scale** for the odd wild cell and **Center on 0** for
   signed channels in a diverging colormap. Selected grid scans over the same
@@ -167,6 +177,7 @@ modules, importable without Qt:
 | --- | --- |
 | {mod}`polartools.master_file` | listing, `read_scan_info`, `read_stream`, baseline and metadata, finding the `Img`/`Spc` files |
 | {mod}`polartools.scan_analysis` | mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits |
+| {mod}`polartools.peak_models` | the lmfit peak models and fits under those (`fit_peak`, `fit_peaks`) |
 | {mod}`polartools.mca` | `SpectrumData` and the spectrum viewer's trend |
 | {mod}`polartools.image_stack` | `ImageData` and box-ROI metrics |
 

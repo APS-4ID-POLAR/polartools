@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -536,6 +536,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../peak_models/index.html">polartools.peak_models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
@@ -605,9 +606,9 @@
 <span id="polartools-scan-analysis"></span><h1>polartools.scan_analysis<a class="headerlink" href="#module-polartools.scan_analysis" title="Link to this heading">#</a></h1>
 <p>Reduce scans read from master files: grids, contrasts, averages, fits.</p>
 <p>Mesh-scan grids, the four-quadrant (dichro) and lock-in XMCD reductions,
-grouping and averaging of repeated scans, curve statistics, the scipy peak
+grouping and averaging of repeated scans, curve statistics, the lmfit peak
 fits, curve arithmetic, trends and column export. Builds on
-<a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a>.</p>
+<a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a> and, for the fits, <a class="reference internal" href="../peak_models/index.html#module-polartools.peak_models" title="polartools.peak_models"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.peak_models</span></code></a>.</p>
 <p>This is the analysis the scan viewer (<a class="reference internal" href="../gui/scan_viewer/index.html#module-polartools.gui.scan_viewer" title="polartools.gui.scan_viewer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.gui.scan_viewer</span></code></a>)
 runs, moved out of it unchanged (#135) so that notebooks get the same
 numbers. The docstrings still speak of the viewer’s behaviour and record the
@@ -679,25 +680,34 @@ scan numbers that settled each default.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.GRID_LEVEL_MARGIN" title="polartools.scan_analysis.GRID_LEVEL_MARGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GRID_LEVEL_MARGIN</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_SHAPES" title="polartools.scan_analysis.PEAK_SHAPES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_SHAPES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX_FIXED" title="polartools.scan_analysis.PEAK_MIX_FIXED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX_FIXED</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX" title="polartools.scan_analysis.PEAK_MIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_SHAPES" title="polartools.scan_analysis.PEAK_SHAPES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_SHAPES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX_RAIL" title="polartools.scan_analysis.PEAK_MIX_RAIL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX_RAIL</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MODELS" title="polartools.scan_analysis.PEAK_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MODELS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MIN_POINTS" title="polartools.scan_analysis.PEAK_FIT_MIN_POINTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MIN_POINTS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_ERRORS" title="polartools.scan_analysis.PEAK_ERRORS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_ERRORS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT" title="polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MAX_HEIGHT</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX" title="polartools.scan_analysis.PEAK_MIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_SEED_PROMINENCE" title="polartools.scan_analysis.PEAK_SEED_PROMINENCE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_SEED_PROMINENCE</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX_RAIL" title="polartools.scan_analysis.PEAK_MIX_RAIL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX_RAIL</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MULTI_MAXFEV" title="polartools.scan_analysis.PEAK_FIT_MULTI_MAXFEV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MULTI_MAXFEV</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MIN_POINTS" title="polartools.scan_analysis.PEAK_FIT_MIN_POINTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MIN_POINTS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT" title="polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MAX_HEIGHT</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_SEED_PROMINENCE" title="polartools.scan_analysis.PEAK_SEED_PROMINENCE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_SEED_PROMINENCE</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_FIT_MULTI_MAXFEV" title="polartools.scan_analysis.PEAK_FIT_MULTI_MAXFEV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_FIT_MULTI_MAXFEV</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -729,8 +739,14 @@ scan numbers that settled each default.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.step_groups" title="polartools.scan_analysis.step_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">step_groups</span></code></a>(columns, steps, atol, average) → list[tuple[tuple[float, ...], list[int]]]</p></td>
 <td><p>The curves a mesh's inner axes fall into: a value each, and the steps at it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.stack_mean" title="polartools.scan_analysis.stack_mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_mean</span></code></a>(pieces, rows) → numpy.ndarray</p></td>
-<td><p>The mean of <em>pieces</em> row by row over <em>rows</em>, counting only the finite.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.mean_and_error" title="polartools.scan_analysis.mean_and_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mean_and_error</span></code></a>(values) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
+<td><p>Mean and standard error of stacked repeats (axis 0), finite values only.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.stack_stats" title="polartools.scan_analysis.stack_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_stats</span></code></a>(pieces[, rows]) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
+<td><p><a class="reference internal" href="#polartools.scan_analysis.mean_and_error" title="polartools.scan_analysis.mean_and_error"><code class="xref py py-func docutils literal notranslate"><span class="pre">mean_and_error()</span></code></a> of <em>pieces</em> row by row, padded to <em>rows</em>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.stack_mean" title="polartools.scan_analysis.stack_mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stack_mean</span></code></a>(pieces[, rows]) → numpy.ndarray</p></td>
+<td><p>The mean half of <a class="reference internal" href="#polartools.scan_analysis.stack_stats" title="polartools.scan_analysis.stack_stats"><code class="xref py py-func docutils literal notranslate"><span class="pre">stack_stats()</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.group_curve" title="polartools.scan_analysis.group_curve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group_curve</span></code></a>(x, y, steps, members) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
 <td><p>One group's curve: the points its <em>members</em> took, one per mesh row.</p></td>
@@ -738,82 +754,85 @@ scan numbers that settled each default.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.collect_uniques" title="polartools.scan_analysis.collect_uniques"><code class="xref py py-obj docutils literal notranslate"><span class="pre">collect_uniques</span></code></a>(values, atol) → numpy.ndarray</p></td>
 <td><p>The distinct settings in <em>values</em>, counting any two within <em>atol</em> as one.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.absorption" title="polartools.scan_analysis.absorption"><code class="xref py py-obj docutils literal notranslate"><span class="pre">absorption</span></code></a>(detector, monitor, transmission) → numpy.ndarray</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">log(monitor/detector)</span></code> or <code class="docutils literal notranslate"><span class="pre">detector/monitor</span></code>, NaN where not finite.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.raw_absorption" title="polartools.scan_analysis.raw_absorption"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raw_absorption</span></code></a>(detector, monitor, transmission) → numpy.ndarray</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">log(monitor/detector)</span></code> in transmission, <code class="docutils literal notranslate"><span class="pre">detector/monitor</span></code> else.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.reduce_dichro" title="polartools.scan_analysis.reduce_dichro"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_dichro</span></code></a>(energy, pr, current, detector, monitor, *) → dict</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.absorption" title="polartools.scan_analysis.absorption"><code class="xref py py-obj docutils literal notranslate"><span class="pre">absorption</span></code></a>(detector, monitor, transmission) → numpy.ndarray</p></td>
+<td><p><a class="reference internal" href="#polartools.scan_analysis.raw_absorption" title="polartools.scan_analysis.raw_absorption"><code class="xref py py-func docutils literal notranslate"><span class="pre">raw_absorption()</span></code></a>, NaN where not finite.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.reduce_dichro" title="polartools.scan_analysis.reduce_dichro"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_dichro</span></code></a>(energy, pr, current, detector, monitor, *) → dict</p></td>
 <td><p>Split raw per-point columns into XAS, XMCD, XMuCD and XNCD.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.reduce_lockin" title="polartools.scan_analysis.reduce_lockin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_lockin</span></code></a>(energy, current, detector, ac, monitor, *) → dict</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.reduce_lockin" title="polartools.scan_analysis.reduce_lockin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_lockin</span></code></a>(energy, current, detector, ac, monitor, *) → dict</p></td>
 <td><p>Split a lock-in scan's columns into XAS, XMCD, XMuCD and XNCD.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.xncd_partner" title="polartools.scan_analysis.xncd_partner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">xncd_partner</span></code></a>(result) → str</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.xncd_partner" title="polartools.scan_analysis.xncd_partner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">xncd_partner</span></code></a>(result) → str</p></td>
 <td><p>The contrast XNCD's leakage is read against: the other one off its channel.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.baseline_trend_fields" title="polartools.scan_analysis.baseline_trend_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_trend_fields</span></code></a>(paths) → list[str]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.baseline_trend_fields" title="polartools.scan_analysis.baseline_trend_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_trend_fields</span></code></a>(paths) → list[str]</p></td>
 <td><p>Baseline fields worth trending against, most deliberate first.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.lockin_groups" title="polartools.scan_analysis.lockin_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lockin_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.lockin_groups" title="polartools.scan_analysis.lockin_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lockin_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
 <td><p>Gather lock-in scans into the sets that reduce together.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_signature" title="polartools.scan_analysis.scan_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_signature</span></code></a>(path) → tuple | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_signature" title="polartools.scan_analysis.scan_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_signature</span></code></a>(path) → tuple | None</p></td>
 <td><p>What a scan has to share with another before it can be a repeat of it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.sample_atol" title="polartools.scan_analysis.sample_atol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_atol</span></code></a>(name) → float</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.sample_atol" title="polartools.scan_analysis.sample_atol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_atol</span></code></a>(name) → float</p></td>
 <td><p>How far <em>name</em> may move with the sample still counting as unmoved.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_groups" title="polartools.scan_analysis.scan_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_groups" title="polartools.scan_analysis.scan_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
 <td><p>Gather the selection into the sets that are one measurement repeated.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_step" title="polartools.scan_analysis.curve_step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_step</span></code></a>(x) → float</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_step" title="polartools.scan_analysis.curve_step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_step</span></code></a>(x) → float</p></td>
 <td><p>The typical distance between one point of <em>x</em> and the next.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.same_grid" title="polartools.scan_analysis.same_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_grid</span></code></a>(x_a, x_b) → bool</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.same_grid" title="polartools.scan_analysis.same_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_grid</span></code></a>(x_a, x_b) → bool</p></td>
 <td><p>Whether two scans measured the same points, to within half a step.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.contrast_units" title="polartools.scan_analysis.contrast_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast_units</span></code></a>(paths) → list[tuple[str, list[pathlib.Path], str]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.contrast_units" title="polartools.scan_analysis.contrast_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast_units</span></code></a>(paths) → list[tuple[str, list[pathlib.Path], str]]</p></td>
 <td><p>What each reduction runs on: <code class="docutils literal notranslate"><span class="pre">(tag,</span> <span class="pre">paths,</span> <span class="pre">mode)</span></code>, in the table's order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.averaged_units" title="polartools.scan_analysis.averaged_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">averaged_units</span></code></a>(units, paths) → tuple[list[tuple[str, list[pathlib.Path], str]], list[str]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.averaged_units" title="polartools.scan_analysis.averaged_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">averaged_units</span></code></a>(units, paths) → tuple[list[tuple[str, list[pathlib.Path], str]], list[str]]</p></td>
 <td><p>Join the units that are one measurement repeated into one unit each.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_contrast_columns" title="polartools.scan_analysis.read_contrast_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_contrast_columns</span></code></a>(paths, mode, detector, monitor) → tuple[dict[str, numpy.ndarray], list[str], int]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_contrast_columns" title="polartools.scan_analysis.read_contrast_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_contrast_columns</span></code></a>(paths, mode, detector, monitor) → tuple[dict[str, numpy.ndarray], list[str], int]</p></td>
 <td><p>The columns one reduction runs on, joined over <em>paths</em>, and what is missing.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_stats" title="polartools.scan_analysis.curve_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_stats</span></code></a>(x, y) → dict[str, float | None]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_stats" title="polartools.scan_analysis.curve_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_stats</span></code></a>(x, y) → dict[str, float | None]</p></td>
 <td><p>Max/min (with position), FWHM center/width and area, for one curve.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit" title="polartools.scan_analysis.peak_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit</span></code></a>(x, y, shape[, fwhm_seed]) → dict[str, float | None]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit" title="polartools.scan_analysis.peak_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit</span></code></a>(x, y, shape[, fwhm_seed]) → dict[str, float | None]</p></td>
 <td><p>Fit <em>shape</em> plus a sloping line to one curve.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_columns</span></code></a>(mixed) → list[str]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_columns</span></code></a>(mixed) → list[str]</p></td>
 <td><p>The fit headings, the mixing's among them only where it is fitted.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit_multi" title="polartools.scan_analysis.peak_fit_multi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit_multi</span></code></a>(x, y, shape, peaks) → dict[str, float | None]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit_multi" title="polartools.scan_analysis.peak_fit_multi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit_multi</span></code></a>(x, y, shape, peaks) → dict[str, float | None]</p></td>
 <td><p>Fit <em>peaks</em> copies of <em>shape</em> over one shared sloping line.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_model" title="polartools.scan_analysis.peak_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_model</span></code></a>(x, shape, stats) → numpy.ndarray | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_model" title="polartools.scan_analysis.peak_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_model</span></code></a>(x, shape, stats) → numpy.ndarray | None</p></td>
 <td><p>Evaluate over <em>x</em> the fit <code class="docutils literal notranslate"><span class="pre">peak_fit</span></code> returned in <em>stats</em>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_parts" title="polartools.scan_analysis.peak_parts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_parts</span></code></a>(x, shape, stats) → list[numpy.ndarray]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_parts" title="polartools.scan_analysis.peak_parts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_parts</span></code></a>(x, shape, stats) → list[numpy.ndarray]</p></td>
 <td><p>The pieces the fit in <em>stats</em> is made of, for &quot;Parts&quot; to draw.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_curves" title="polartools.scan_analysis.combine_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_curves</span></code></a>(x_a, y_a, x_b, y_b, subtract) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_curves" title="polartools.scan_analysis.combine_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_curves</span></code></a>(x_a, y_a, x_b, y_b, subtract) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code>, or <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">-</span> <span class="pre">B</span></code>, with B read onto A's X by interpolation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_name" title="polartools.scan_analysis.combine_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_name</span></code></a>(first, second, subtract) → str</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_name" title="polartools.scan_analysis.combine_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_name</span></code></a>(first, second, subtract) → str</p></td>
 <td><p>How a combination reads, in the menus and on the plot alike.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.trend_points" title="polartools.scan_analysis.trend_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend_points</span></code></a>(curves, against, peaks) → tuple[dict[str, list[tuple[float, dict | None]]], int]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.trend_points" title="polartools.scan_analysis.trend_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend_points</span></code></a>(curves, against, peaks) → tuple[dict[str, list[tuple[float, dict | None]]], int]</p></td>
 <td><p>Where each fitted curve sits on the trend axis, and what it fitted.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_export_columns" title="polartools.scan_analysis.fit_export_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_export_columns</span></code></a>(mixed) → list[tuple[str, str]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_export_columns" title="polartools.scan_analysis.fit_export_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_export_columns</span></code></a>(mixed) → list[tuple[str, str]]</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(column</span> <span class="pre">name,</span> <span class="pre">stats</span> <span class="pre">key)</span></code> for the fit export, in combo order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.export_table" title="polartools.scan_analysis.export_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_table</span></code></a>(curves, tags, overlay, contrast) → tuple[list[str], list[numpy.ndarray]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.export_table" title="polartools.scan_analysis.export_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_table</span></code></a>(curves, tags, overlay, contrast) → tuple[list[str], list[numpy.ndarray]]</p></td>
 <td><p>The columns an export writes: an X and a Y per curve, side by side.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.write_columns" title="polartools.scan_analysis.write_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_columns</span></code></a>(path, names, columns, header) → None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.write_columns" title="polartools.scan_analysis.write_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_columns</span></code></a>(path, names, columns, header) → None</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">columns</span></code> side by side as commented CSV.</p></td>
 </tr>
 </tbody>
@@ -1029,6 +1048,11 @@ single ones and 7 were taken while the beam was down, scan 244 for 265
 consecutive rows. Deleting that would hide a quarter of the run behind a
 curve that looked fine. Length, not depth, is what tells the two apart –
 scan 89’s one dead row is 5% of a 20-point scan and still a spike.</p>
+<p>A first or last row has only one neighbour, and the missing one counts as
+live, so a dead end point is masked. Whether it is a spike or the edge of
+a dump that carries on into the next scan cannot be told from this file,
+and left in it ends the normalised curve on a spike that sets the whole
+y-range; masking it hides at most one row of a dump.</p>
 <p>Neighbours are the rows either side <em>in acquisition order</em>, so this wants
 one file’s column at a time: run two files together and the join would
 stand one scan’s last row next to another’s first.</p>
@@ -1064,14 +1088,35 @@ measurements, not a repeat of one.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="polartools.scan_analysis.stack_mean">
-<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">stack_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pieces</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rows</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#stack_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.stack_mean" title="Link to this definition">#</a></dt>
-<dd><p>The mean of <em>pieces</em> row by row over <em>rows</em>, counting only the finite.</p>
+<dt class="sig sig-object py" id="polartools.scan_analysis.mean_and_error">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">mean_and_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#mean_and_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.mean_and_error" title="Link to this definition">#</a></dt>
+<dd><p>Mean and standard error of stacked repeats (axis 0), finite values only.</p>
+<p>A repeat that reads inf or NaN at a point – a dead monitor, a row it
+never reached – is left out of that point rather than spoiling it, and
+a point with no finite value stays NaN. The error is the sample standard
+deviation (<code class="docutils literal notranslate"><span class="pre">ddof=1</span></code>) over the square root of the count, and NaN where
+fewer than two repeats are finite: one value has no spread to estimate,
+and a zero there would read as a perfectly known point. Shared with
+<a class="reference internal" href="../absorption/index.html#polartools.absorption.load_multi_xas" title="polartools.absorption.load_multi_xas"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.absorption.load_multi_xas()</span></code></a> and its kin.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.stack_stats">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">stack_stats</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pieces</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rows</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#stack_stats"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.stack_stats" title="Link to this definition">#</a></dt>
+<dd><p><a class="reference internal" href="#polartools.scan_analysis.mean_and_error" title="polartools.scan_analysis.mean_and_error"><code class="xref py py-func docutils literal notranslate"><span class="pre">mean_and_error()</span></code></a> of <em>pieces</em> row by row, padded to <em>rows</em>.</p>
 <p>A measurement stopped part way leaves its last rows short, so a row only
 some of the pieces reached is the mean of those and a row none of them
 reached comes back NaN – never a short piece quietly read as zero.
-Shared by the repeats within one scan and the repeats across several,
-which are the same reduction asked for twice.</p>
+Row by row, never by interpolation: repeats step the same points. <em>rows</em>
+defaults to the longest piece. Shared by the repeats within one scan,
+the repeats across several and the spectrum viewer’s frames, which are
+the same reduction asked for three times.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.stack_mean">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">stack_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pieces</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rows</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#stack_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.stack_mean" title="Link to this definition">#</a></dt>
+<dd><p>The mean half of <a class="reference internal" href="#polartools.scan_analysis.stack_stats" title="polartools.scan_analysis.stack_stats"><code class="xref py py-func docutils literal notranslate"><span class="pre">stack_stats()</span></code></a>.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1089,16 +1134,29 @@ rows a step never reached are left out of the mean rather than counted.</p>
 <dt class="sig sig-object py" id="polartools.scan_analysis.collect_uniques">
 <span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">collect_uniques</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">atol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#collect_uniques"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.collect_uniques" title="Link to this definition">#</a></dt>
 <dd><p>The distinct settings in <em>values</em>, counting any two within <em>atol</em> as one.</p>
-<p><code class="docutils literal notranslate"><span class="pre">process_data.collect_uniques</span></code> verbatim. A readback never repeats
-exactly, so the settings have to be found by distance; the first value of
-each cluster is the one kept, which is why the result follows the sorted
-order rather than the order measured.</p>
+<p><code class="docutils literal notranslate"><span class="pre">process_data.collect_uniques</span></code>, but with the tolerance absolute: numpy’s
+default <code class="docutils literal notranslate"><span class="pre">rtol</span></code> adds 1e-5 of the value, 0.07 eV at 7 keV, which merged
+neighbouring energies of a 0.1 eV scan and counted their rows twice. A
+readback never repeats exactly, so the settings have to be found by
+distance; the first value of each cluster is the one kept, which is why
+the result follows the sorted order rather than the order measured.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.raw_absorption">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">raw_absorption</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">detector</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#raw_absorption"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.raw_absorption" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">log(monitor/detector)</span></code> in transmission, <code class="docutils literal notranslate"><span class="pre">detector/monitor</span></code> else.</p>
+<p>The one formula both the library loaders (<a class="reference internal" href="../absorption/index.html#module-polartools.absorption" title="polartools.absorption"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.absorption</span></code></a>)
+and the scan viewer use. Infinities are kept and numpy warns about them;
+<a class="reference internal" href="#polartools.scan_analysis.absorption" title="polartools.scan_analysis.absorption"><code class="xref py py-func docutils literal notranslate"><span class="pre">absorption()</span></code></a> is the viewer’s masked form. It lives here rather than
+in <a class="reference internal" href="../absorption/index.html#module-polartools.absorption" title="polartools.absorption"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.absorption</span></code></a> so the viewer need not import that module,
+which costs seconds at start-up.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.scan_analysis.absorption">
 <span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">absorption</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#absorption"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.absorption" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">log(monitor/detector)</span></code> or <code class="docutils literal notranslate"><span class="pre">detector/monitor</span></code>, NaN where not finite.</p>
+<dd><p><a class="reference internal" href="#polartools.scan_analysis.raw_absorption" title="polartools.scan_analysis.raw_absorption"><code class="xref py py-func docutils literal notranslate"><span class="pre">raw_absorption()</span></code></a>, NaN where not finite.</p>
 <p>A dead I0 gives an infinity rather than an exception, and treating that as
 missing drops it out of a group’s mean instead of poisoning the mean with
 it. Every point coming back NaN is how a dead channel is recognised –
@@ -1138,10 +1196,14 @@ measured directly on <em>ac</em> and only the field is stepped: each energy has
 two groups rather than <a class="reference internal" href="#polartools.scan_analysis.reduce_dichro" title="polartools.scan_analysis.reduce_dichro"><code class="xref py py-func docutils literal notranslate"><span class="pre">reduce_dichro()</span></code></a>’s four. Writing the field as
 s = +/-1:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dc</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">=</span> <span class="n">A</span> <span class="o">+</span> <span class="n">D</span><span class="o">*</span><span class="n">s</span>                 <span class="n">ac</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="p">(</span><span class="n">C</span> <span class="o">+</span> <span class="n">E</span><span class="o">*</span><span class="n">s</span><span class="p">)</span>
-<span class="n">xas</span>   <span class="o">=</span> <span class="n">mean</span><span class="p">([</span><span class="n">dc</span><span class="p">(</span><span class="o">+</span><span class="p">),</span> <span class="n">dc</span><span class="p">(</span><span class="o">-</span><span class="p">)])</span>    <span class="n">xncd</span>  <span class="o">=</span> <span class="n">ac</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">+</span> <span class="n">ac</span><span class="p">(</span><span class="o">-</span><span class="p">)</span>
-<span class="n">xmucd</span> <span class="o">=</span> <span class="n">dc</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">-</span> <span class="n">dc</span><span class="p">(</span><span class="o">-</span><span class="p">)</span>           <span class="n">xmcd</span>  <span class="o">=</span> <span class="n">ac</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">-</span> <span class="n">ac</span><span class="p">(</span><span class="o">-</span><span class="p">)</span>
+<span class="n">xas</span>   <span class="o">=</span> <span class="n">mean</span><span class="p">([</span><span class="n">dc</span><span class="p">(</span><span class="o">+</span><span class="p">),</span> <span class="n">dc</span><span class="p">(</span><span class="o">-</span><span class="p">)])</span>    <span class="n">xncd</span>  <span class="o">=</span> <span class="p">(</span><span class="n">ac</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">+</span> <span class="n">ac</span><span class="p">(</span><span class="o">-</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="n">C</span>
+<span class="n">xmucd</span> <span class="o">=</span> <span class="n">dc</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">-</span> <span class="n">dc</span><span class="p">(</span><span class="o">-</span><span class="p">)</span>           <span class="n">xmcd</span>  <span class="o">=</span> <span class="p">(</span><span class="n">ac</span><span class="p">(</span><span class="o">+</span><span class="p">)</span> <span class="o">-</span> <span class="n">ac</span><span class="p">(</span><span class="o">-</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">=</span> <span class="n">k</span><span class="o">*</span><span class="n">E</span>
 </pre></div>
 </div>
+<p>XMCD and XNCD are halved so they mean what the dichro reduction’s do –
+the helicity difference averaged over the two fields – and what
+<a class="reference internal" href="../absorption/index.html#polartools.absorption.xmcd_average" title="polartools.absorption.xmcd_average"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.absorption.xmcd_average()</span></code></a> returns as <code class="docutils literal notranslate"><span class="pre">xmcd</span></code> and
+<code class="docutils literal notranslate"><span class="pre">artifact</span></code>. Without it the lock-in panels read twice the dichro ones.</p>
 <p><em>ac</em> is used exactly as handed in – the caller has already subtracted
 <code class="xref py py-data docutils literal notranslate"><span class="pre">ACOFF_FIELD</span></code> – so it carries the lock-in’s own units and gain,
 with neither the monitor nor <em>transmission</em> applied. The AC-derived
@@ -1272,7 +1334,9 @@ step look small beside it. Zero where nothing moved.</p>
 still the same grid as far as it got. The tolerance is a fraction of the
 scan’s own step rather than an absolute distance, there being no one
 figure that suits an energy in keV and an angle in degrees at once; see
-<a class="reference internal" href="#polartools.scan_analysis.SAME_X_STEPS" title="polartools.scan_analysis.SAME_X_STEPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">SAME_X_STEPS</span></code></a> for where the half comes from.</p>
+<a class="reference internal" href="#polartools.scan_analysis.SAME_X_STEPS" title="polartools.scan_analysis.SAME_X_STEPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">SAME_X_STEPS</span></code></a> for where the half comes from. With no step to
+scale by – one point, or a column that never moved – the comparison
+falls back to exact, as the spectrum viewer’s copy of this did.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1347,7 +1411,8 @@ needs – its own median, and its own rows either side.</p>
 half-max level (halfway between the curve’s min and max) either side of
 the peak – the same convention tools like SPEC’s peak search use –
 rather than a fit, so they are <code class="docutils literal notranslate"><span class="pre">None</span></code> when the peak sits at an end of
-the data (no crossing on that side).</p>
+the data (no crossing on that side). <a class="reference internal" href="../dichro_maps/index.html#polartools.dichro_maps.peak_fwhm" title="polartools.dichro_maps.peak_fwhm"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.dichro_maps.peak_fwhm()</span></code></a>
+measures half maximum from zero instead, for line cuts about zero.</p>
 <p>These are the table’s “Center”/”FWHM” columns. <code class="docutils literal notranslate"><span class="pre">peak_fit</span></code> below
 answers the same two questions by fitting a model instead, and fills
 the separate “Fit center”/”Fit FWHM” columns. The two disagree on real
@@ -1362,8 +1427,23 @@ negative.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.PEAK_MIX_FIXED">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">PEAK_MIX_FIXED</span></span><a class="headerlink" href="#polartools.scan_analysis.PEAK_MIX_FIXED" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="polartools.scan_analysis.PEAK_SHAPES">
 <span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">PEAK_SHAPES</span></span><a class="headerlink" href="#polartools.scan_analysis.PEAK_SHAPES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.PEAK_MODELS">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">PEAK_MODELS</span></span><a class="headerlink" href="#polartools.scan_analysis.PEAK_MODELS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.PEAK_ERRORS">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">PEAK_ERRORS</span></span><a class="headerlink" href="#polartools.scan_analysis.PEAK_ERRORS" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py data">
@@ -1410,6 +1490,11 @@ are measured against the raw curve, which is not how <code class="docutils liter
 is reckoned; they compare background models, not fits.) <code class="docutils literal notranslate"><span class="pre">height</span></code> is
 measured above that line, which is why it comes out below the curve’s
 own maximum (46664 against 51863 on scan 32).</p>
+<p>Solved by lmfit (<a class="reference internal" href="../peak_models/index.html#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.peak_models.fit_peaks()</span></code></a>), with
+Levenberg-Marquardt, for the height and FWHM directly. Each of
+<code class="docutils literal notranslate"><span class="pre">fit_center</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_fwhm</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_height</span></code>, <code class="docutils literal notranslate"><span class="pre">fit_area</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fit_eta</span></code> has a <code class="docutils literal notranslate"><span class="pre">_err</span></code> partner: lmfit’s one-sigma standard error,
+<code class="docutils literal notranslate"><span class="pre">None</span></code> where it could not estimate one – see PEAK_ERRORS.</p>
 <p>Every value is <code class="docutils literal notranslate"><span class="pre">None</span></code> when no trustworthy fit came back, which the
 table shows as a blank row and the export writes as <code class="docutils literal notranslate"><span class="pre">(none)</span></code>. That
 happens a great deal more often than it might seem it should, and
@@ -1444,7 +1529,10 @@ repeats even where the two swap which is the taller.</p>
 <p>The four per-peak values on the returned dict itself stay <code class="docutils literal notranslate"><span class="pre">None</span></code>, so
 the curve’s own row shows five blank cells and the numbers appear on
 the peak rows underneath it. <code class="docutils literal notranslate"><span class="pre">fit_slope</span></code>/<code class="docutils literal notranslate"><span class="pre">fit_offset</span></code> are kept,
-because the shared line is what <code class="docutils literal notranslate"><span class="pre">peak_model</span></code> needs to draw the sum.</p>
+because the shared line is what <code class="docutils literal notranslate"><span class="pre">peak_model</span></code> needs to draw the sum.
+Each component carries its own <code class="docutils literal notranslate"><span class="pre">_err</span></code> keys, as <code class="docutils literal notranslate"><span class="pre">peak_fit</span></code>
+describes; they come from the joint fit’s covariance, so two
+components that overlap share the blame for it and both widen.</p>
 <p>Two things this cannot do, both measured and both in the tooltips.</p>
 <p>R2 cannot choose <em>peaks</em> for you. The models are nested, so it only
 ever rises: on scan 32, a single clean rocking curve, one peak scores
@@ -1555,7 +1643,9 @@ turn would make four files that then have to be joined back up.</p>
 <p>Named by their stats keys without the prefix all of them share, so a
 column can be matched by eye to the table heading it came from. The
 mixing only where there is one to report, on the same terms as that
-table’s own column – see <a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_columns()</span></code></a>.</p>
+table’s own column – see <a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_columns()</span></code></a>. Each quantity is
+followed by its uncertainty, <code class="docutils literal notranslate"><span class="pre">height_err</span></code> after <code class="docutils literal notranslate"><span class="pre">height</span></code> and so
+on – see PEAK_ERRORS.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1680,9 +1770,12 @@ here” must not look like “this curve stopped earlier”.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.lone_dropouts"><code class="docutils literal notranslate"><span class="pre">lone_dropouts()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.grid_stats"><code class="docutils literal notranslate"><span class="pre">grid_stats()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.step_groups"><code class="docutils literal notranslate"><span class="pre">step_groups()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.mean_and_error"><code class="docutils literal notranslate"><span class="pre">mean_and_error()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.stack_stats"><code class="docutils literal notranslate"><span class="pre">stack_stats()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.stack_mean"><code class="docutils literal notranslate"><span class="pre">stack_mean()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.group_curve"><code class="docutils literal notranslate"><span class="pre">group_curve()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.collect_uniques"><code class="docutils literal notranslate"><span class="pre">collect_uniques()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.raw_absorption"><code class="docutils literal notranslate"><span class="pre">raw_absorption()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.absorption"><code class="docutils literal notranslate"><span class="pre">absorption()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.reduce_dichro"><code class="docutils literal notranslate"><span class="pre">reduce_dichro()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.reduce_lockin"><code class="docutils literal notranslate"><span class="pre">reduce_lockin()</span></code></a></li>
@@ -1698,7 +1791,10 @@ here” must not look like “this curve stopped earlier”.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.averaged_units"><code class="docutils literal notranslate"><span class="pre">averaged_units()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.read_contrast_columns"><code class="docutils literal notranslate"><span class="pre">read_contrast_columns()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.curve_stats"><code class="docutils literal notranslate"><span class="pre">curve_stats()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_MIX_FIXED"><code class="docutils literal notranslate"><span class="pre">PEAK_MIX_FIXED</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_SHAPES"><code class="docutils literal notranslate"><span class="pre">PEAK_SHAPES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_MODELS"><code class="docutils literal notranslate"><span class="pre">PEAK_MODELS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_ERRORS"><code class="docutils literal notranslate"><span class="pre">PEAK_ERRORS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_MIX"><code class="docutils literal notranslate"><span class="pre">PEAK_MIX</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_MIX_RAIL"><code class="docutils literal notranslate"><span class="pre">PEAK_MIX_RAIL</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.PEAK_FIT_MIN_POINTS"><code class="docutils literal notranslate"><span class="pre">PEAK_FIT_MIN_POINTS</span></code></a></li>

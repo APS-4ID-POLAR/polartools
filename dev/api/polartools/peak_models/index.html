@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>polartools.peak_models &#8212; polartools</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=67e0a38a"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/polartools/peak_models/index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="polartools.pressure_calibration" href="../pressure_calibration/index.html" />
+    <link rel="prev" title="polartools.mca" href="../mca/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">polartools</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../absorption/index.html">polartools.absorption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dichro_maps/index.html">polartools.dichro_maps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diffraction/index.html">polartools.diffraction</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../gui/index.html">polartools.gui</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../gui/flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/image_viewer/index.html">polartools.gui.image_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/scan_viewer/index.html">polartools.gui.scan_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/spectrum_viewer/index.html">polartools.gui.spectrum_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xanes/index.html">polartools.gui.xanes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xmcd/index.html">polartools.gui.xmcd</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../image_stack/index.html">polartools.image_stack</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../load_data/index.html">polartools.load_data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">polartools.peak_models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scan_analysis/index.html">polartools.scan_analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">polartools</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">polartools.peak_models</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-polartools.peak_models">
+<span id="polartools-peak-models"></span><h1>polartools.peak_models<a class="headerlink" href="#module-polartools.peak_models" title="Link to this heading">#</a></h1>
+<p>Peak line shapes and the lmfit fits built on them.</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.Model" title="polartools.peak_models.Model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Model</span></code></a>(*values)</p></td>
+<td><p>The peak shapes <a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peak()</span></code></a> and <a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a> can fit.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peak</span></code></a>(xdata, ydata[, model, signed, ...])</p></td>
+<td><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peaks</span></code></a>(xdata, ydata, seeds[, model, ...])</p></td>
+<td><p>Fit <code class="docutils literal notranslate"><span class="pre">len(seeds)</span></code> peaks of one shape over one sloping line.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lorentzian2</span></code></a>(x[, amplitude, center, sigma])</p></td>
+<td><p>Squared Lorentzian of area <em>amplitude</em>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.Lorentzian2Model" title="polartools.peak_models.Lorentzian2Model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Lorentzian2Model</span></code></a>([independent_vars, prefix, ...])</p></td>
+<td><p>lmfit model of <a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-func docutils literal notranslate"><span class="pre">lorentzian2()</span></code></a>, with <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">height</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peak()</span></code></a> and <a class="reference internal" href="#polartools.peak_models.Model" title="polartools.peak_models.Model"><code class="xref py py-class docutils literal notranslate"><span class="pre">Model</span></code></a> are what <a class="reference internal" href="../diffraction/index.html#module-polartools.diffraction" title="polartools.diffraction"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.diffraction</span></code></a>
+has always offered, and are re-exported from there. They live here, with the
+multi-peak <a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a> the scan viewer’s fits run on
+(<a class="reference internal" href="../scan_analysis/index.html#module-polartools.scan_analysis" title="polartools.scan_analysis"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.scan_analysis</span></code></a>), so that the viewer gets lmfit without
+paying for what <code class="docutils literal notranslate"><span class="pre">diffraction</span></code> imports – pyplot, <code class="docutils literal notranslate"><span class="pre">plt.ion()</span></code>, spec2nexus
+and xarray, over a second at startup. This module imports numpy and lmfit and
+nothing else.</p>
+<p>Every model is lmfit’s own (<code class="docutils literal notranslate"><span class="pre">GaussianModel</span></code>, <code class="docutils literal notranslate"><span class="pre">LorentzianModel</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PseudoVoigtModel</span></code>) except the squared Lorentzian, which lmfit lacks and
+<a class="reference internal" href="#polartools.peak_models.Lorentzian2Model" title="polartools.peak_models.Lorentzian2Model"><code class="xref py py-class docutils literal notranslate"><span class="pre">Lorentzian2Model</span></code></a> adds on the same terms: <code class="docutils literal notranslate"><span class="pre">amplitude</span></code> is the area,
+<code class="docutils literal notranslate"><span class="pre">sigma</span></code> the width parameter, and <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">height</span></code> derived from them.
+The pseudo-Voigt’s <code class="docutils literal notranslate"><span class="pre">fraction</span></code> is lmfit’s: the Lorentzian share of the
+<strong>area</strong>, both halves at one FWHM.</p>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.GAUSS_AREA" title="polartools.peak_models.GAUSS_AREA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GAUSS_AREA</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.peak_models.LORENTZ_AREA" title="polartools.peak_models.LORENTZ_AREA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LORENTZ_AREA</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.LORENTZ2_AREA" title="polartools.peak_models.LORENTZ2_AREA"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LORENTZ2_AREA</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="classes">
+<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.Lorentzian2Model" title="polartools.peak_models.Lorentzian2Model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Lorentzian2Model</span></code></a></p></td>
+<td><p>lmfit model of <a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-func docutils literal notranslate"><span class="pre">lorentzian2()</span></code></a>, with <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">height</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.peak_models.Model" title="polartools.peak_models.Model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Model</span></code></a></p></td>
+<td><p>The peak shapes <a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peak()</span></code></a> and <a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a> can fit.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lorentzian2</span></code></a>(x[, amplitude, center, sigma])</p></td>
+<td><p>Squared Lorentzian of area <em>amplitude</em>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peaks</span></code></a>(xdata, ydata, seeds[, model, slope, ...])</p></td>
+<td><p>Fit <code class="docutils literal notranslate"><span class="pre">len(seeds)</span></code> peaks of one shape over one sloping line.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peak</span></code></a>(xdata, ydata[, model, signed, fwhm, fraction])</p></td>
+<td><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.peak_models.GAUSS_AREA">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">GAUSS_AREA</span></span><a class="headerlink" href="#polartools.peak_models.GAUSS_AREA" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.peak_models.LORENTZ_AREA">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">LORENTZ_AREA</span></span><a class="headerlink" href="#polartools.peak_models.LORENTZ_AREA" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.peak_models.LORENTZ2_AREA">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">LORENTZ2_AREA</span></span><a class="headerlink" href="#polartools.peak_models.LORENTZ2_AREA" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.peak_models.lorentzian2">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">lorentzian2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amplitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#lorentzian2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.lorentzian2" title="Link to this definition">#</a></dt>
+<dd><p>Squared Lorentzian of area <em>amplitude</em>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">amplitude</span> <span class="pre">/</span> <span class="pre">(pi</span> <span class="pre">*</span> <span class="pre">sigma)</span> <span class="pre">/</span> <span class="pre">(1</span> <span class="pre">+</span> <span class="pre">((x</span> <span class="pre">-</span> <span class="pre">center)</span> <span class="pre">/</span> <span class="pre">sigma)**2)**2</span></code>,
+whose FWHM is <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">sigma</span> <span class="pre">*</span> <span class="pre">sqrt(sqrt(2)</span> <span class="pre">-</span> <span class="pre">1)</span></code> and whose height is
+<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">amplitude</span> <span class="pre">/</span> <span class="pre">(pi</span> <span class="pre">*</span> <span class="pre">sigma)</span></code>. This is lmfit’s <code class="docutils literal notranslate"><span class="pre">moffat</span></code> at
+<code class="docutils literal notranslate"><span class="pre">beta</span> <span class="pre">=</span> <span class="pre">2</span></code> with the amplitude made the area, as it is for every other
+shape here, rather than the height.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.peak_models.Lorentzian2Model">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">Lorentzian2Model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">independent_vars</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('x',)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nan_policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'raise'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#Lorentzian2Model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.Lorentzian2Model" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">lmfit.Model</span></code></p>
+<p>lmfit model of <a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-func docutils literal notranslate"><span class="pre">lorentzian2()</span></code></a>, with <code class="docutils literal notranslate"><span class="pre">fwhm</span></code> and <code class="docutils literal notranslate"><span class="pre">height</span></code>.</p>
+<p>The model function will normally take an independent variable
+(generally, the first argument) and a series of arguments that are
+meant to be parameters for the model. It will return an array of
+data to model some data as for a curve-fitting problem.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>func</strong><span class="classifier">callable</span></dt><dd><p>Function to be wrapped.</p>
+</dd>
+<dt><strong>independent_vars</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list</span></code></a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">str</span></code></a>, optional</span></dt><dd><p>Arguments to <cite>func</cite> that are independent variables (default is
+None).</p>
+</dd>
+<dt><strong>param_names</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list</span></code></a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">str</span></code></a>, optional</span></dt><dd><p>Names of arguments to <cite>func</cite> that are to be made into
+parameters (default is None).</p>
+</dd>
+<dt><strong>nan_policy</strong><span class="classifier">{‘raise’, ‘propagate’, ‘omit’}, optional</span></dt><dd><p>How to handle NaN and missing values in data. See Notes below.</p>
+</dd>
+<dt><strong>prefix</strong><span class="classifier">str, optional</span></dt><dd><p>Prefix used for the model.</p>
+</dd>
+<dt><strong>name</strong><span class="classifier">str, optional</span></dt><dd><p>Name for the model. When None (default) the name is the same
+as the model function (<cite>func</cite>).</p>
+</dd>
+<dt><strong>**kws</strong><span class="classifier">dict, optional</span></dt><dd><p>Additional keyword arguments to pass to model function.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>1. The model function must return an array that will be the same
+size as the data being modeled.</p>
+<p>2. Parameter names are inferred from the function arguments by default,
+and a residual function is automatically constructed.</p>
+<p>3. Specifying <cite>independent_vars</cite> here will explicitly name the
+independent variables for the Model.  in contrast, <cite>param_names</cite> is
+meant to help infer Parameter names for keyword arguments defined with
+<code class="docutils literal notranslate"><span class="pre">**kws</span></code> in the Model function.</p>
+<p>4. <cite>nan_policy</cite> sets what to do when a NaN or missing value is
+seen in the data. Should be one of:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p><cite>‘raise’</cite> : raise a <cite>ValueError</cite> (default)</p></li>
+<li><p><cite>‘propagate’</cite> : do nothing</p></li>
+<li><p><cite>‘omit’</cite> : drop missing data</p></li>
+</ul>
+</div></blockquote>
+<p class="rubric">Examples</p>
+<p>The model function will normally take an independent variable
+(generally, the first argument) and a series of arguments that are
+meant to be parameters for the model. Thus, a simple peak using a
+Gaussian defined as:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">gaussian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">amp</span><span class="p">,</span> <span class="n">cen</span><span class="p">,</span> <span class="n">wid</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="k">return</span> <span class="n">amp</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">x</span><span class="o">-</span><span class="n">cen</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">wid</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>can be turned into a Model with:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">gmodel</span> <span class="o">=</span> <span class="n">Model</span><span class="p">(</span><span class="n">gaussian</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>this will automatically discover the names of the independent
+variables and parameters:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">gmodel</span><span class="o">.</span><span class="n">param_names</span><span class="p">,</span> <span class="n">gmodel</span><span class="o">.</span><span class="n">independent_vars</span><span class="p">)</span>
+<span class="go">['amp', 'cen', 'wid'], ['x']</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.peak_models.Lorentzian2Model.guess">
+<span class="sig-name descname"><span class="pre">guess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">negative</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#Lorentzian2Model.guess"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.Lorentzian2Model.guess" title="Link to this definition">#</a></dt>
+<dd><p>Estimate initial parameters, as lmfit’s Lorentzian does.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.peak_models.Model">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">Model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#Model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.Model" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.Enum" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enum.Enum</span></code></a></p>
+<p>The peak shapes <a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peak()</span></code></a> and <a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a> can fit.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.peak_models.Model.Gaussian">
+<span class="sig-name descname"><span class="pre">Gaussian</span></span><a class="headerlink" href="#polartools.peak_models.Model.Gaussian" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.peak_models.Model.Lorentzian">
+<span class="sig-name descname"><span class="pre">Lorentzian</span></span><a class="headerlink" href="#polartools.peak_models.Model.Lorentzian" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.peak_models.Model.PseudoVoigt">
+<span class="sig-name descname"><span class="pre">PseudoVoigt</span></span><a class="headerlink" href="#polartools.peak_models.Model.PseudoVoigt" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.peak_models.Model.Lorentzian2">
+<span class="sig-name descname"><span class="pre">Lorentzian2</span></span><a class="headerlink" href="#polartools.peak_models.Model.Lorentzian2" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.peak_models.fit_peaks">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">fit_peaks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xdata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ydata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seeds</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Model.Gaussian</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">intercept</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vary_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'leastsq'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_nfev</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#fit_peaks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.fit_peaks" title="Link to this definition">#</a></dt>
+<dd><p>Fit <code class="docutils literal notranslate"><span class="pre">len(seeds)</span></code> peaks of one shape over one sloping line.</p>
+<p>Unlike <a class="reference internal" href="#polartools.peak_models.fit_peak" title="polartools.peak_models.fit_peak"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peak()</span></code></a>, which leaves lmfit to guess, every starting
+value is given, and each peak is solved for its <code class="docutils literal notranslate"><span class="pre">height</span></code> and <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>
+directly – <code class="docutils literal notranslate"><span class="pre">amplitude</span></code> (the area) and <code class="docutils literal notranslate"><span class="pre">sigma</span></code> follow from them as
+lmfit constraints and so still carry propagated uncertainties. The
+height is signed, so a dip fits as readily as a peak.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>xdata, ydata</strong><span class="classifier">array-like</span></dt><dd><p>The data. Points where either is not finite are left out.</p>
+</dd>
+<dt><strong>seeds</strong><span class="classifier">list of (height, center, fwhm)</span></dt><dd><p>One starting point per peak.</p>
+</dd>
+<dt><strong>model</strong><span class="classifier">Model</span></dt><dd><p>The shape of every peak.</p>
+</dd>
+<dt><strong>slope, intercept</strong><span class="classifier">float</span></dt><dd><p>Starting values for the shared line <code class="docutils literal notranslate"><span class="pre">slope</span> <span class="pre">*</span> <span class="pre">x</span> <span class="pre">+</span> <span class="pre">intercept</span></code>.</p>
+</dd>
+<dt><strong>fraction</strong><span class="classifier">float</span></dt><dd><p>Pseudo-Voigt only: the starting Lorentzian area fraction.</p>
+</dd>
+<dt><strong>vary_fraction</strong><span class="classifier">bool</span></dt><dd><p>Pseudo-Voigt only: fit the fraction, or hold it at <em>fraction</em>.</p>
+</dd>
+<dt><strong>bounds</strong><span class="classifier">dict, optional</span></dt><dd><p><code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">(min,</span> <span class="pre">max)}</span></code> for any of <code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>
+and <code class="docutils literal notranslate"><span class="pre">fraction</span></code>, applied to every peak. Anything not named is
+unbounded – the fraction included, unlike lmfit’s default.</p>
+</dd>
+<dt><strong>method</strong><span class="classifier">str</span></dt><dd><p>lmfit’s fitting method: <code class="docutils literal notranslate"><span class="pre">&quot;leastsq&quot;</span></code> (Levenberg-Marquardt) or
+<code class="docutils literal notranslate"><span class="pre">&quot;least_squares&quot;</span></code> (trust region, which honours bounds natively).</p>
+</dd>
+<dt><strong>max_nfev</strong><span class="classifier">int, optional</span></dt><dd><p>lmfit’s cap on function evaluations.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>fit</strong><span class="classifier">lmfit ModelResult</span></dt><dd><p>The parameters of a single peak carry lmfit’s usual names
+(<code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>, <code class="docutils literal notranslate"><span class="pre">amplitude</span></code>, <code class="docutils literal notranslate"><span class="pre">sigma</span></code>,
+<code class="docutils literal notranslate"><span class="pre">fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">slope</span></code>, <code class="docutils literal notranslate"><span class="pre">intercept</span></code>); with several peaks each
+is prefixed <code class="docutils literal notranslate"><span class="pre">p1_</span></code>, <code class="docutils literal notranslate"><span class="pre">p2_</span></code>, … in the order of <em>seeds</em>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.peak_models.fit_peak">
+<span class="sig-prename descclassname"><span class="pre">polartools.peak_models.</span></span><span class="sig-name descname"><span class="pre">fit_peak</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xdata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ydata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Model.Gaussian</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fwhm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/peak_models.html#fit_peak"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.peak_models.fit_peak" title="Link to this definition">#</a></dt>
+<dd><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p>
+<p>Uses lmfit (<a class="reference external" href="https://lmfit.github.io/lmfit-py/">https://lmfit.github.io/lmfit-py/</a>). The peak sits on a
+sloping line, <code class="docutils literal notranslate"><span class="pre">slope</span> <span class="pre">*</span> <span class="pre">x</span> <span class="pre">+</span> <span class="pre">intercept</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>xdata</strong><span class="classifier">iterable</span></dt><dd><p>List of x-axis values.</p>
+</dd>
+<dt><strong>ydata</strong><span class="classifier">iterable</span></dt><dd><p>List of y-axis values. Points where either value is NaN or
+infinite are left out of the fit.</p>
+</dd>
+<dt><strong>model: enumeration</strong></dt><dd><p>fit model: model = Model.Gaussian (default), Model.Lorentzian,
+Model.PseudoVoigt, Model.Lorentzian2 (squared Lorentzian; see
+<a class="reference internal" href="#polartools.peak_models.lorentzian2" title="polartools.peak_models.lorentzian2"><code class="xref py py-func docutils literal notranslate"><span class="pre">lorentzian2()</span></code></a>).</p>
+</dd>
+<dt><strong>signed</strong><span class="classifier">bool</span></dt><dd><p>False (default): lmfit’s own guess, with the amplitude held
+non-negative – a peak, never a dip. True: seeded instead from the
+point furthest from the straight line through the two end points,
+keeping its sign, and the height left free, so a dip fits a
+negative height; solved by <a class="reference internal" href="#polartools.peak_models.fit_peaks" title="polartools.peak_models.fit_peaks"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a>.</p>
+</dd>
+<dt><strong>fwhm</strong><span class="classifier">float, optional</span></dt><dd><p>Starting FWHM. By default lmfit’s guess, or a tenth of the X range
+when <em>signed</em>.</p>
+</dd>
+<dt><strong>fraction</strong><span class="classifier">float, optional</span></dt><dd><p>Pseudo-Voigt only: hold the Lorentzian area fraction at this value
+rather than fitting it.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>fit</strong><span class="classifier">lmfit ModelResult class</span></dt><dd><p>Contains the fit results. See:
+<a class="reference external" href="https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class">https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class</a></p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../mca/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">polartools.mca</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../pressure_calibration/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">polartools.pressure_calibration</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.GAUSS_AREA"><code class="docutils literal notranslate"><span class="pre">GAUSS_AREA</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.LORENTZ_AREA"><code class="docutils literal notranslate"><span class="pre">LORENTZ_AREA</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.LORENTZ2_AREA"><code class="docutils literal notranslate"><span class="pre">LORENTZ2_AREA</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.lorentzian2"><code class="docutils literal notranslate"><span class="pre">lorentzian2()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Lorentzian2Model"><code class="docutils literal notranslate"><span class="pre">Lorentzian2Model</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Lorentzian2Model.guess"><code class="docutils literal notranslate"><span class="pre">Lorentzian2Model.guess()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Model"><code class="docutils literal notranslate"><span class="pre">Model</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Model.Gaussian"><code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Model.Lorentzian"><code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Model.PseudoVoigt"><code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.Model.Lorentzian2"><code class="docutils literal notranslate"><span class="pre">Model.Lorentzian2</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.fit_peaks"><code class="docutils literal notranslate"><span class="pre">fit_peaks()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.peak_models.fit_peak"><code class="docutils literal notranslate"><span class="pre">fit_peak()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/APS-4ID-POLAR/polartools/edit/main/docs/source/api/polartools/peak_models/index.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/polartools/peak_models/index.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, UChicago Argonne, LLC.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

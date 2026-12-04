@@ -13,7 +13,7 @@ and a databroker-aware `dbplot` shortcut.
 from polartools.diffraction import fit_peak, Model
 from polartools.load_data import load_table
 
-df = load_table(scan_id=42, source="myfile.dat", folder="/data/2024-1")
+df = load_table(scan=42, source="myfile.dat", folder="/data/2024-1")
 
 result = fit_peak(
     xdata=df["th"],
@@ -25,8 +25,50 @@ print(result.fit_report())
 result.plot()
 ```
 
-`Model` is an enum: `Model.Gaussian`, `Model.Lorentzian`, `Model.PseudoVoigt`.
-The result is an `lmfit.model.ModelResult`.
+`Model` is an enum: `Model.Gaussian`, `Model.Lorentzian`, `Model.PseudoVoigt`,
+`Model.Lorentzian2` (a squared Lorentzian, with `amplitude` its area as for
+the others). The peak sits on a sloping line. The result is an
+`lmfit.model.ModelResult`; its parameters include `center`, `fwhm`, `height`,
+`amplitude` (the area) and, for the pseudo-Voigt, `fraction` (the Lorentzian
+share of the area), each with a standard error in `.stderr`:
+
+```python
+p = result.params
+print(f"{p['center'].value:.4f} ± {p['center'].stderr:.4f}")
+```
+
+Points where `xdata` or `ydata` is NaN are left out. A few optional keywords
+change how the fit starts:
+
+- `signed=True` seeds from the point furthest from the straight line through
+  the two end points and lets the height go negative, so a dip fits as
+  readily as a peak (by default lmfit guesses and the amplitude is held
+  non-negative).
+- `fwhm=` gives a starting width.
+- `fraction=` holds a pseudo-Voigt's Lorentzian fraction fixed.
+
+```python
+dip = fit_peak(df["th"], df["apd"] / df["I0"], signed=True, fwhm=0.05)
+```
+
+Several peaks over one shared line are fitted by `fit_peaks`, from given
+starting heights, centres and widths; with more than one peak the parameters
+are prefixed `p1_`, `p2_`, …:
+
+```python
+from polartools.diffraction import fit_peaks
+
+result = fit_peaks(
+    df["th"],
+    df["apd"],
+    seeds=[(1000, 10.2, 0.05), (400, 10.4, 0.05)],
+    model=Model.Gaussian,
+)
+print(result.params["p2_center"].value)
+```
+
+These live in `polartools.peak_models` (imported by `diffraction` and by the
+scan viewer's fits) and work the same from either.
 
 ## Loading scan metadata
 
@@ -114,7 +156,7 @@ plot_fit(
 )
 
 # straight from a databroker catalog
-dbplot(db, scan_id=42)
+dbplot(42, db)
 ```
 
 ## Notes

@@ -258,7 +258,8 @@ Module Contents
    :Returns:
 
        pandas.DataFrame
-           Table with one column per top-level key.
+           Table with one column per top-level key holding 1-D data, cut to
+           the shortest column so a partly written scan still loads.
 
 
 

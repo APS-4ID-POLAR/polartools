@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -558,9 +558,9 @@
 <span></span><span class="sd">"""Reduce scans read from master files: grids, contrasts, averages, fits.</span>
 
 <span class="sd">Mesh-scan grids, the four-quadrant (dichro) and lock-in XMCD reductions,</span>
-<span class="sd">grouping and averaging of repeated scans, curve statistics, the scipy peak</span>
+<span class="sd">grouping and averaging of repeated scans, curve statistics, the lmfit peak</span>
 <span class="sd">fits, curve arithmetic, trends and column export. Builds on</span>
-<span class="sd">:mod:`polartools.master_file`.</span>
+<span class="sd">:mod:`polartools.master_file` and, for the fits, :mod:`polartools.peak_models`.</span>
 
 <span class="sd">This is the analysis the scan viewer (:mod:`polartools.gui.scan_viewer`)</span>
 <span class="sd">runs, moved out of it unchanged (#135) so that notebooks get the same</span>
@@ -576,8 +576,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">curve_fit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_peaks</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">GAUSS_AREA</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">LORENTZ_AREA</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peaks</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">ACOFF_FIELD</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">AC_FIELD</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">DC_FIELD</span>
@@ -972,8 +975,16 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">complete</span> <span class="ow">or</span> <span class="n">declared</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
 
-    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">y_axis</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">x_axis</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="n">grid</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span>
+    <span class="c1"># A cell visited twice is the mean of its visits, as merge_grids treats a</span>
+    <span class="c1"># cell two scans share -- assigning would keep only the last.</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">finite</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">y_axis</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">x_axis</span><span class="p">)))</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">total</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">finite</span><span class="p">],</span> <span class="n">columns</span><span class="p">[</span><span class="n">finite</span><span class="p">]),</span> <span class="n">values</span><span class="p">[</span><span class="n">finite</span><span class="p">])</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">finite</span><span class="p">],</span> <span class="n">columns</span><span class="p">[</span><span class="n">finite</span><span class="p">]),</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">total</span> <span class="o">/</span> <span class="n">count</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"x_name"</span><span class="p">:</span> <span class="n">fast_name</span><span class="p">,</span>
         <span class="s2">"y_name"</span><span class="p">:</span> <span class="n">slow_name</span><span class="p">,</span>
@@ -1223,7 +1234,7 @@
     <span class="c1"># Same test as :func:`reduce_dichro`: "plus" is the larger retarder</span>
     <span class="c1"># readback, so the two halves of the split are named the same way the</span>
     <span class="c1"># 1D reduction names them.</span>
-    <span class="n">pr_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">pr</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="n">retarders</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">atol</span><span class="o">=</span><span class="n">PR_ATOL</span><span class="p">)</span>
+    <span class="n">pr_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">pr</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="n">retarders</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">PR_ATOL</span><span class="p">)</span>
     <span class="n">mu</span> <span class="o">=</span> <span class="n">absorption</span><span class="p">(</span><span class="n">detector</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="n">monitor</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="n">transmission</span><span class="p">)</span>
 
     <span class="c1"># Try the readback first, then its setpoint, the same order</span>
@@ -1347,6 +1358,12 @@
 <span class="sd">    curve that looked fine. Length, not depth, is what tells the two apart --</span>
 <span class="sd">    scan 89's one dead row is 5% of a 20-point scan and still a spike.</span>
 
+<span class="sd">    A first or last row has only one neighbour, and the missing one counts as</span>
+<span class="sd">    live, so a dead end point is masked. Whether it is a spike or the edge of</span>
+<span class="sd">    a dump that carries on into the next scan cannot be told from this file,</span>
+<span class="sd">    and left in it ends the normalised curve on a spike that sets the whole</span>
+<span class="sd">    y-range; masking it hides at most one row of a dump.</span>
+
 <span class="sd">    Neighbours are the rows either side *in acquisition order*, so this wants</span>
 <span class="sd">    one file's column at a time: run two files together and the join would</span>
 <span class="sd">    stand one scan's last row next to another's first.</span>
@@ -1450,25 +1467,65 @@
 
 
 
-<div class="viewcode-block" id="stack_mean">
-<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_mean">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">stack_mean</span><span class="p">(</span><span class="n">pieces</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">rows</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The mean of *pieces* row by row over *rows*, counting only the finite.</span>
+<div class="viewcode-block" id="mean_and_error">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.mean_and_error">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mean_and_error</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Mean and standard error of stacked repeats (axis 0), finite values only.</span>
+
+<span class="sd">    A repeat that reads inf or NaN at a point -- a dead monitor, a row it</span>
+<span class="sd">    never reached -- is left out of that point rather than spoiling it, and</span>
+<span class="sd">    a point with no finite value stays NaN. The error is the sample standard</span>
+<span class="sd">    deviation (``ddof=1``) over the square root of the count, and NaN where</span>
+<span class="sd">    fewer than two repeats are finite: one value has no spread to estimate,</span>
+<span class="sd">    and a zero there would read as a perfectly known point. Shared with</span>
+<span class="sd">    :func:`polartools.absorption.load_multi_xas` and its kin.</span>
+<span class="sd">    """</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">with</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">),</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">(),</span>
+    <span class="p">):</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>  <span class="c1"># all-NaN columns</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanstd</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mean</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">count</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="stack_stats">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_stats">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stack_stats</span><span class="p">(</span>
+    <span class="n">pieces</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">""":func:`mean_and_error` of *pieces* row by row, padded to *rows*.</span>
 
 <span class="sd">    A measurement stopped part way leaves its last rows short, so a row only</span>
 <span class="sd">    some of the pieces reached is the mean of those and a row none of them</span>
 <span class="sd">    reached comes back NaN -- never a short piece quietly read as zero.</span>
-<span class="sd">    Shared by the repeats within one scan and the repeats across several,</span>
-<span class="sd">    which are the same reduction asked for twice.</span>
+<span class="sd">    Row by row, never by interpolation: repeats step the same points. *rows*</span>
+<span class="sd">    defaults to the longest piece. Shared by the repeats within one scan,</span>
+<span class="sd">    the repeats across several and the spectrum viewer's frames, which are</span>
+<span class="sd">    the same reduction asked for three times.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">piece</span><span class="p">)</span> <span class="k">for</span> <span class="n">piece</span> <span class="ow">in</span> <span class="n">pieces</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="n">stack</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">),</span> <span class="n">rows</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">piece</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pieces</span><span class="p">):</span>
-        <span class="n">taken</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">piece</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">taken</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">piece</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()[:</span><span class="n">rows</span><span class="p">]</span>
         <span class="n">stack</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:</span> <span class="n">taken</span><span class="o">.</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">taken</span>
-    <span class="n">counted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">stack</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
-        <span class="n">counted</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">stack</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">counted</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-    <span class="p">)</span></div>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">pieces</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mean_and_error</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="stack_mean">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_mean">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stack_mean</span><span class="p">(</span><span class="n">pieces</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The mean half of :func:`stack_stats`."""</span>
+    <span class="k">return</span> <span class="n">stack_stats</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">rows</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span></div>
 
 
 
@@ -1501,17 +1558,36 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">collect_uniques</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The distinct settings in *values*, counting any two within *atol* as one.</span>
 
-<span class="sd">    ``process_data.collect_uniques`` verbatim. A readback never repeats</span>
-<span class="sd">    exactly, so the settings have to be found by distance; the first value of</span>
-<span class="sd">    each cluster is the one kept, which is why the result follows the sorted</span>
-<span class="sd">    order rather than the order measured.</span>
+<span class="sd">    ``process_data.collect_uniques``, but with the tolerance absolute: numpy's</span>
+<span class="sd">    default ``rtol`` adds 1e-5 of the value, 0.07 eV at 7 keV, which merged</span>
+<span class="sd">    neighbouring energies of a 0.1 eV scan and counted their rows twice. A</span>
+<span class="sd">    readback never repeats exactly, so the settings have to be found by</span>
+<span class="sd">    distance; the first value of each cluster is the one kept, which is why</span>
+<span class="sd">    the result follows the sorted order rather than the order measured.</span>
 <span class="sd">    """</span>
     <span class="n">unique</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
     <span class="n">kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">unique</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
     <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">unique</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">kept</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">kept</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)):</span>
             <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="raw_absorption">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.raw_absorption">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">raw_absorption</span><span class="p">(</span><span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span><span class="p">,</span> <span class="n">transmission</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``log(monitor/detector)`` in transmission, ``detector/monitor`` else.</span>
+
+<span class="sd">    The one formula both the library loaders (:mod:`polartools.absorption`)</span>
+<span class="sd">    and the scan viewer use. Infinities are kept and numpy warns about them;</span>
+<span class="sd">    :func:`absorption` is the viewer's masked form. It lives here rather than</span>
+<span class="sd">    in :mod:`polartools.absorption` so the viewer need not import that module,</span>
+<span class="sd">    which costs seconds at start-up.</span>
+<span class="sd">    """</span>
+    <span class="n">detector</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">detector</span><span class="p">)</span>
+    <span class="n">monitor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">monitor</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monitor</span> <span class="o">/</span> <span class="n">detector</span><span class="p">)</span> <span class="k">if</span> <span class="n">transmission</span> <span class="k">else</span> <span class="n">detector</span> <span class="o">/</span> <span class="n">monitor</span></div>
 
 
 
@@ -1520,7 +1596,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">absorption</span><span class="p">(</span>
     <span class="n">detector</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">monitor</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">transmission</span><span class="p">:</span> <span class="nb">bool</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""``log(monitor/detector)`` or ``detector/monitor``, NaN where not finite.</span>
+<span class="w">    </span><span class="sd">""":func:`raw_absorption`, NaN where not finite.</span>
 
 <span class="sd">    A dead I0 gives an infinity rather than an exception, and treating that as</span>
 <span class="sd">    missing drops it out of a group's mean instead of poisoning the mean with</span>
@@ -1528,7 +1604,7 @@
 <span class="sd">    see :meth:`HdfViewer._contrast_message`.</span>
 <span class="sd">    """</span>
     <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
-        <span class="n">mu</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monitor</span> <span class="o">/</span> <span class="n">detector</span><span class="p">)</span> <span class="k">if</span> <span class="n">transmission</span> <span class="k">else</span> <span class="n">detector</span> <span class="o">/</span> <span class="n">monitor</span>
+        <span class="n">mu</span> <span class="o">=</span> <span class="n">raw_absorption</span><span class="p">(</span><span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span><span class="p">,</span> <span class="n">transmission</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">mu</span><span class="p">),</span> <span class="n">mu</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span></div>
 
 
@@ -1608,12 +1684,12 @@
     <span class="n">energies</span> <span class="o">=</span> <span class="n">collect_uniques</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">ENERGY_ATOL</span><span class="p">)</span>
     <span class="n">retarders</span> <span class="o">=</span> <span class="n">collect_uniques</span><span class="p">(</span><span class="n">pr</span><span class="p">,</span> <span class="n">PR_ATOL</span><span class="p">)</span>
     <span class="n">fields</span> <span class="o">=</span> <span class="n">collect_uniques</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">SPLIT_ATOL</span><span class="p">)</span>
-    <span class="n">field_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">atol</span><span class="o">=</span><span class="n">SPLIT_ATOL</span><span class="p">)</span>
-    <span class="n">pr_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">pr</span><span class="p">,</span> <span class="n">retarders</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">atol</span><span class="o">=</span><span class="n">PR_ATOL</span><span class="p">)</span>
+    <span class="n">field_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">SPLIT_ATOL</span><span class="p">)</span>
+    <span class="n">pr_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">pr</span><span class="p">,</span> <span class="n">retarders</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">PR_ATOL</span><span class="p">)</span>
 
     <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,)</span> <span class="o">+</span> <span class="n">CONTRASTS</span><span class="p">}</span>
     <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">energies</span><span class="p">:</span>
-        <span class="n">here</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">ENERGY_ATOL</span><span class="p">)</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">ENERGY_ATOL</span><span class="p">)</span>
         <span class="n">groups</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">mu</span><span class="p">[</span><span class="n">here</span> <span class="o">&amp;</span> <span class="n">pr_plus</span> <span class="o">&amp;</span> <span class="n">field_plus</span><span class="p">],</span>
             <span class="n">mu</span><span class="p">[</span><span class="n">here</span> <span class="o">&amp;</span> <span class="n">pr_plus</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">field_plus</span><span class="p">],</span>
@@ -1668,8 +1744,13 @@
 <span class="sd">    s = +/-1::</span>
 
 <span class="sd">        dc(s) = A + D*s                 ac(s) = k*(C + E*s)</span>
-<span class="sd">        xas   = mean([dc(+), dc(-)])    xncd  = ac(+) + ac(-)</span>
-<span class="sd">        xmucd = dc(+) - dc(-)           xmcd  = ac(+) - ac(-)</span>
+<span class="sd">        xas   = mean([dc(+), dc(-)])    xncd  = (ac(+) + ac(-)) / 2 = k*C</span>
+<span class="sd">        xmucd = dc(+) - dc(-)           xmcd  = (ac(+) - ac(-)) / 2 = k*E</span>
+
+<span class="sd">    XMCD and XNCD are halved so they mean what the dichro reduction's do --</span>
+<span class="sd">    the helicity difference averaged over the two fields -- and what</span>
+<span class="sd">    :func:`polartools.absorption.xmcd_average` returns as ``xmcd`` and</span>
+<span class="sd">    ``artifact``. Without it the lock-in panels read twice the dichro ones.</span>
 
 <span class="sd">    *ac* is used exactly as handed in -- the caller has already subtracted</span>
 <span class="sd">    :data:`ACOFF_FIELD` -- so it carries the lock-in's own units and gain,</span>
@@ -1710,11 +1791,11 @@
     <span class="c1"># "Plus" is the largest current, as in the dichro reduction. With one</span>
     <span class="c1"># setting every point is plus, no energy has the pair it needs, and the</span>
     <span class="c1"># loop below yields nothing.</span>
-    <span class="n">field_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">atol</span><span class="o">=</span><span class="n">SPLIT_ATOL</span><span class="p">)</span>
+    <span class="n">field_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">fields</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">SPLIT_ATOL</span><span class="p">)</span>
 
     <span class="n">out</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,)</span> <span class="o">+</span> <span class="n">CONTRASTS</span><span class="p">}</span>
     <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">energies</span><span class="p">:</span>
-        <span class="n">here</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">ENERGY_ATOL</span><span class="p">)</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">ENERGY_ATOL</span><span class="p">)</span>
         <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">here</span> <span class="o">&amp;</span> <span class="n">field_plus</span><span class="p">,</span> <span class="n">here</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">field_plus</span>
         <span class="n">groups</span> <span class="o">=</span> <span class="p">(</span><span class="n">mu</span><span class="p">[</span><span class="n">plus</span><span class="p">],</span> <span class="n">mu</span><span class="p">[</span><span class="n">minus</span><span class="p">],</span> <span class="n">ac</span><span class="p">[</span><span class="n">plus</span><span class="p">],</span> <span class="n">ac</span><span class="p">[</span><span class="n">minus</span><span class="p">])</span>
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">group</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">):</span>
@@ -1722,9 +1803,9 @@
         <span class="n">dc_p</span><span class="p">,</span> <span class="n">dc_m</span><span class="p">,</span> <span class="n">ac_p</span><span class="p">,</span> <span class="n">ac_m</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">group</span><span class="p">))</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">)</span>
         <span class="n">out</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
         <span class="n">out</span><span class="p">[</span><span class="s2">"xas"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">([</span><span class="n">dc_p</span><span class="p">,</span> <span class="n">dc_m</span><span class="p">]))</span>
-        <span class="n">out</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ac_p</span> <span class="o">-</span> <span class="n">ac_m</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ac_p</span> <span class="o">-</span> <span class="n">ac_m</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
         <span class="n">out</span><span class="p">[</span><span class="s2">"xmucd"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dc_p</span> <span class="o">-</span> <span class="n">dc_m</span><span class="p">)</span>
-        <span class="n">out</span><span class="p">[</span><span class="s2">"xncd"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ac_p</span> <span class="o">+</span> <span class="n">ac_m</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="s2">"xncd"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ac_p</span> <span class="o">+</span> <span class="n">ac_m</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
 
     <span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">out</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="n">result</span><span class="p">[</span><span class="s2">"mode"</span><span class="p">]</span> <span class="o">=</span> <span class="n">MODE_LOCKIN_POL</span>
@@ -2014,17 +2095,21 @@
 <span class="sd">    still the same grid as far as it got. The tolerance is a fraction of the</span>
 <span class="sd">    scan's own step rather than an absolute distance, there being no one</span>
 <span class="sd">    figure that suits an energy in keV and an angle in degrees at once; see</span>
-<span class="sd">    :data:`SAME_X_STEPS` for where the half comes from.</span>
+<span class="sd">    :data:`SAME_X_STEPS` for where the half comes from. With no step to</span>
+<span class="sd">    scale by -- one point, or a column that never moved -- the comparison</span>
+<span class="sd">    falls back to exact, as the spectrum viewer's copy of this did.</span>
 <span class="sd">    """</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">x_a</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">x_b</span><span class="p">))</span>
-    <span class="k">if</span> <span class="n">rows</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">rows</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="n">first</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)[:</span><span class="n">rows</span><span class="p">]</span>
     <span class="n">second</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_b</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)[:</span><span class="n">rows</span><span class="p">]</span>
     <span class="n">shared</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
-    <span class="n">step</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">curve_step</span><span class="p">(</span><span class="n">first</span><span class="p">),</span> <span class="n">curve_step</span><span class="p">(</span><span class="n">second</span><span class="p">))</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">shared</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">step</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">shared</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">curve_step</span><span class="p">(</span><span class="n">first</span><span class="p">),</span> <span class="n">curve_step</span><span class="p">(</span><span class="n">second</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">step</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="n">shared</span><span class="p">],</span> <span class="n">second</span><span class="p">[</span><span class="n">shared</span><span class="p">]))</span>
     <span class="n">gap</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="n">shared</span><span class="p">]</span> <span class="o">-</span> <span class="n">second</span><span class="p">[</span><span class="n">shared</span><span class="p">])))</span>
     <span class="k">return</span> <span class="n">gap</span> <span class="o">&lt;=</span> <span class="n">SAME_X_STEPS</span> <span class="o">*</span> <span class="n">step</span></div>
 
@@ -2263,7 +2348,8 @@
 <span class="sd">    half-max level (halfway between the curve's min and max) either side of</span>
 <span class="sd">    the peak -- the same convention tools like SPEC's peak search use --</span>
 <span class="sd">    rather than a fit, so they are ``None`` when the peak sits at an end of</span>
-<span class="sd">    the data (no crossing on that side).</span>
+<span class="sd">    the data (no crossing on that side). :func:`polartools.dichro_maps.peak_fwhm`</span>
+<span class="sd">    measures half maximum from zero instead, for line cuts about zero.</span>
 
 <span class="sd">    These are the table's "Center"/"FWHM" columns. ``peak_fit`` below</span>
 <span class="sd">    answers the same two questions by fitting a model instead, and fills</span>
@@ -2359,37 +2445,52 @@
 <span class="c1"># Lorentzian and Gaussian at one shared FWHM, which is the whole trick of</span>
 <span class="c1"># the pseudo-Voigt: both are already unit height at the centre and already</span>
 <span class="c1"># half height at centre +/- fwhm/2, so any mix of them is too, and the</span>
-<span class="c1"># blend keeps that FWHM without a correction term. *eta* is the Lorentzian</span>
-<span class="c1"># fraction -- 1 is the pure Lorentzian, 0 the pure Gauss -- and it is</span>
-<span class="c1"># fitted rather than assumed, which is what PEAK_MIX below arranges.</span>
+<span class="c1"># blend keeps that FWHM without a correction term. *eta* is lmfit's</span>
+<span class="c1"># ``fraction``, the Lorentzian share of the **area** -- 1 is the pure</span>
+<span class="c1"># Lorentzian, 0 the pure Gauss -- and it is fitted rather than assumed,</span>
+<span class="c1"># which is what PEAK_MIX below arranges. Until the fits moved to lmfit it</span>
+<span class="c1"># was the share of the *height*; the two agree at either end and nowhere</span>
+<span class="c1"># between, a Lorentzian being half as wide again in area as a Gauss of the</span>
+<span class="c1"># same height and width -- a height share of a half is an area share of</span>
+<span class="c1"># 0.596. Weighted here so the blend still stands at unit height.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_peak_pseudo_voigt_mixed</span><span class="p">(</span>
     <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">centre</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">eta</span><span class="p">:</span> <span class="nb">float</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">eta</span> <span class="o">*</span> <span class="n">_peak_lorentzian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">eta</span><span class="p">)</span> <span class="o">*</span> <span class="n">_peak_gauss</span><span class="p">(</span>
-        <span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span>
+    <span class="n">area</span> <span class="o">=</span> <span class="n">_pseudo_voigt_area</span><span class="p">(</span><span class="n">eta</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">area</span> <span class="o">*</span> <span class="p">(</span>
+        <span class="n">eta</span> <span class="o">/</span> <span class="n">LORENTZ_AREA</span> <span class="o">*</span> <span class="n">_peak_lorentzian</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span>
+        <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">eta</span><span class="p">)</span> <span class="o">/</span> <span class="n">GAUSS_AREA</span> <span class="o">*</span> <span class="n">_peak_gauss</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span>
     <span class="p">)</span>
 
 
-<span class="c1"># The same shape with the mixing held at a half: where the fit starts, and</span>
+<span class="c1"># The mixing the fixed shape is held at: the two halves at equal *height*,</span>
+<span class="c1"># which is the shape this viewer has always meant by "Pseudo-Voigt" and</span>
+<span class="c1"># what its fits reported before lmfit, kept so that they report the same</span>
+<span class="c1"># numbers now. In lmfit's area convention that is not a half but</span>
+<span class="c1"># LORENTZ_AREA / (LORENTZ_AREA + GAUSS_AREA), 0.596.</span>
+<span class="n">PEAK_MIX_FIXED</span> <span class="o">=</span> <span class="n">LORENTZ_AREA</span> <span class="o">/</span> <span class="p">(</span><span class="n">LORENTZ_AREA</span> <span class="o">+</span> <span class="n">GAUSS_AREA</span><span class="p">)</span>
+
+
+<span class="c1"># The same shape with the mixing held fixed: where the fit starts, and</span>
 <span class="c1"># what it falls back to when a free eta will not stand. Kept as a function</span>
 <span class="c1"># of three parameters of its own because that is the signature PEAK_SHAPES</span>
 <span class="c1"># promises and that every shape without a mixing has.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">_peak_pseudo_voigt</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">centre</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">_peak_pseudo_voigt_mixed</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_peak_pseudo_voigt_mixed</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">PEAK_MIX_FIXED</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_pseudo_voigt_area</span><span class="p">(</span><span class="n">eta</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The mix's own integral, at unit height and unit FWHM.</span>
 
-<span class="sd">    Linear in *eta*, because the integral of a sum is the sum of the</span>
-<span class="sd">    integrals: no third closed form is needed beyond the two above, and a</span>
-<span class="sd">    fitted mixing reaches the "Fit area" column without a quadrature</span>
-<span class="sd">    anywhere. At eta a half this is the constant the fixed shape carried</span>
-<span class="sd">    before the mixing was fitted, to the last bit -- halving is exact.</span>
+<span class="sd">    With *eta* the share of the area, the height is the area times the sum</span>
+<span class="sd">    of each half's height per unit area, so this is the reciprocal of that</span>
+<span class="sd">    sum -- the two closed forms above and no quadrature, which is how a</span>
+<span class="sd">    fitted mixing reaches the "Fit area" column. lmfit's ``amplitude`` is</span>
+<span class="sd">    the same number times the height and width; the fits read it from</span>
+<span class="sd">    there. At :data:`PEAK_MIX_FIXED` this is the mean of the two pure</span>
+<span class="sd">    shapes' integrals, which is what the fixed shape has always carried.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span>
-        <span class="n">eta</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">eta</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)))</span>
-    <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="p">((</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">eta</span><span class="p">)</span> <span class="o">/</span> <span class="n">GAUSS_AREA</span> <span class="o">+</span> <span class="n">eta</span> <span class="o">/</span> <span class="n">LORENTZ_AREA</span><span class="p">))</span>
 
 
 <span class="c1"># Each shape is paired with the integral of its own function over the whole</span>
@@ -2406,9 +2507,31 @@
         <span class="n">_peak_lorentzian2</span><span class="p">,</span>
         <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">))),</span>
     <span class="p">),</span>
-    <span class="c1"># Half of each of the two above it. Its area comes from the same</span>
+    <span class="c1"># The two above it at equal heights. Its area comes from the same</span>
     <span class="c1"># function the fitted mixing uses, so the two cannot drift apart.</span>
-    <span class="s2">"Pseudo-Voigt"</span><span class="p">:</span> <span class="p">(</span><span class="n">_peak_pseudo_voigt</span><span class="p">,</span> <span class="n">_pseudo_voigt_area</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)),</span>
+    <span class="s2">"Pseudo-Voigt"</span><span class="p">:</span> <span class="p">(</span><span class="n">_peak_pseudo_voigt</span><span class="p">,</span> <span class="n">_pseudo_voigt_area</span><span class="p">(</span><span class="n">PEAK_MIX_FIXED</span><span class="p">)),</span>
+<span class="p">}</span>
+<span class="c1"># The lmfit model each shape is fitted with -- see polartools.peak_models.</span>
+<span class="c1"># The functions above draw the answer and these find it; they are the same</span>
+<span class="c1"># curves, which the tests hold them to.</span>
+<span class="n">PEAK_MODELS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"Gauss"</span><span class="p">:</span> <span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">,</span>
+    <span class="s2">"Lorentzian"</span><span class="p">:</span> <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian</span><span class="p">,</span>
+    <span class="s2">"Lorentzian squared"</span><span class="p">:</span> <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian2</span><span class="p">,</span>
+    <span class="s2">"Pseudo-Voigt"</span><span class="p">:</span> <span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="c1"># Each fitted value's uncertainty, keyed as the value is with "_err" on the</span>
+<span class="c1"># end, mapped to the lmfit parameter whose standard error it is. lmfit's</span>
+<span class="c1"># own: one sigma from the covariance, scaled by the reduced chi-square, and</span>
+<span class="c1"># propagated through the constraint for the area, which is not solved for</span>
+<span class="c1"># directly. None wherever lmfit could not estimate one -- a singular</span>
+<span class="c1"># covariance, typically a parameter the data does not constrain.</span>
+<span class="n">PEAK_ERRORS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"fit_center_err"</span><span class="p">:</span> <span class="s2">"center"</span><span class="p">,</span>
+    <span class="s2">"fit_fwhm_err"</span><span class="p">:</span> <span class="s2">"fwhm"</span><span class="p">,</span>
+    <span class="s2">"fit_height_err"</span><span class="p">:</span> <span class="s2">"height"</span><span class="p">,</span>
+    <span class="s2">"fit_area_err"</span><span class="p">:</span> <span class="s2">"amplitude"</span><span class="p">,</span>
+    <span class="s2">"fit_eta_err"</span><span class="p">:</span> <span class="s2">"fraction"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="c1"># The shapes that carry a mixing parameter of their own, paired with the</span>
 <span class="c1"># area factor as a function of it. Being listed here is what tells both</span>
@@ -2424,10 +2547,13 @@
 <span class="c1">#</span>
 <span class="c1"># Measured on the scans the tooltips name. It is kept where it buys</span>
 <span class="c1"># something -- scan 31's derivative at two peaks goes 0.996363 to</span>
-<span class="c1"># 0.997166 at eta 0.690 and 0.802, scan 34 goes 0.998357 to 0.999409 at</span>
-<span class="c1"># 0.851 and 0.073 -- and refused where it does not: scan 32 at two peaks</span>
+<span class="c1"># 0.997166 at eta 0.767 and 0.857, scan 34 goes 0.998357 to 0.999409 at</span>
+<span class="c1"># 0.894 and 0.104 -- and refused where it does not: scan 32 at two peaks</span>
 <span class="c1"># runs its first component to the 1.000 rail, and scan 109 drives one</span>
-<span class="c1"># component under the step size. Those two fall back to the fixed half,</span>
+<span class="c1"># component under the step size. (Those etas are area shares, converted</span>
+<span class="c1"># from the height shares they were measured as -- 0.690, 0.802, 0.851</span>
+<span class="c1"># and 0.073 -- which describe the same fit.) Those two fall back to the</span>
+<span class="c1"># fixed shape,</span>
 <span class="c1"># report precisely the fit they reported before and leave the eta cell</span>
 <span class="c1"># blank, which is the honest reading and is why the fallback exists at</span>
 <span class="c1"># all rather than letting one of the three cases "Multi" is for decline.</span>
@@ -2465,69 +2591,93 @@
 <span class="c1"># Bounded least squares walks to its answer in much smaller steps than the</span>
 <span class="c1"># unbounded fit peak_fit does, and with three parameters a component there</span>
 <span class="c1"># are a good many more of them to take. Generous rather than measured: the</span>
-<span class="c1"># failure mode is a RuntimeError and a blank row, and even eight parameters</span>
-<span class="c1"># over fifty points is a few milliseconds.</span>
+<span class="c1"># failure mode is a fit lmfit reports as unsuccessful and a blank row.</span>
 <span class="n">PEAK_FIT_MULTI_MAXFEV</span> <span class="o">=</span> <span class="mi">60000</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_peak_errors</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The ``fit_*_err`` keys off one fitted peak's lmfit parameters.</span>
+
+<span class="sd">    *prefix* picks the component out of a "Multi" fit. A parameter the</span>
+<span class="sd">    model lacks -- the mixing, on every shape but one -- or one lmfit gave</span>
+<span class="sd">    no finite standard error reads ``None``, the blank cell.</span>
+<span class="sd">    """</span>
+    <span class="n">errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">PEAK_ERRORS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">par</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">prefix</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">err</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">par</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">par</span><span class="o">.</span><span class="n">stderr</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">par</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+        <span class="n">errors</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">err</span> <span class="k">if</span> <span class="n">err</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">err</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">errors</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_peak_mix_refine</span><span class="p">(</span>
     <span class="n">xs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">ys</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-    <span class="n">mixed</span><span class="p">,</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="n">span</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">spread</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">step</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Re-solve one fitted peak with the shape's mixing set free.</span>
 
-<span class="sd">    *mixed* is the shape's four-parameter form and *start* is what</span>
+<span class="sd">    *model* is the shape's lmfit model and *start* is what</span>
 <span class="sd">    :func:`peak_fit` already has -- height, centre, FWHM, slope, offset.</span>
-<span class="sd">    The mixing is seeded at the half the fixed shape assumes, so the</span>
-<span class="sd">    six-parameter solve starts from the five-parameter answer with only</span>
-<span class="sd">    the mixing left to find.</span>
+<span class="sd">    The mixing is seeded where the fixed shape holds it</span>
+<span class="sd">    (:data:`PEAK_MIX_FIXED`), so the six-parameter solve starts from the</span>
+<span class="sd">    five-parameter answer with only the mixing left to find.</span>
 
-<span class="sd">    Returns the six refined parameters, or ``None`` for "keep the answer</span>
-<span class="sd">    you had". That happens when the solver gives up, when the refined</span>
-<span class="sd">    peak fails any of the four geometric tests ``peak_fit`` has just</span>
-<span class="sd">    applied -- a freed mixing can trade width against shape and walk out</span>
-<span class="sd">    of them -- or when the mixing does not land strictly between its own</span>
-<span class="sd">    two ends, which PEAK_MIX explains.</span>
+<span class="sd">    Returns the refined lmfit ``ModelResult``, or ``None`` for "keep the</span>
+<span class="sd">    answer you had". That happens when the solver gives up, when the</span>
+<span class="sd">    refined peak fails any of the four geometric tests ``peak_fit`` has</span>
+<span class="sd">    just applied -- a freed mixing can trade width against shape and walk</span>
+<span class="sd">    out of them -- or when the mixing does not land strictly between its</span>
+<span class="sd">    own two ends, which PEAK_MIX explains.</span>
 
-<span class="sd">    Unbounded, like the fit it refines. Bounding it would switch</span>
-<span class="sd">    ``curve_fit`` from Levenberg-Marquardt to a trust region and move</span>
-<span class="sd">    every other parameter along with the mixing; the ends are tested</span>
-<span class="sd">    here afterwards instead, exactly as the geometry already is.</span>
+<span class="sd">    Unbounded, like the fit it refines. Bounding it would mean either a</span>
+<span class="sd">    trust region in place of Levenberg-Marquardt, moving every other</span>
+<span class="sd">    parameter along with the mixing, or lmfit's change of variable, under</span>
+<span class="sd">    which a mixing that wants to be outside its ends creeps towards them</span>
+<span class="sd">    and stops short of the rail test; the ends are tested here afterwards</span>
+<span class="sd">    instead, exactly as the geometry already is.</span>
 <span class="sd">    """</span>
     <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span> <span class="o">=</span> <span class="n">start</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">model</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">height</span> <span class="o">*</span> <span class="n">mixed</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">eta</span><span class="p">)</span>
-            <span class="o">+</span> <span class="n">line_slope</span> <span class="o">*</span> <span class="n">grid</span>
-            <span class="o">+</span> <span class="n">line_offset</span>
-        <span class="p">)</span>
-
     <span class="k">try</span><span class="p">:</span>
         <span class="c1"># As peak_fit: catch_warnings only saves and restores the filter</span>
-        <span class="c1"># state, and the simplefilter is what silences the covariance and</span>
-        <span class="c1"># overflow warnings scipy prints straight to stderr.</span>
+        <span class="c1"># state, and the simplefilter is what silences the overflow</span>
+        <span class="c1"># warnings numpy prints straight to stderr.</span>
         <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
-            <span class="n">popt</span><span class="p">,</span> <span class="n">_covariance</span> <span class="o">=</span> <span class="n">curve_fit</span><span class="p">(</span>
-                <span class="n">model</span><span class="p">,</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">fit_peaks</span><span class="p">(</span>
                 <span class="n">xs</span><span class="p">,</span>
                 <span class="n">ys</span><span class="p">,</span>
-                <span class="n">p0</span><span class="o">=</span><span class="p">[</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
-                <span class="n">maxfev</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span>
+                <span class="p">[(</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)],</span>
+                <span class="n">model</span><span class="p">,</span>
+                <span class="n">slope</span><span class="o">=</span><span class="n">line_slope</span><span class="p">,</span>
+                <span class="n">intercept</span><span class="o">=</span><span class="n">line_offset</span><span class="p">,</span>
+                <span class="n">fraction</span><span class="o">=</span><span class="n">PEAK_MIX_FIXED</span><span class="p">,</span>
+                <span class="n">max_nfev</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span>
             <span class="p">)</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">popt</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span>
     <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">popt</span>
+        <span class="n">values</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s2">"height"</span><span class="p">,</span>
+            <span class="s2">"center"</span><span class="p">,</span>
+            <span class="s2">"fwhm"</span><span class="p">,</span>
+            <span class="s2">"slope"</span><span class="p">,</span>
+            <span class="s2">"intercept"</span><span class="p">,</span>
+            <span class="s2">"fraction"</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span><span class="p">])</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">centre</span> <span class="o">&lt;=</span> <span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">fwhm</span> <span class="o">&lt;=</span> <span class="n">span</span><span class="p">:</span>
@@ -2542,7 +2692,7 @@
     <span class="c1"># report the same shapes as measured and the same ones as pure.</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">PEAK_MIX_RAIL</span> <span class="o">&lt;=</span> <span class="n">eta</span> <span class="o">&lt;=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">PEAK_MIX_RAIL</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">return</span> <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span>
+    <span class="k">return</span> <span class="n">result</span>
 
 
 <div class="viewcode-block" id="peak_fit">
@@ -2566,6 +2716,12 @@
 <span class="sd">    measured above that line, which is why it comes out below the curve's</span>
 <span class="sd">    own maximum (46664 against 51863 on scan 32).</span>
 
+<span class="sd">    Solved by lmfit (:func:`polartools.peak_models.fit_peaks`), with</span>
+<span class="sd">    Levenberg-Marquardt, for the height and FWHM directly. Each of</span>
+<span class="sd">    ``fit_center``, ``fit_fwhm``, ``fit_height``, ``fit_area`` and</span>
+<span class="sd">    ``fit_eta`` has a ``_err`` partner: lmfit's one-sigma standard error,</span>
+<span class="sd">    ``None`` where it could not estimate one -- see PEAK_ERRORS.</span>
+
 <span class="sd">    Every value is ``None`` when no trustworthy fit came back, which the</span>
 <span class="sd">    table shows as a blank row and the export writes as ``(none)``. That</span>
 <span class="sd">    happens a great deal more often than it might seem it should, and</span>
@@ -2584,11 +2740,11 @@
         <span class="s2">"fit_r2"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"fit_slope"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"fit_offset"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">PEAK_ERRORS</span><span class="p">),</span>
     <span class="p">}</span>
-    <span class="n">entry</span> <span class="o">=</span> <span class="n">PEAK_SHAPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">PEAK_MODELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">stats</span>
-    <span class="n">peak</span><span class="p">,</span> <span class="n">area_factor</span> <span class="o">=</span> <span class="n">entry</span>
 
     <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
@@ -2620,30 +2776,35 @@
     <span class="n">tallest</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residual</span><span class="p">)))</span>
     <span class="n">width</span> <span class="o">=</span> <span class="n">fwhm_seed</span> <span class="k">if</span> <span class="n">fwhm_seed</span> <span class="ow">and</span> <span class="n">fwhm_seed</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="n">span</span> <span class="o">/</span> <span class="mf">10.0</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">model</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">height</span> <span class="o">*</span> <span class="n">peak</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span> <span class="o">+</span> <span class="n">line_slope</span> <span class="o">*</span> <span class="n">grid</span> <span class="o">+</span> <span class="n">line_offset</span>
-        <span class="p">)</span>
-
     <span class="k">try</span><span class="p">:</span>
         <span class="c1"># catch_warnings on its own only saves and restores the filter</span>
-        <span class="c1"># state -- it suppresses nothing, and a flat curve prints</span>
-        <span class="c1"># "OptimizeWarning: Covariance of the parameters could not be</span>
-        <span class="c1"># estimated" straight to stderr through it. The simplefilter is</span>
-        <span class="c1"># what silences that, and the RuntimeWarning from an overflowing</span>
-        <span class="c1"># np.exp on a bad step. This file neither prints nor logs.</span>
+        <span class="c1"># state -- it suppresses nothing. The simplefilter is what silences</span>
+        <span class="c1"># the RuntimeWarning from an overflowing np.exp on a bad step, which</span>
+        <span class="c1"># would otherwise go straight to stderr. This file neither prints</span>
+        <span class="c1"># nor logs.</span>
         <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
-            <span class="n">popt</span><span class="p">,</span> <span class="n">_covariance</span> <span class="o">=</span> <span class="n">curve_fit</span><span class="p">(</span>
-                <span class="n">model</span><span class="p">,</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">fit_peaks</span><span class="p">(</span>
                 <span class="n">xs</span><span class="p">,</span>
                 <span class="n">ys</span><span class="p">,</span>
-                <span class="n">p0</span><span class="o">=</span><span class="p">[</span><span class="n">residual</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">width</span><span class="p">,</span> <span class="n">slope</span><span class="p">,</span> <span class="n">offset</span><span class="p">],</span>
-                <span class="n">maxfev</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span>
+                <span class="p">[(</span><span class="n">residual</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">width</span><span class="p">)],</span>
+                <span class="n">model</span><span class="p">,</span>
+                <span class="n">slope</span><span class="o">=</span><span class="n">slope</span><span class="p">,</span>
+                <span class="n">intercept</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span>
+                <span class="c1"># The pseudo-Voigt starts as the fixed shape; the mixing</span>
+                <span class="c1"># is set free afterwards, below. Ignored by the others.</span>
+                <span class="n">fraction</span><span class="o">=</span><span class="n">PEAK_MIX_FIXED</span><span class="p">,</span>
+                <span class="n">vary_fraction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">max_nfev</span><span class="o">=</span><span class="mi">20000</span><span class="p">,</span>
             <span class="p">)</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">stats</span>
-    <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">popt</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">stats</span>
+    <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"height"</span><span class="p">,</span> <span class="s2">"center"</span><span class="p">,</span> <span class="s2">"fwhm"</span><span class="p">,</span> <span class="s2">"slope"</span><span class="p">,</span> <span class="s2">"intercept"</span><span class="p">)</span>
+    <span class="p">)</span>
 
     <span class="c1"># The gate. An unbounded five-parameter fit returns nonsense without</span>
     <span class="c1"># raising and without complaining: over 400 curves of pure noise, 76</span>
@@ -2657,7 +2818,7 @@
     <span class="c1"># so the Y axis scales to the spike and the real curve flattens onto</span>
     <span class="c1"># the axis. Before these two the worst model spanned 6.6e28 times the</span>
     <span class="c1"># data's own Y range; after them, under ten.</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">popt</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">])):</span>
         <span class="k">return</span> <span class="n">stats</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">centre</span> <span class="o">&lt;=</span> <span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
         <span class="k">return</span> <span class="n">stats</span>
@@ -2679,61 +2840,71 @@
     <span class="c1"># still reports the fit it would have reported anyway -- the answer</span>
     <span class="c1"># already in hand is the fallback, at no extra solve.</span>
     <span class="n">eta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">mixed</span> <span class="o">=</span> <span class="n">PEAK_MIX</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
     <span class="c1"># One more parameter wants one more reading, keeping the two degrees</span>
     <span class="c1"># of freedom PEAK_FIT_MIN_POINTS was chosen to leave.</span>
-    <span class="k">if</span> <span class="n">mixed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">xs</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;=</span> <span class="n">PEAK_FIT_MIN_POINTS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">PEAK_MIX</span> <span class="ow">and</span> <span class="n">xs</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;=</span> <span class="n">PEAK_FIT_MIN_POINTS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">refined</span> <span class="o">=</span> <span class="n">_peak_mix_refine</span><span class="p">(</span>
             <span class="n">xs</span><span class="p">,</span>
             <span class="n">ys</span><span class="p">,</span>
-            <span class="n">mixed</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+            <span class="n">model</span><span class="p">,</span>
             <span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">),</span>
             <span class="n">span</span><span class="p">,</span>
             <span class="n">spread</span><span class="p">,</span>
             <span class="n">step</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">refined</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span> <span class="o">=</span> <span class="n">refined</span>
-            <span class="n">area_factor</span> <span class="o">=</span> <span class="n">mixed</span><span class="p">[</span><span class="mi">1</span><span class="p">](</span><span class="n">eta</span><span class="p">)</span>
-    <span class="n">profile</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">peak</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">eta</span> <span class="ow">is</span> <span class="kc">None</span>
-        <span class="k">else</span> <span class="n">mixed</span><span class="p">[</span><span class="mi">0</span><span class="p">](</span><span class="n">xs</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">eta</span><span class="p">)</span>
-    <span class="p">)</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">refined</span>
+            <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span><span class="p">,</span> <span class="n">eta</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span>
+                    <span class="s2">"height"</span><span class="p">,</span>
+                    <span class="s2">"center"</span><span class="p">,</span>
+                    <span class="s2">"fwhm"</span><span class="p">,</span>
+                    <span class="s2">"slope"</span><span class="p">,</span>
+                    <span class="s2">"intercept"</span><span class="p">,</span>
+                    <span class="s2">"fraction"</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
 
     <span class="c1"># R2 against the background-subtracted data, not the raw curve. With a</span>
     <span class="c1"># sloping line in the model the line otherwise explains most of the</span>
     <span class="c1"># variance by itself and the number stops discriminating: pure noise</span>
     <span class="c1"># scored 0.62 to 0.87 that way, which a reader would take for a real</span>
     <span class="c1"># fit. Taken over the peak alone, the same noise sits around 0.29 and</span>
-    <span class="c1"># the rocking curves stay above 0.96.</span>
+    <span class="c1"># the rocking curves stay above 0.96. The residual is the whole</span>
+    <span class="c1"># model's, the line being on both sides of it.</span>
     <span class="n">base</span> <span class="o">=</span> <span class="n">line_slope</span> <span class="o">*</span> <span class="n">xs</span> <span class="o">+</span> <span class="n">line_offset</span>
     <span class="n">target</span> <span class="o">=</span> <span class="n">ys</span> <span class="o">-</span> <span class="n">base</span>
     <span class="n">ss_total</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">target</span> <span class="o">-</span> <span class="n">target</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">ss_total</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
-        <span class="n">ss_residual</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">target</span> <span class="o">-</span> <span class="n">height</span> <span class="o">*</span> <span class="n">profile</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="n">ss_residual</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">ys</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">best_fit</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
         <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_r2"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">ss_residual</span> <span class="o">/</span> <span class="n">ss_total</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_center"</span><span class="p">]</span> <span class="o">=</span> <span class="n">centre</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_fwhm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">fwhm</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_height"</span><span class="p">]</span> <span class="o">=</span> <span class="n">height</span>
     <span class="c1"># Blank for every shape without a mixing, and for one whose mixing was</span>
     <span class="c1"># refused: in both the model drawn is the three-parameter shape, and a</span>
-    <span class="c1"># printed 0.5 would read as a measurement when it is an assumption.</span>
+    <span class="c1"># printed 0.596 would read as a measurement when it is an assumption.</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_eta"</span><span class="p">]</span> <span class="o">=</span> <span class="n">eta</span>
     <span class="c1"># The integrated intensity of the peak alone, the sloping line taken</span>
     <span class="c1"># off: height x FWHM x the shape's own integral, which is exact rather</span>
-    <span class="c1"># than a sum over the drawn points. Deliberately the whole line and not</span>
-    <span class="c1"># just the scanned range, so that the same peak measured over a wider</span>
-    <span class="c1"># sweep reports the same intensity and the repeats stay comparable --</span>
-    <span class="c1"># which is the whole reason for fitting them. The price is paid by the</span>
-    <span class="c1"># Lorentzian, 6 to 11% of whose area on scans 32 to 38 lies in tails</span>
-    <span class="c1"># beyond where anybody actually measured; the Gaussian extrapolates</span>
-    <span class="c1"># nothing worth printing and its square under 1%. A dip fits a negative</span>
-    <span class="c1"># height and so reports a negative area, exactly as the height column</span>
-    <span class="c1"># does, rather than pretending to an intensity it does not have.</span>
-    <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_area"</span><span class="p">]</span> <span class="o">=</span> <span class="n">height</span> <span class="o">*</span> <span class="n">fwhm</span> <span class="o">*</span> <span class="n">area_factor</span>
+    <span class="c1"># than a sum over the drawn points -- lmfit's ``amplitude``. Deliberately</span>
+    <span class="c1"># the whole line and not just the scanned range, so that the same peak</span>
+    <span class="c1"># measured over a wider sweep reports the same intensity and the</span>
+    <span class="c1"># repeats stay comparable -- which is the whole reason for fitting</span>
+    <span class="c1"># them. The price is paid by the Lorentzian, 6 to 11% of whose area on</span>
+    <span class="c1"># scans 32 to 38 lies in tails beyond where anybody actually measured;</span>
+    <span class="c1"># the Gaussian extrapolates nothing worth printing and its square under</span>
+    <span class="c1"># 1%. A dip fits a negative height and so reports a negative area,</span>
+    <span class="c1"># exactly as the height column does, rather than pretending to an</span>
+    <span class="c1"># intensity it does not have.</span>
+    <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_area"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s2">"amplitude"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_slope"</span><span class="p">]</span> <span class="o">=</span> <span class="n">line_slope</span>
     <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_offset"</span><span class="p">]</span> <span class="o">=</span> <span class="n">line_offset</span>
+    <span class="n">stats</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_peak_errors</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">))</span>
+    <span class="c1"># A mixing held fixed has no error to report, whatever lmfit carries.</span>
+    <span class="k">if</span> <span class="n">eta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">stats</span><span class="p">[</span><span class="s2">"fit_eta_err"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">return</span> <span class="n">stats</span></div>
 
 
@@ -2884,119 +3055,105 @@
     <span class="n">ys</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">peaks</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">step</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">peak</span><span class="p">,</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span>
     <span class="n">seeds</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span>
     <span class="n">slope</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">offset</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">mixed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="p">(</span>
-    <span class="nb">tuple</span><span class="p">[</span>
-        <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]],</span>
-        <span class="nb">float</span><span class="p">,</span>
-        <span class="nb">float</span><span class="p">,</span>
-    <span class="p">]</span>
-    <span class="o">|</span> <span class="kc">None</span>
-<span class="p">):</span>
+    <span class="n">mixed</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Solve one seeding and gate the answer, or ``None`` if it will not do.</span>
 
-<span class="sd">    Returns ``(r2, [(centre, fwhm, height, eta), ...], slope, offset)``</span>
-<span class="sd">    with the components ordered by centre. ``None`` is this seeding</span>
-<span class="sd">    declined: the solver gave up, or came back with something the gates</span>
-<span class="sd">    refuse, and the caller is free to try another seeding or to report no</span>
-<span class="sd">    fit at all.</span>
+<span class="sd">    Returns ``(r2, components, slope, offset)``, each component a dict of</span>
+<span class="sd">    ``fit_center``, ``fit_fwhm``, ``fit_height``, ``fit_area``,</span>
+<span class="sd">    ``fit_eta`` and their ``_err`` partners, ordered by centre. ``None``</span>
+<span class="sd">    is this seeding declined: the solver gave up, or came back with</span>
+<span class="sd">    something the gates refuse, and the caller is free to try another</span>
+<span class="sd">    seeding or to report no fit at all.</span>
 
-<span class="sd">    *mixed* is the shape's four-parameter form for a shape that has one,</span>
-<span class="sd">    and giving it is what spends a fourth parameter a component on the</span>
-<span class="sd">    mixing; left out, every component is solved on three and its ``eta``</span>
-<span class="sd">    comes back ``None``. The caller solves both ways and keeps the better</span>
-<span class="sd">    answer -- see PEAK_MIX and ``peak_fit_multi``.</span>
+<span class="sd">    *mixed* spends a fourth parameter a component on the mixing, for a</span>
+<span class="sd">    shape that has one; left False, every component is solved on three --</span>
+<span class="sd">    a pseudo-Voigt's mixing held at :data:`PEAK_MIX_FIXED` -- and its</span>
+<span class="sd">    ``fit_eta`` comes back ``None``. The caller solves both ways and keeps</span>
+<span class="sd">    the better answer -- see PEAK_MIX and ``peak_fit_multi``.</span>
 
 <span class="sd">    Expects *xs* sorted, *step* and the data's span and range positive,</span>
 <span class="sd">    and warnings already silenced -- ``peak_fit_multi`` sees to all four.</span>
 <span class="sd">    """</span>
     <span class="n">span</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
     <span class="n">spread</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">ys</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">ys</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
-    <span class="c1"># The stride through the solver's flat parameter vector, which is</span>
-    <span class="c1"># what the mixing costs: everything below indexes components by it.</span>
-    <span class="n">width</span> <span class="o">=</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">mixed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">4</span>
-    <span class="n">guess</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">lower</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">upper</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">:</span>
-        <span class="n">guess</span> <span class="o">+=</span> <span class="p">[</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">]</span>
-        <span class="c1"># Bounded, where peak_fit only checks afterwards. With several</span>
-        <span class="c1"># components free at once there is always somewhere for a runaway</span>
-        <span class="c1"># to hide, so the solver is held to the same geometry the gate</span>
-        <span class="c1"># below tests: inside the data, and no taller than</span>
-        <span class="c1"># PEAK_FIT_MAX_HEIGHT times the data's range.</span>
-        <span class="c1">#</span>
-        <span class="c1"># The width is the one that deliberately falls short of its gate,</span>
-        <span class="c1"># at a tenth of a step rather than a step. A bound is a place the</span>
-        <span class="c1"># solver is allowed to sit, so a bound at the gate is a gate that</span>
-        <span class="c1"># can never fire -- and it did not: scan 171's derivative, which</span>
-        <span class="c1"># is too ragged for its own step size and which peak_fit declines</span>
-        <span class="c1"># outright, came back as two components pinned at exactly one</span>
-        <span class="c1"># step and R2 0.17. Left room beneath it, the solver goes under,</span>
-        <span class="c1"># the strict test below catches it, and the two paths agree</span>
-        <span class="c1"># again. The bound is kept off zero only because a width of</span>
-        <span class="c1"># nothing divides by nothing in every shape in PEAK_SHAPES.</span>
-        <span class="n">lower</span> <span class="o">+=</span> <span class="p">[</span><span class="o">-</span><span class="n">PEAK_FIT_MAX_HEIGHT</span> <span class="o">*</span> <span class="n">spread</span><span class="p">,</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">step</span> <span class="o">/</span> <span class="mf">10.0</span><span class="p">]</span>
-        <span class="n">upper</span> <span class="o">+=</span> <span class="p">[</span><span class="n">PEAK_FIT_MAX_HEIGHT</span> <span class="o">*</span> <span class="n">spread</span><span class="p">,</span> <span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">span</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">mixed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="c1"># Seeded at the half the fixed shape assumes, so the mixed</span>
-            <span class="c1"># solve starts from the shape the fixed one would have</span>
-            <span class="c1"># fitted, and bounded by the two pure shapes it blends --</span>
-            <span class="c1"># outside them one of the halves turns negative and the</span>
-            <span class="c1"># profile stops being a peak. Unlike the width above, these</span>
-            <span class="c1"># two are deliberately set *at* the gate rather than beyond</span>
-            <span class="c1"># it, and the margin that lets the gate still fire is kept</span>
-            <span class="c1"># on the gate's side instead -- see PEAK_MIX_RAIL. A mixing</span>
-            <span class="c1"># resting on either wall is the solver asking for a pure</span>
-            <span class="c1"># Gauss or a pure Lorentzian, which is what gets caught.</span>
-            <span class="n">guess</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
-            <span class="n">lower</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
-            <span class="n">upper</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
-    <span class="n">guess</span> <span class="o">+=</span> <span class="p">[</span><span class="n">slope</span><span class="p">,</span> <span class="n">offset</span><span class="p">]</span>
-    <span class="n">lower</span> <span class="o">+=</span> <span class="p">[</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span>
-    <span class="n">upper</span> <span class="o">+=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">]</span>
-    <span class="c1"># curve_fit raises ValueError on a seed outside its bounds, and a</span>
-    <span class="c1"># padded seed on a short scan can be: reach/10 is under one step</span>
-    <span class="c1"># wherever there are fewer than ten readings.</span>
-    <span class="n">guess</span> <span class="o">=</span> <span class="p">[</span><span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">lo</span><span class="p">),</span> <span class="n">hi</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">guess</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">)]</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">model</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="o">*</span><span class="n">free</span><span class="p">):</span>
-        <span class="n">total</span> <span class="o">=</span> <span class="n">free</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="n">grid</span> <span class="o">+</span> <span class="n">free</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">peaks</span><span class="p">):</span>
-            <span class="n">block</span> <span class="o">=</span> <span class="n">free</span><span class="p">[</span><span class="n">width</span> <span class="o">*</span> <span class="n">k</span> <span class="p">:</span> <span class="n">width</span> <span class="o">*</span> <span class="n">k</span> <span class="o">+</span> <span class="n">width</span><span class="p">]</span>
-            <span class="n">total</span> <span class="o">=</span> <span class="n">total</span> <span class="o">+</span> <span class="n">block</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span>
-                <span class="n">peak</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">block</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
-                <span class="k">if</span> <span class="n">mixed</span> <span class="ow">is</span> <span class="kc">None</span>
-                <span class="k">else</span> <span class="n">mixed</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">block</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">block</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
-            <span class="p">)</span>
-        <span class="k">return</span> <span class="n">total</span>
-
+    <span class="c1"># Bounded, where peak_fit only checks afterwards. With several</span>
+    <span class="c1"># components free at once there is always somewhere for a runaway to</span>
+    <span class="c1"># hide, so the solver is held to the same geometry the gate below</span>
+    <span class="c1"># tests: inside the data, and no taller than PEAK_FIT_MAX_HEIGHT times</span>
+    <span class="c1"># the data's range. Bounds on the height and the width directly, which</span>
+    <span class="c1"># is why fit_peaks solves for those two rather than lmfit's area and</span>
+    <span class="c1"># sigma.</span>
+    <span class="c1">#</span>
+    <span class="c1"># The width is the one that deliberately falls short of its gate, at</span>
+    <span class="c1"># a tenth of a step rather than a step. A bound is a place the solver</span>
+    <span class="c1"># is allowed to sit, so a bound at the gate is a gate that can never</span>
+    <span class="c1"># fire -- and it did not: scan 171's derivative, which is too ragged</span>
+    <span class="c1"># for its own step size and which peak_fit declines outright, came</span>
+    <span class="c1"># back as two components pinned at exactly one step and R2 0.17. Left</span>
+    <span class="c1"># room beneath it, the solver goes under, the strict test below</span>
+    <span class="c1"># catches it, and the two paths agree again. The bound is kept off</span>
+    <span class="c1"># zero only because a width of nothing divides by nothing in every</span>
+    <span class="c1"># shape in PEAK_SHAPES.</span>
+    <span class="c1">#</span>
+    <span class="c1"># The mixing, where it is free, is bounded by the two pure shapes it</span>
+    <span class="c1"># blends -- outside them one of the halves turns negative and the</span>
+    <span class="c1"># profile stops being a peak. Unlike the width, these two are</span>
+    <span class="c1"># deliberately set *at* the gate rather than beyond it, and the margin</span>
+    <span class="c1"># that lets the gate still fire is kept on the gate's side instead --</span>
+    <span class="c1"># see PEAK_MIX_RAIL. A mixing resting on either wall is the solver</span>
+    <span class="c1"># asking for a pure Gauss or a pure Lorentzian, which is what gets</span>
+    <span class="c1"># caught. It starts where the fixed shape holds it, so the mixed solve</span>
+    <span class="c1"># starts from the shape the fixed one would have fitted.</span>
+    <span class="c1">#</span>
+    <span class="c1"># A seed outside its bounds -- a padded seed on a short scan can be,</span>
+    <span class="c1"># reach/10 being under one step wherever there are fewer than ten</span>
+    <span class="c1"># readings -- is pulled onto the nearest one by lmfit itself.</span>
+    <span class="n">bounds</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"height"</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">PEAK_FIT_MAX_HEIGHT</span> <span class="o">*</span> <span class="n">spread</span><span class="p">,</span> <span class="n">PEAK_FIT_MAX_HEIGHT</span> <span class="o">*</span> <span class="n">spread</span><span class="p">),</span>
+        <span class="s2">"center"</span><span class="p">:</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])),</span>
+        <span class="s2">"fwhm"</span><span class="p">:</span> <span class="p">(</span><span class="n">step</span> <span class="o">/</span> <span class="mf">10.0</span><span class="p">,</span> <span class="n">span</span><span class="p">),</span>
+        <span class="s2">"fraction"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="p">}</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">popt</span><span class="p">,</span> <span class="n">_covariance</span> <span class="o">=</span> <span class="n">curve_fit</span><span class="p">(</span>
-            <span class="n">model</span><span class="p">,</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">fit_peaks</span><span class="p">(</span>
             <span class="n">xs</span><span class="p">,</span>
             <span class="n">ys</span><span class="p">,</span>
-            <span class="n">p0</span><span class="o">=</span><span class="n">guess</span><span class="p">,</span>
-            <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">),</span>
-            <span class="n">maxfev</span><span class="o">=</span><span class="n">PEAK_FIT_MULTI_MAXFEV</span><span class="p">,</span>
+            <span class="n">seeds</span><span class="p">,</span>
+            <span class="n">model</span><span class="p">,</span>
+            <span class="n">slope</span><span class="o">=</span><span class="n">slope</span><span class="p">,</span>
+            <span class="n">intercept</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span>
+            <span class="n">fraction</span><span class="o">=</span><span class="n">PEAK_MIX_FIXED</span><span class="p">,</span>
+            <span class="n">vary_fraction</span><span class="o">=</span><span class="n">mixed</span><span class="p">,</span>
+            <span class="n">bounds</span><span class="o">=</span><span class="n">bounds</span><span class="p">,</span>
+            <span class="n">method</span><span class="o">=</span><span class="s2">"least_squares"</span><span class="p">,</span>
+            <span class="n">max_nfev</span><span class="o">=</span><span class="n">PEAK_FIT_MULTI_MAXFEV</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">popt</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span>
+    <span class="n">line_slope</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"slope"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">line_offset</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"intercept"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">line_slope</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">line_offset</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
 
-    <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">peaks</span><span class="p">):</span>
-        <span class="n">height</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="n">width</span> <span class="o">*</span> <span class="n">k</span><span class="p">])</span>
-        <span class="n">centre</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="n">width</span> <span class="o">*</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
-        <span class="n">fwhm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="n">width</span> <span class="o">*</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>
-        <span class="n">eta</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">mixed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">popt</span><span class="p">[</span><span class="n">width</span> <span class="o">*</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">3</span><span class="p">])</span>
+        <span class="n">prefix</span> <span class="o">=</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">peaks</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"p</span><span class="si">{</span><span class="n">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">_"</span>
+        <span class="n">height</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"height"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">centre</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"center"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">fwhm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"fwhm"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">eta</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"fraction"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">mixed</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">height</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">]))</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">eta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">eta</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
         <span class="c1"># peak_fit's four geometric tests, once per component, and the</span>
         <span class="c1"># whole seeding declined when any one of them fails. Declined</span>
         <span class="c1"># whole rather than per component because the model is drawn as a</span>
@@ -3022,11 +3179,25 @@
             <span class="n">PEAK_MIX_RAIL</span> <span class="o">&lt;=</span> <span class="n">eta</span> <span class="o">&lt;=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">PEAK_MIX_RAIL</span>
         <span class="p">):</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">eta</span><span class="p">))</span>
-    <span class="c1"># By centre, so "peak 1" is the leftmost -- see peak_fit_multi. By</span>
-    <span class="c1"># the centre alone and not the whole tuple, so that the mixing, which</span>
-    <span class="c1"># is None for every shape without one, is never compared.</span>
-    <span class="n">found</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">component</span><span class="p">:</span> <span class="n">component</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">component</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"fit_center"</span><span class="p">:</span> <span class="n">centre</span><span class="p">,</span>
+            <span class="s2">"fit_fwhm"</span><span class="p">:</span> <span class="n">fwhm</span><span class="p">,</span>
+            <span class="s2">"fit_height"</span><span class="p">:</span> <span class="n">height</span><span class="p">,</span>
+            <span class="c1"># Each component's own integrated intensity, on the same</span>
+            <span class="c1"># terms peak_fit states: height x width x the shape's</span>
+            <span class="c1"># integral over the whole line, the shared background off --</span>
+            <span class="c1"># lmfit's amplitude. The integral is the mixing's where one</span>
+            <span class="c1"># was fitted, so two components of one fit can take two</span>
+            <span class="c1"># different factors -- they are two different shapes.</span>
+            <span class="s2">"fit_area"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"amplitude"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">),</span>
+            <span class="s2">"fit_eta"</span><span class="p">:</span> <span class="n">eta</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">_peak_errors</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">prefix</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">eta</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">component</span><span class="p">[</span><span class="s2">"fit_eta_err"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">component</span><span class="p">)</span>
+    <span class="c1"># By centre, so "peak 1" is the leftmost -- see peak_fit_multi.</span>
+    <span class="n">found</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">component</span><span class="p">:</span> <span class="n">component</span><span class="p">[</span><span class="s2">"fit_center"</span><span class="p">])</span>
 
     <span class="c1"># R2 against the background-subtracted data, for the reason peak_fit</span>
     <span class="c1"># gives: with a sloping line in the model the line explains most of</span>
@@ -3038,14 +3209,7 @@
     <span class="n">ss_total</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">target</span> <span class="o">-</span> <span class="n">target</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
     <span class="n">r2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">ss_total</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
-        <span class="n">shaped</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">eta</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
-            <span class="n">shaped</span> <span class="o">=</span> <span class="n">shaped</span> <span class="o">+</span> <span class="n">height</span> <span class="o">*</span> <span class="p">(</span>
-                <span class="n">peak</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">eta</span> <span class="ow">is</span> <span class="kc">None</span>
-                <span class="k">else</span> <span class="n">mixed</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">eta</span><span class="p">)</span>
-            <span class="p">)</span>
-        <span class="n">r2</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">target</span> <span class="o">-</span> <span class="n">shaped</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">ss_total</span>
+        <span class="n">r2</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">ys</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">best_fit</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">ss_total</span>
     <span class="k">return</span> <span class="n">r2</span><span class="p">,</span> <span class="n">found</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span>
 
 
@@ -3074,6 +3238,9 @@
 <span class="sd">    the curve's own row shows five blank cells and the numbers appear on</span>
 <span class="sd">    the peak rows underneath it. ``fit_slope``/``fit_offset`` are kept,</span>
 <span class="sd">    because the shared line is what ``peak_model`` needs to draw the sum.</span>
+<span class="sd">    Each component carries its own ``_err`` keys, as ``peak_fit``</span>
+<span class="sd">    describes; they come from the joint fit's covariance, so two</span>
+<span class="sd">    components that overlap share the blame for it and both widen.</span>
 
 <span class="sd">    Two things this cannot do, both measured and both in the tooltips.</span>
 
@@ -3104,12 +3271,13 @@
         <span class="s2">"fit_slope"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"fit_offset"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="s2">"fit_peaks"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">PEAK_ERRORS</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="n">entry</span> <span class="o">=</span> <span class="n">PEAK_SHAPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">peaks</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">stats</span>
-    <span class="n">peak</span><span class="p">,</span> <span class="n">area_factor</span> <span class="o">=</span> <span class="n">entry</span>
-    <span class="n">mixed</span> <span class="o">=</span> <span class="n">PEAK_MIX</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">peak</span><span class="p">,</span> <span class="n">_area_factor</span> <span class="o">=</span> <span class="n">entry</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">PEAK_MODELS</span><span class="p">[</span><span class="n">shape</span><span class="p">]</span>
 
     <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
@@ -3139,8 +3307,8 @@
 
     <span class="k">try</span><span class="p">:</span>
         <span class="c1"># As peak_fit: catch_warnings only saves and restores the filter</span>
-        <span class="c1"># state, and it is the simplefilter that silences the covariance</span>
-        <span class="c1"># and overflow warnings scipy prints straight to stderr. polyfit</span>
+        <span class="c1"># state, and it is the simplefilter that silences the overflow</span>
+        <span class="c1"># warnings numpy prints straight to stderr. polyfit</span>
         <span class="c1"># is inside it too, for its RankWarning on a flat end. This file</span>
         <span class="c1"># neither prints nor logs.</span>
         <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
@@ -3185,7 +3353,7 @@
                     <span class="n">seedings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>
             <span class="c1"># And, for a shape with a mixing, every one of those</span>
             <span class="c1"># seedings solved twice more: once with the mixing free and</span>
-            <span class="c1"># once with it held at a half, keeping whichever scores</span>
+            <span class="c1"># once with it held fixed, keeping whichever scores</span>
             <span class="c1"># best. The free solves are tried first so that a tie keeps</span>
             <span class="c1"># the measured mixing over the assumed one.</span>
             <span class="c1">#</span>
@@ -3196,14 +3364,14 @@
             <span class="c1"># direction in which to get lost. The caution is the same</span>
             <span class="c1"># one the two seedings already get, and it is free -- where</span>
             <span class="c1"># the mixing is turned down the fixed answer is in hand.</span>
-            <span class="n">attempts</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span>
+            <span class="n">attempts</span> <span class="o">=</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span>
             <span class="c1"># A fourth parameter a component asks a reading a component</span>
             <span class="c1"># more, on the same terms the minimum above is written to.</span>
             <span class="k">if</span> <span class="p">(</span>
-                <span class="n">mixed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="n">shape</span> <span class="ow">in</span> <span class="n">PEAK_MIX</span>
                 <span class="ow">and</span> <span class="n">xs</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;=</span> <span class="n">PEAK_FIT_MIN_POINTS</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">peaks</span> <span class="o">-</span> <span class="mi">3</span>
             <span class="p">):</span>
-                <span class="n">attempts</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">mixed</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                <span class="n">attempts</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
             <span class="n">best</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">best_score</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
             <span class="k">for</span> <span class="n">mix</span> <span class="ow">in</span> <span class="n">attempts</span><span class="p">:</span>
@@ -3213,7 +3381,7 @@
                         <span class="n">ys</span><span class="p">,</span>
                         <span class="n">peaks</span><span class="p">,</span>
                         <span class="n">step</span><span class="p">,</span>
-                        <span class="n">peak</span><span class="p">,</span>
+                        <span class="n">model</span><span class="p">,</span>
                         <span class="n">seeds</span><span class="p">,</span>
                         <span class="nb">float</span><span class="p">(</span><span class="n">slope</span><span class="p">),</span>
                         <span class="nb">float</span><span class="p">(</span><span class="n">offset</span><span class="p">),</span>
@@ -3235,25 +3403,14 @@
     <span class="n">r2</span><span class="p">,</span> <span class="n">found</span><span class="p">,</span> <span class="n">line_slope</span><span class="p">,</span> <span class="n">line_offset</span> <span class="o">=</span> <span class="n">best</span>
 
     <span class="n">components</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">centre</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">,</span> <span class="n">height</span><span class="p">,</span> <span class="n">eta</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">fitted</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
         <span class="n">component</span> <span class="o">=</span> <span class="n">_blank_stats</span><span class="p">()</span>
         <span class="n">component</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
             <span class="p">{</span>
-                <span class="s2">"fit_center"</span><span class="p">:</span> <span class="n">centre</span><span class="p">,</span>
-                <span class="s2">"fit_fwhm"</span><span class="p">:</span> <span class="n">fwhm</span><span class="p">,</span>
-                <span class="s2">"fit_height"</span><span class="p">:</span> <span class="n">height</span><span class="p">,</span>
-                <span class="c1"># Each component's own integrated intensity, on the same</span>
-                <span class="c1"># terms peak_fit states: height x width x the shape's</span>
-                <span class="c1"># integral over the whole line, the shared background</span>
-                <span class="c1"># off. The integral is the mixing's where one was</span>
-                <span class="c1"># fitted, so two components of one fit can take two</span>
-                <span class="c1"># different factors -- they are two different shapes.</span>
-                <span class="s2">"fit_area"</span><span class="p">:</span> <span class="n">height</span>
-                <span class="o">*</span> <span class="n">fwhm</span>
-                <span class="o">*</span> <span class="p">(</span><span class="n">area_factor</span> <span class="k">if</span> <span class="n">eta</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">mixed</span><span class="p">[</span><span class="mi">1</span><span class="p">](</span><span class="n">eta</span><span class="p">)),</span>
-                <span class="c1"># Blank unless this component's own mixing was fitted</span>
-                <span class="c1"># and kept, which peak_fit says more about.</span>
-                <span class="s2">"fit_eta"</span><span class="p">:</span> <span class="n">eta</span><span class="p">,</span>
+                <span class="c1"># fit_eta among them, blank unless this component's own</span>
+                <span class="c1"># mixing was fitted and kept, which peak_fit says more</span>
+                <span class="c1"># about.</span>
+                <span class="o">**</span><span class="n">fitted</span><span class="p">,</span>
                 <span class="s2">"fit_r2"</span><span class="p">:</span> <span class="n">r2</span><span class="p">,</span>
                 <span class="s2">"fit_slope"</span><span class="p">:</span> <span class="n">line_slope</span><span class="p">,</span>
                 <span class="s2">"fit_offset"</span><span class="p">:</span> <span class="n">line_offset</span><span class="p">,</span>
@@ -3275,7 +3432,7 @@
 <span class="sd">    *stats* is a whole fit or one of its components. ``fit_eta`` is</span>
 <span class="sd">    there and not ``None`` only where a mixing was fitted and kept, so a</span>
 <span class="sd">    shape that has none -- and a pseudo-Voigt whose mixing was refused</span>
-<span class="sd">    and which fell back to the fixed half -- goes through *peak* exactly</span>
+<span class="sd">    and which fell back to the fixed shape -- goes through *peak* exactly</span>
 <span class="sd">    as it did before there was a mixing to fit.</span>
 <span class="sd">    """</span>
     <span class="n">eta</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fit_eta"</span><span class="p">)</span>
@@ -3525,12 +3682,16 @@
 <span class="sd">    Named by their stats keys without the prefix all of them share, so a</span>
 <span class="sd">    column can be matched by eye to the table heading it came from. The</span>
 <span class="sd">    mixing only where there is one to report, on the same terms as that</span>
-<span class="sd">    table's own column -- see :func:`fit_columns`.</span>
+<span class="sd">    table's own column -- see :func:`fit_columns`. Each quantity is</span>
+<span class="sd">    followed by its uncertainty, ``height_err`` after ``height`` and so</span>
+<span class="sd">    on -- see PEAK_ERRORS.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">[</span>
-        <span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"fit_"</span><span class="p">),</span> <span class="n">key</span><span class="p">)</span>
+        <span class="p">(</span><span class="n">name</span> <span class="o">+</span> <span class="n">suffix</span><span class="p">,</span> <span class="n">key</span> <span class="o">+</span> <span class="n">suffix</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">TREND_QUANTITIES</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">mixed</span> <span class="ow">or</span> <span class="n">key</span> <span class="o">!=</span> <span class="s2">"fit_eta"</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"fit_"</span><span class="p">),)</span>
+        <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"_err"</span><span class="p">)</span>
     <span class="p">]</span></div>
 
 
@@ -3617,6 +3778,11 @@
             <span class="n">name</span> <span class="o">=</span> <span class="n">name_of</span><span class="p">(</span><span class="n">curve</span><span class="p">)</span>
             <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"y[</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
             <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">curve</span><span class="p">[</span><span class="s2">"y"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+            <span class="c1"># Repeats averaged together carry their standard error.</span>
+            <span class="n">error</span> <span class="o">=</span> <span class="n">curve</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"yerr"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"err[</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+                <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
             <span class="c1"># Absent rather than None in anything stashed before the drawing</span>
             <span class="c1"># loop materializes it -- a map, say -- so ask rather than index.</span>
             <span class="n">derivative</span> <span class="o">=</span> <span class="n">curve</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"dy_dx"</span><span class="p">)</span>

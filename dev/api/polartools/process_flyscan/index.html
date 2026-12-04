@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -536,6 +536,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../peak_models/index.html">polartools.peak_models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">polartools.process_flyscan</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
@@ -1038,8 +1039,12 @@ the total number of images in the scan.</p>
 </dd>
 <dt><strong>folder</strong><span class="classifier">str</span></dt><dd><p>Root folder containing the <code class="docutils literal notranslate"><span class="pre">eiger</span></code> subfolder.</p>
 </dd>
-<dt><strong>roi</strong><span class="classifier">tuple of tuple, optional</span></dt><dd><p>ROI as <code class="docutils literal notranslate"><span class="pre">((col_start,</span> <span class="pre">col_stop),</span> <span class="pre">(row_start,</span> <span class="pre">row_stop))</span></code>. The
-column range is the x extent and the row range is the y extent.</p>
+<dt><strong>roi</strong><span class="classifier">tuple of tuple, optional</span></dt><dd><p>ROI as <code class="docutils literal notranslate"><span class="pre">((col_start,</span> <span class="pre">col_stop),</span> <span class="pre">(row_start,</span> <span class="pre">row_stop))</span></code>, each
+half-open: the first pair slices the frame’s last axis, the second
+its second-to-last (<code class="docutils literal notranslate"><span class="pre">frame[r0:r1,</span> <span class="pre">c0:c1]</span></code>). This is the flyscan
+viewer’s convention; the image viewer indexes its stacks
+<code class="docutils literal notranslate"><span class="pre">[frame,</span> <span class="pre">x,</span> <span class="pre">y]</span></code> the other way round, so its box numbers cannot be
+typed in here unchanged.</p>
 </dd>
 <dt><strong>batch</strong><span class="classifier">int, optional</span></dt><dd><p>Number of frames to read per HDF5 access. Larger values reduce
 per-call overhead at the cost of higher peak memory.</p>
@@ -1071,7 +1076,8 @@ energy window (channel range) per spectrum. Memory use is bounded by
 </dd>
 <dt><strong>folder</strong><span class="classifier">str</span></dt><dd><p>Root folder containing the <code class="docutils literal notranslate"><span class="pre">vortex</span></code> subfolder.</p>
 </dd>
-<dt><strong>roi</strong><span class="classifier">tuple of int, optional</span></dt><dd><p>Energy channel range <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">stop)</span></code> to integrate over.</p>
+<dt><strong>roi</strong><span class="classifier">tuple of int, optional</span></dt><dd><p>Energy channel range <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">stop)</span></code> to integrate over, half-open
+(<code class="docutils literal notranslate"><span class="pre">stop</span></code> excluded). The spectrum viewer’s ROIs include both ends.</p>
 </dd>
 <dt><strong>batch</strong><span class="classifier">int, optional</span></dt><dd><p>Number of spectra to read per HDF5 access.</p>
 </dd>

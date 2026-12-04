@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -536,6 +536,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../peak_models/index.html">polartools.peak_models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
@@ -606,7 +607,7 @@
 <p>Functions to load and process x-ray diffraction data.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.fit_peak" title="polartools.diffraction.fit_peak"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peak</span></code></a>(xdata, ydata[, model])</p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peak</span></code>(xdata, ydata[, model, signed, ...])</p></td>
 <td><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_info" title="polartools.diffraction.load_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_info</span></code></a>(scan_id, info[, source])</p></td>
@@ -649,16 +650,8 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.rng" title="polartools.diffraction.rng"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rng</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="classes">
-<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.Model" title="polartools.diffraction.Model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Model</span></code></a></p></td>
-<td><p>Create a collection of name/value pairs.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.PR_FIELDS" title="polartools.diffraction.PR_FIELDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PR_FIELDS</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -668,40 +661,37 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.fit_peak" title="polartools.diffraction.fit_peak"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_peak</span></code></a>(xdata, ydata[, model])</p></td>
-<td><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_info" title="polartools.diffraction.load_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_info</span></code></a>(scan_id, info[, source])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_info" title="polartools.diffraction.load_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_info</span></code></a>(scan_id, info[, source])</p></td>
 <td><p>Load metadata variable value.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.fit_series" title="polartools.diffraction.fit_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_series</span></code></a>(scan_series[, source, output, var_series, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.fit_series" title="polartools.diffraction.fit_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_series</span></code></a>(scan_series[, source, output, var_series, ...])</p></td>
 <td><p>Fit series of scans with chosen functional and returns fit parameters.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_series" title="polartools.diffraction.load_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_series</span></code></a>(scan_series[, source, log, var_series, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_series" title="polartools.diffraction.load_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_series</span></code></a>(scan_series[, source, log, var_series, ...])</p></td>
 <td><p>Load series of scans as function of variable like temperature of field</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.get_type" title="polartools.diffraction.get_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_type</span></code></a>(scan_id[, source])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.get_type" title="polartools.diffraction.get_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_type</span></code></a>(scan_id[, source])</p></td>
 <td><p>get_type returns type of scan and scan parameters.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_mesh" title="polartools.diffraction.load_mesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_mesh</span></code></a>(scan, scan_range[, source, log, mrange, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_mesh" title="polartools.diffraction.load_mesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_mesh</span></code></a>(scan, scan_range[, source, log, mrange, ...])</p></td>
 <td><p>Load mesh generates input array for plot_2d from mesh scans:</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichromesh" title="polartools.diffraction.load_dichromesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichromesh</span></code></a>(scan, scan_range[, source, detector])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichromesh" title="polartools.diffraction.load_dichromesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichromesh</span></code></a>(scan, scan_range[, source, log, ...])</p></td>
 <td><p>Load dichromesh generates input array for plot_2d from mesh scans with</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.plot_2d" title="polartools.diffraction.plot_2d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_2d</span></code></a>(scans[, source, var_series, positioner, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.plot_2d" title="polartools.diffraction.plot_2d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_2d</span></code></a>(scans[, source, var_series, positioner, ...])</p></td>
 <td><p>Plot 2d:</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.plot_fit" title="polartools.diffraction.plot_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_fit</span></code></a>(scan_series[, source, output, var_series, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.plot_fit" title="polartools.diffraction.plot_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_fit</span></code></a>(scan_series[, source, output, var_series, ...])</p></td>
 <td><p>Fit and plot series of scans with chosen functional and returns fit parameters.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_axes" title="polartools.diffraction.load_axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_axes</span></code></a>(scan[, source, positioner, detector, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_axes" title="polartools.diffraction.load_axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_axes</span></code></a>(scan[, source, positioner, detector, ...])</p></td>
 <td><p>Load default positioner and detector for plot</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.plot_data" title="polartools.diffraction.plot_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_data</span></code></a>(scan_series[, source, positioner, detector, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.plot_data" title="polartools.diffraction.plot_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_data</span></code></a>(scan_series[, source, positioner, detector, ...])</p></td>
 <td><p>Plot and fit data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.dbplot" title="polartools.diffraction.dbplot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dbplot</span></code></a>(scan[, source, positioner, detector, monitor, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.dbplot" title="polartools.diffraction.dbplot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dbplot</span></code></a>(scan[, source, positioner, detector, monitor, ...])</p></td>
 <td><p>Plot and fit data.</p></td>
 </tr>
 </tbody>
@@ -714,93 +704,6 @@
 <dt class="sig sig-object py" id="polartools.diffraction.rng">
 <span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">rng</span></span><a class="headerlink" href="#polartools.diffraction.rng" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="polartools.diffraction.Model">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">Model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#Model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.Model" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.Enum" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enum.Enum</span></code></a></p>
-<p>Create a collection of name/value pairs.</p>
-<p>Example enumeration:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Color</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-<span class="gp">... </span>    <span class="n">RED</span> <span class="o">=</span> <span class="mi">1</span>
-<span class="gp">... </span>    <span class="n">BLUE</span> <span class="o">=</span> <span class="mi">2</span>
-<span class="gp">... </span>    <span class="n">GREEN</span> <span class="o">=</span> <span class="mi">3</span>
-</pre></div>
-</div>
-<p>Access them by:</p>
-<ul>
-<li><p>attribute access:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Color</span><span class="o">.</span><span class="n">RED</span>
-<span class="go">&lt;Color.RED: 1&gt;</span>
-</pre></div>
-</div>
-</li>
-<li><p>value lookup:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Color</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-<span class="go">&lt;Color.RED: 1&gt;</span>
-</pre></div>
-</div>
-</li>
-<li><p>name lookup:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Color</span><span class="p">[</span><span class="s1">'RED'</span><span class="p">]</span>
-<span class="go">&lt;Color.RED: 1&gt;</span>
-</pre></div>
-</div>
-</li>
-</ul>
-<p>Enumerations can be iterated over, and know how many members they have:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">Color</span><span class="p">)</span>
-<span class="go">3</span>
-</pre></div>
-</div>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">Color</span><span class="p">)</span>
-<span class="go">[&lt;Color.RED: 1&gt;, &lt;Color.BLUE: 2&gt;, &lt;Color.GREEN: 3&gt;]</span>
-</pre></div>
-</div>
-<p>Methods can be added to enumerations, and members can have their own
-attributes – see the documentation for details.</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="polartools.diffraction.Model.Gaussian">
-<span class="sig-name descname"><span class="pre">Gaussian</span></span><a class="headerlink" href="#polartools.diffraction.Model.Gaussian" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="polartools.diffraction.Model.Lorentzian">
-<span class="sig-name descname"><span class="pre">Lorentzian</span></span><a class="headerlink" href="#polartools.diffraction.Model.Lorentzian" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="polartools.diffraction.Model.PseudoVoigt">
-<span class="sig-name descname"><span class="pre">PseudoVoigt</span></span><a class="headerlink" href="#polartools.diffraction.Model.PseudoVoigt" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.diffraction.fit_peak">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">fit_peak</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xdata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ydata</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">Model.Gaussian</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#fit_peak"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.fit_peak" title="Link to this definition">#</a></dt>
-<dd><p>Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</p>
-<p>Uses lmfit (<a class="reference external" href="https://lmfit.github.io/lmfit-py/">https://lmfit.github.io/lmfit-py/</a>).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>xdata</strong><span class="classifier">iterable</span></dt><dd><p>List of x-axis values.</p>
-</dd>
-<dt><strong>yydata</strong><span class="classifier">iterable</span></dt><dd><p>List of y-axis values.</p>
-</dd>
-<dt><strong>model: enumeration</strong></dt><dd><p>fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt</p>
-</dd>
-</dl>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><dl class="simple">
-<dt><strong>fit</strong><span class="classifier">lmfit ModelResult class</span></dt><dd><p>Contains the fit results. See:
-<a class="reference external" href="https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class">https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class</a></p>
-</dd>
-</dl>
-</dd>
-</dl>
-</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.load_info">
@@ -1023,6 +926,11 @@ folder: location of scan file</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.diffraction.PR_FIELDS">
+<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">PR_FIELDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('pr2_pzt_localdc',</span> <span class="pre">'pr2_pzt_localDC')</span></span><a class="headerlink" href="#polartools.diffraction.PR_FIELDS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.load_mesh">
 <span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_range</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_mesh" title="Link to this definition">#</a></dt>
@@ -1073,7 +981,7 @@ passed.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.load_dichromesh">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichromesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_range</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichromesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichromesh" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichromesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_range</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichromesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichromesh" title="Link to this definition">#</a></dt>
 <dd><p>Load dichromesh generates input array for plot_2d from mesh scans with
 several polarizations per scan point:</p>
 <ul class="simple">
@@ -1088,6 +996,10 @@ several polarizations per scan point:</p>
 <dt><strong>scan_range</strong><span class="classifier">list, int</span></dt><dd><p>scan parameters of mesh scan [x0, x1, xinterval, y0, y1, yinterval]</p>
 </dd>
 <dt><strong>source</strong><span class="classifier">databroker database, name of the spec file, or ‘csv’</span></dt><dd><p>Note that applicable kwargs depend on this selection.</p>
+</dd>
+<dt><strong>log: boolean</strong></dt><dd><p>If True, z-axis plotted in logarithmic scale.</p>
+</dd>
+<dt><strong>mrange: string</strong></dt><dd><p>Accepted for symmetry with <a class="reference internal" href="#polartools.diffraction.load_mesh" title="polartools.diffraction.load_mesh"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_mesh()</span></code></a>; not used.</p>
 </dd>
 <dt><strong>kwargs</strong></dt><dd><p>The necessary kwargs are passed to the loading and fitting functions
 defined by the <cite>source</cite> argument:</p>
@@ -1476,21 +1388,14 @@ chamber 3.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.rng"><code class="docutils literal notranslate"><span class="pre">rng</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.Model"><code class="docutils literal notranslate"><span class="pre">Model</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.Model.Gaussian"><code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.Model.Lorentzian"><code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.Model.PseudoVoigt"><code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code></a></li>
-</ul>
-</li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.fit_peak"><code class="docutils literal notranslate"><span class="pre">fit_peak()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_info"><code class="docutils literal notranslate"><span class="pre">load_info()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.fit_series"><code class="docutils literal notranslate"><span class="pre">fit_series()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_series"><code class="docutils literal notranslate"><span class="pre">load_series()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.get_type"><code class="docutils literal notranslate"><span class="pre">get_type()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.PR_FIELDS"><code class="docutils literal notranslate"><span class="pre">PR_FIELDS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_mesh"><code class="docutils literal notranslate"><span class="pre">load_mesh()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_dichromesh"><code class="docutils literal notranslate"><span class="pre">load_dichromesh()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.plot_2d"><code class="docutils literal notranslate"><span class="pre">plot_2d()</span></code></a></li>

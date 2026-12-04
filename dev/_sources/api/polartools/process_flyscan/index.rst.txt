@@ -624,8 +624,12 @@ Module Contents
            Root folder containing the ``eiger`` subfolder.
 
        **roi** : tuple of tuple, optional
-           ROI as ``((col_start, col_stop), (row_start, row_stop))``. The
-           column range is the x extent and the row range is the y extent.
+           ROI as ``((col_start, col_stop), (row_start, row_stop))``, each
+           half-open: the first pair slices the frame's last axis, the second
+           its second-to-last (``frame[r0:r1, c0:c1]``). This is the flyscan
+           viewer's convention; the image viewer indexes its stacks
+           ``[frame, x, y]`` the other way round, so its box numbers cannot be
+           typed in here unchanged.
 
        **batch** : int, optional
            Number of frames to read per HDF5 access. Larger values reduce
@@ -672,7 +676,8 @@ Module Contents
            Root folder containing the ``vortex`` subfolder.
 
        **roi** : tuple of int, optional
-           Energy channel range ``(start, stop)`` to integrate over.
+           Energy channel range ``(start, stop)`` to integrate over, half-open
+           (``stop`` excluded). The spectrum viewer's ROIs include both ends.
 
        **batch** : int, optional
            Number of spectra to read per HDF5 access.

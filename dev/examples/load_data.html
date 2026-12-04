@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -592,25 +592,25 @@ to the right backend.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span>
 
 <span class="c1"># SPEC file</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 
 <span class="c1"># HDF5 master file</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"hdf"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/run3"</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"hdf"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/run3"</span><span class="p">)</span>
 
 <span class="c1"># CSV folder</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">1049</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/csv_export"</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">1049</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/csv_export"</span><span class="p">)</span>
 
 <span class="c1"># Databroker (legacy)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">databroker</span><span class="w"> </span><span class="kn">import</span> <span class="n">catalog</span>
 
 <span class="n">db</span> <span class="o">=</span> <span class="n">catalog</span><span class="p">[</span><span class="s2">"my_catalog"</span><span class="p">]</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">1049</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">1049</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">)</span>
 
 <span class="c1"># Tiled (new)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">tiled.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_profile</span>
 
 <span class="n">cat</span> <span class="o">=</span> <span class="n">from_profile</span><span class="p">(</span><span class="s2">"polar"</span><span class="p">)[</span><span class="s2">"raw"</span><span class="p">]</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">2025</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">2025</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

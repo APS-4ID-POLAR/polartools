@@ -40,7 +40,6 @@ Attributes
    polartools.mca.POLARIZATION_ATOL
    polartools.mca.DICHRO_STREAM_PATH
    polartools.mca.MAX_POLARIZATION_PERIOD
-   polartools.mca.SAME_X_STEPS
    polartools.mca.COMPUTED_MONITORS
    polartools.mca.TREND_POINT_AXIS
    polartools.mca.TREND_FRAME_AXIS
@@ -60,8 +59,6 @@ Functions
 .. autoapisummary::
 
    polartools.mca.is_multi_frame_scan
-   polartools.mca.scan_axis_field
-   polartools.mca.hint_scalar
    polartools.mca.stream_length
    polartools.mca.polarization_period
    polartools.mca.rows_per_dichro_point
@@ -69,9 +66,7 @@ Functions
    polartools.mca.primary_fields
    polartools.mca.read_primary_field
    polartools.mca.infer_bin_range
-   polartools.mca.stack_mean
    polartools.mca.write_aligned_columns
-   polartools.mca.same_grid
    polartools.mca.frame_pairs
    polartools.mca.divide_spectrum
    polartools.mca.recorded_scale
@@ -139,10 +134,6 @@ Module Contents
    :value: 16
 
 
-.. py:data:: SAME_X_STEPS
-   :value: 0.5
-
-
 .. py:function:: is_multi_frame_scan(spectrum: pathlib.Path) -> bool
 
    
@@ -164,63 +155,6 @@ Module Contents
    records no counter and is one frame per point throughout, and ``False``
    for anything unreadable: this decides a colour, and a colour is not worth
    an exception.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: scan_axis_field(master: pathlib.Path | None, fields: list[str]) -> str | None
-
-   
-   The field this scan stepped, out of those *fields* actually holds.
-
-   The scan's own hints first and its ``motors`` metadata second -- the order
-   ``scan_viewer.scan_x_field`` uses -- so an energy scan opens on ``energy``
-   and a ``lup`` on ``Samp_x`` without either being written down here. That
-   matters more than it looks: the sample-motor scans record no ``energy``
-   field at all, so an axis hardcoded to energy would be dead on them.
-
-   ``None`` when the scan names no axis these fields carry, which is also
-   what a missing master gives.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: hint_scalar(master: pathlib.Path | None, key: str) -> str
-
-   
-   One ``key: value`` line of the scan's hints, as text, or ``""``.
-
-   ``_scan_viewer_base._yaml_scalar`` for the one shape needed here -- the
-   ``polarization: dichro`` line -- read here for the import-cycle reason
-   given above :func:`_yaml_block_items`.
 
 
 
@@ -438,38 +372,6 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: stack_mean(pieces: list[numpy.ndarray]) -> numpy.ndarray
-
-   
-   Mean of several 1-D arrays of unequal length, padding with NaN.
-
-   The same function, and the same reasoning, as ``scan_viewer.stack_mean``.
-   It is copied rather than imported because ``scan_viewer`` imports *this*
-   module, so the dependency cannot run the other way.
-
-   Row by row, never by interpolation: repeated scans step the same points,
-   and one stopped part way is then simply short. A short scan leaves NaN
-   where it did not reach, which is not the same as zero -- the mean over the
-   tail is over the scans that got there, and a point no scan reached comes
-   back NaN and is left off the plot.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
 .. py:function:: write_aligned_columns(path: pathlib.Path, names: list[str], columns: list[numpy.ndarray], header: list[str]) -> None
 
    
@@ -488,33 +390,6 @@ Module Contents
    value that is NaN is written ``nan`` instead: a curve normalized by a
    monitor that read zero has real holes in it, and "nothing was measured
    here" must not look like "this curve stopped earlier".
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: same_grid(first: numpy.ndarray, second: numpy.ndarray) -> bool
-
-   
-   Whether two X columns step the same points, over the length they share.
-
-   :data:`SAME_X_STEPS` of a step is the tolerance. Shaped after
-   ``scan_viewer.same_grid``; the point of it here is only to decide whether
-   averaging the two is honest, so a disagreement is reported rather than
-   acted on.
 
 
 

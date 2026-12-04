@@ -30,14 +30,7 @@ Attributes
 .. autoapisummary::
 
    polartools.diffraction.rng
-
-
-Classes
--------
-
-.. autoapisummary::
-
-   polartools.diffraction.Model
+   polartools.diffraction.PR_FIELDS
 
 
 Functions
@@ -45,7 +38,6 @@ Functions
 
 .. autoapisummary::
 
-   polartools.diffraction.fit_peak
    polartools.diffraction.load_info
    polartools.diffraction.fit_series
    polartools.diffraction.load_series
@@ -63,114 +55,6 @@ Module Contents
 ---------------
 
 .. py:data:: rng
-
-.. py:class:: Model(*args, **kwds)
-
-   Bases: :py:obj:`enum.Enum`
-
-
-   
-   Create a collection of name/value pairs.
-
-   Example enumeration:
-
-   >>> class Color(Enum):
-   ...     RED = 1
-   ...     BLUE = 2
-   ...     GREEN = 3
-
-   Access them by:
-
-   - attribute access:
-
-     >>> Color.RED
-     <Color.RED: 1>
-
-   - value lookup:
-
-     >>> Color(1)
-     <Color.RED: 1>
-
-   - name lookup:
-
-     >>> Color['RED']
-     <Color.RED: 1>
-
-   Enumerations can be iterated over, and know how many members they have:
-
-   >>> len(Color)
-   3
-
-   >>> list(Color)
-   [<Color.RED: 1>, <Color.BLUE: 2>, <Color.GREEN: 3>]
-
-   Methods can be added to enumerations, and members can have their own
-   attributes -- see the documentation for details.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-   .. py:attribute:: Gaussian
-
-
-   .. py:attribute:: Lorentzian
-
-
-   .. py:attribute:: PseudoVoigt
-
-
-.. py:function:: fit_peak(xdata, ydata, model=Model.Gaussian)
-
-   
-   Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.
-
-   Uses lmfit (https://lmfit.github.io/lmfit-py/).
-
-   :Parameters:
-
-       **xdata** : iterable
-           List of x-axis values.
-
-       **yydata** : iterable
-           List of y-axis values.
-
-       **model: enumeration**
-           fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt
-
-
-
-   :Returns:
-
-       **fit** : lmfit ModelResult class
-           Contains the fit results. See:
-           https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
 
 .. py:function:: load_info(scan_id, info, source=None, **kwargs)
 
@@ -451,6 +335,10 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
+.. py:data:: PR_FIELDS
+   :value: ('pr2_pzt_localdc', 'pr2_pzt_localDC')
+
+
 .. py:function:: load_mesh(scan, scan_range, source=None, log=False, mrange='reduced', detector=None, **kwargs)
 
    
@@ -511,7 +399,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: load_dichromesh(scan, scan_range, source=None, detector=None, **kwargs)
+.. py:function:: load_dichromesh(scan, scan_range, source=None, log=False, mrange='reduced', detector=None, **kwargs)
 
    
    Load dichromesh generates input array for plot_2d from mesh scans with
@@ -530,6 +418,12 @@ Module Contents
 
        **source** : databroker database, name of the spec file, or 'csv'
            Note that applicable kwargs depend on this selection.
+
+       **log: boolean**
+           If True, z-axis plotted in logarithmic scale.
+
+       **mrange: string**
+           Accepted for symmetry with :func:`load_mesh`; not used.
 
        **kwargs**
            The necessary kwargs are passed to the loading and fitting functions

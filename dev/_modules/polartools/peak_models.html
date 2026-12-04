@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>polartools.peak_models &#8212; polartools</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/polartools/peak_models';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">polartools</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../api/polartools/index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../release-history.html">
+    Release history
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api/polartools/index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../release-history.html">
+    Release history
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">polartools.peak_models</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for polartools.peak_models</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Peak line shapes and the lmfit fits built on them.</span>
+
+<span class="sd">.. autosummary::</span>
+<span class="sd">    ~Model</span>
+<span class="sd">    ~fit_peak</span>
+<span class="sd">    ~fit_peaks</span>
+<span class="sd">    ~lorentzian2</span>
+<span class="sd">    ~Lorentzian2Model</span>
+
+<span class="sd">:func:`fit_peak` and :class:`Model` are what :mod:`polartools.diffraction`</span>
+<span class="sd">has always offered, and are re-exported from there. They live here, with the</span>
+<span class="sd">multi-peak :func:`fit_peaks` the scan viewer's fits run on</span>
+<span class="sd">(:mod:`polartools.scan_analysis`), so that the viewer gets lmfit without</span>
+<span class="sd">paying for what ``diffraction`` imports -- pyplot, ``plt.ion()``, spec2nexus</span>
+<span class="sd">and xarray, over a second at startup. This module imports numpy and lmfit and</span>
+<span class="sd">nothing else.</span>
+
+<span class="sd">Every model is lmfit's own (``GaussianModel``, ``LorentzianModel``,</span>
+<span class="sd">``PseudoVoigtModel``) except the squared Lorentzian, which lmfit lacks and</span>
+<span class="sd">:class:`Lorentzian2Model` adds on the same terms: ``amplitude`` is the area,</span>
+<span class="sd">``sigma`` the width parameter, and ``fwhm`` and ``height`` derived from them.</span>
+<span class="sd">The pseudo-Voigt's ``fraction`` is lmfit's: the Lorentzian share of the</span>
+<span class="sd">**area**, both halves at one FWHM.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">lmfit</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">GaussianModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">LorentzianModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">PseudoVoigtModel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">guess_from_peak</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">update_param_vals</span>
+
+<span class="c1"># Each shape's area over height x FWHM, the integral of the unit-height,</span>
+<span class="c1"># unit-FWHM profile. The pseudo-Voigt's depends on its fraction -- see</span>
+<span class="c1"># _area_expr.</span>
+<span class="n">GAUSS_AREA</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">))))</span>
+<span class="n">LORENTZ_AREA</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+<span class="n">LORENTZ2_AREA</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="mf">4.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)))</span>
+<span class="n">_TINY</span> <span class="o">=</span> <span class="mf">1.0e-15</span>
+<span class="n">_FWHM_PER_SIGMA_L2</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="lorentzian2">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.lorentzian2">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">lorentzian2</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">amplitude</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">center</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Squared Lorentzian of area *amplitude*.</span>
+
+<span class="sd">    ``2 * amplitude / (pi * sigma) / (1 + ((x - center) / sigma)**2)**2``,</span>
+<span class="sd">    whose FWHM is ``2 * sigma * sqrt(sqrt(2) - 1)`` and whose height is</span>
+<span class="sd">    ``2 * amplitude / (pi * sigma)``. This is lmfit's ``moffat`` at</span>
+<span class="sd">    ``beta = 2`` with the amplitude made the area, as it is for every other</span>
+<span class="sd">    shape here, rather than the height.</span>
+<span class="sd">    """</span>
+    <span class="n">sigma</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">_TINY</span><span class="p">,</span> <span class="n">sigma</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="mf">2.0</span>
+        <span class="o">*</span> <span class="n">amplitude</span>
+        <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">sigma</span><span class="p">)</span>
+        <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="p">((</span><span class="n">x</span> <span class="o">-</span> <span class="n">center</span><span class="p">)</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="Lorentzian2Model">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.Lorentzian2Model">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Lorentzian2Model</span><span class="p">(</span><span class="n">lmfit</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""lmfit model of :func:`lorentzian2`, with ``fwhm`` and ``height``."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">independent_vars</span><span class="o">=</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,),</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">nan_policy</span><span class="o">=</span><span class="s2">"raise"</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="n">lorentzian2</span><span class="p">,</span>
+            <span class="n">independent_vars</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">independent_vars</span><span class="p">),</span>
+            <span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">,</span>
+            <span class="n">nan_policy</span><span class="o">=</span><span class="n">nan_policy</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_param_hint</span><span class="p">(</span><span class="s2">"sigma"</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_param_hint</span><span class="p">(</span>
+            <span class="s2">"fwhm"</span><span class="p">,</span> <span class="n">expr</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_FWHM_PER_SIGMA_L2</span><span class="si">!r}</span><span class="s2">*</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">sigma"</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_param_hint</span><span class="p">(</span>
+            <span class="s2">"height"</span><span class="p">,</span>
+            <span class="n">expr</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mf">2.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="si">!r}</span><span class="s2">*</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">amplitude/max(</span><span class="si">{</span><span class="n">_TINY</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">sigma)"</span><span class="p">,</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="Lorentzian2Model.guess">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.Lorentzian2Model.guess">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">guess</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">negative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Estimate initial parameters, as lmfit's Lorentzian does."""</span>
+        <span class="n">pars</span> <span class="o">=</span> <span class="n">guess_from_peak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">negative</span><span class="p">,</span> <span class="n">ampscale</span><span class="o">=</span><span class="mf">1.25</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">update_param_vals</span><span class="p">(</span><span class="n">pars</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefix</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="Model">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.Model">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Model</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The peak shapes :func:`fit_peak` and :func:`fit_peaks` can fit."""</span>
+
+    <span class="n">Gaussian</span> <span class="o">=</span> <span class="n">GaussianModel</span>
+    <span class="n">Lorentzian</span> <span class="o">=</span> <span class="n">LorentzianModel</span>
+    <span class="n">PseudoVoigt</span> <span class="o">=</span> <span class="n">PseudoVoigtModel</span>
+    <span class="n">Lorentzian2</span> <span class="o">=</span> <span class="n">Lorentzian2Model</span></div>
+
+
+
+<span class="n">_FWHM_PER_SIGMA</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">))),</span>
+    <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span>
+    <span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span>
+    <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian2</span><span class="p">:</span> <span class="n">_FWHM_PER_SIGMA_L2</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_area_expr</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">Model</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``amplitude`` (the area) from ``height`` and ``fwhm``, as an expr.</span>
+
+<span class="sd">    ``abs`` because nothing need hold an unbounded fit's width positive:</span>
+<span class="sd">    every profile here is even in its width, so the sign is the solver's</span>
+<span class="sd">    business, and a negative one is for the caller to refuse.</span>
+<span class="sd">    """</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">height*abs(</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">fwhm)"</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">:</span>
+        <span class="n">f</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">fraction"</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">/((1-</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">)/</span><span class="si">{</span><span class="n">GAUSS_AREA</span><span class="si">!r}</span><span class="s2">+</span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">LORENTZ_AREA</span><span class="si">!r}</span><span class="s2">)"</span>
+    <span class="n">factor</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">:</span> <span class="n">GAUSS_AREA</span><span class="p">,</span>
+        <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian</span><span class="p">:</span> <span class="n">LORENTZ_AREA</span><span class="p">,</span>
+        <span class="n">Model</span><span class="o">.</span><span class="n">Lorentzian2</span><span class="p">:</span> <span class="n">LORENTZ2_AREA</span><span class="p">,</span>
+    <span class="p">}[</span><span class="n">model</span><span class="p">]</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">*</span><span class="si">{</span><span class="n">factor</span><span class="si">!r}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_finite</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">ydata</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ydata</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">x</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="fit_peaks">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.fit_peaks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_peaks</span><span class="p">(</span>
+    <span class="n">xdata</span><span class="p">,</span>
+    <span class="n">ydata</span><span class="p">,</span>
+    <span class="n">seeds</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">,</span>
+    <span class="n">slope</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">intercept</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">vary_fraction</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">bounds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">method</span><span class="o">=</span><span class="s2">"leastsq"</span><span class="p">,</span>
+    <span class="n">max_nfev</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Fit ``len(seeds)`` peaks of one shape over one sloping line.</span>
+
+<span class="sd">    Unlike :func:`fit_peak`, which leaves lmfit to guess, every starting</span>
+<span class="sd">    value is given, and each peak is solved for its ``height`` and ``fwhm``</span>
+<span class="sd">    directly -- ``amplitude`` (the area) and ``sigma`` follow from them as</span>
+<span class="sd">    lmfit constraints and so still carry propagated uncertainties. The</span>
+<span class="sd">    height is signed, so a dip fits as readily as a peak.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    xdata, ydata : array-like</span>
+<span class="sd">        The data. Points where either is not finite are left out.</span>
+<span class="sd">    seeds : list of (height, center, fwhm)</span>
+<span class="sd">        One starting point per peak.</span>
+<span class="sd">    model : Model</span>
+<span class="sd">        The shape of every peak.</span>
+<span class="sd">    slope, intercept : float</span>
+<span class="sd">        Starting values for the shared line ``slope * x + intercept``.</span>
+<span class="sd">    fraction : float</span>
+<span class="sd">        Pseudo-Voigt only: the starting Lorentzian area fraction.</span>
+<span class="sd">    vary_fraction : bool</span>
+<span class="sd">        Pseudo-Voigt only: fit the fraction, or hold it at *fraction*.</span>
+<span class="sd">    bounds : dict, optional</span>
+<span class="sd">        ``{name: (min, max)}`` for any of ``height``, ``center``, ``fwhm``</span>
+<span class="sd">        and ``fraction``, applied to every peak. Anything not named is</span>
+<span class="sd">        unbounded -- the fraction included, unlike lmfit's default.</span>
+<span class="sd">    method : str</span>
+<span class="sd">        lmfit's fitting method: ``"leastsq"`` (Levenberg-Marquardt) or</span>
+<span class="sd">        ``"least_squares"`` (trust region, which honours bounds natively).</span>
+<span class="sd">    max_nfev : int, optional</span>
+<span class="sd">        lmfit's cap on function evaluations.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    fit : lmfit ModelResult</span>
+<span class="sd">        The parameters of a single peak carry lmfit's usual names</span>
+<span class="sd">        (``height``, ``center``, ``fwhm``, ``amplitude``, ``sigma``,</span>
+<span class="sd">        ``fraction``, ``slope``, ``intercept``); with several peaks each</span>
+<span class="sd">        is prefixed ``p1_``, ``p2_``, ... in the order of *seeds*.</span>
+<span class="sd">    """</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">_finite</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">ydata</span><span class="p">)</span>
+    <span class="n">bounds</span> <span class="o">=</span> <span class="n">bounds</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>
+    <span class="n">prefixes</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">]</span> <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"p</span><span class="si">{</span><span class="n">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">_"</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)]</span>
+    <span class="n">composite</span> <span class="o">=</span> <span class="n">LinearModel</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="p">:</span>
+        <span class="n">composite</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">prefix</span><span class="p">)</span> <span class="o">+</span> <span class="n">composite</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="n">composite</span><span class="o">.</span><span class="n">make_params</span><span class="p">(</span><span class="n">slope</span><span class="o">=</span><span class="n">slope</span><span class="p">,</span> <span class="n">intercept</span><span class="o">=</span><span class="n">intercept</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">fwhm</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">prefixes</span><span class="p">,</span> <span class="n">seeds</span><span class="p">):</span>
+        <span class="n">named</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"height"</span><span class="p">:</span> <span class="n">height</span><span class="p">,</span> <span class="s2">"center"</span><span class="p">:</span> <span class="n">center</span><span class="p">,</span> <span class="s2">"fwhm"</span><span class="p">:</span> <span class="n">fwhm</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">model</span> <span class="ow">is</span> <span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">:</span>
+            <span class="n">named</span><span class="p">[</span><span class="s2">"fraction"</span><span class="p">]</span> <span class="o">=</span> <span class="n">fraction</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">named</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">par</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="n">name</span><span class="p">]</span>
+            <span class="c1"># Out of lmfit's constraint first -- height and fwhm are derived</span>
+            <span class="c1"># in its models -- and only then given a value and bounds.</span>
+            <span class="n">par</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">expr</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+            <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">bounds</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">))</span>
+            <span class="n">par</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+                <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">vary</span><span class="o">=</span><span class="n">vary_fraction</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"fraction"</span> <span class="k">else</span> <span class="kc">True</span><span class="p">,</span>
+                <span class="nb">min</span><span class="o">=</span><span class="n">low</span><span class="p">,</span>
+                <span class="nb">max</span><span class="o">=</span><span class="n">high</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">params</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"sigma"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+            <span class="n">expr</span><span class="o">=</span><span class="sa">f</span><span class="s2">"abs(</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">fwhm)/</span><span class="si">{</span><span class="n">_FWHM_PER_SIGMA</span><span class="p">[</span><span class="n">model</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="nb">min</span><span class="o">=-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">params</span><span class="p">[</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">"amplitude"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+            <span class="n">expr</span><span class="o">=</span><span class="n">_area_expr</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prefix</span><span class="p">),</span> <span class="nb">min</span><span class="o">=-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="p">)</span>
+    <span class="c1"># scipy's own finite-difference step (relative sqrt(eps)) rather than</span>
+    <span class="c1"># lmfit's epsfcn=1e-10 (relative 1e-5): a centre far from zero against a</span>
+    <span class="c1"># narrow width -- a motor at 6.04 mm, a peak 0.002 wide -- turns lmfit's</span>
+    <span class="c1"># step into 3% of the FWHM, and the Jacobian, and so the answer and its</span>
+    <span class="c1"># errors, coarsen with it. least_squares already uses scipy's.</span>
+    <span class="n">fit_kws</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"epsfcn"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span> <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"leastsq"</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="n">composite</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
+        <span class="n">y</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">max_nfev</span><span class="o">=</span><span class="n">max_nfev</span><span class="p">,</span> <span class="n">fit_kws</span><span class="o">=</span><span class="n">fit_kws</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="fit_peak">
+<a class="viewcode-back" href="../../api/polartools/peak_models/index.html#polartools.peak_models.fit_peak">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_peak</span><span class="p">(</span>
+    <span class="n">xdata</span><span class="p">,</span>
+    <span class="n">ydata</span><span class="p">,</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">,</span>
+    <span class="n">signed</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">fwhm</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</span>
+
+<span class="sd">    Uses lmfit (https://lmfit.github.io/lmfit-py/). The peak sits on a</span>
+<span class="sd">    sloping line, ``slope * x + intercept``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    xdata : iterable</span>
+<span class="sd">        List of x-axis values.</span>
+<span class="sd">    ydata : iterable</span>
+<span class="sd">        List of y-axis values. Points where either value is NaN or</span>
+<span class="sd">        infinite are left out of the fit.</span>
+<span class="sd">    model: enumeration</span>
+<span class="sd">        fit model: model = Model.Gaussian (default), Model.Lorentzian,</span>
+<span class="sd">        Model.PseudoVoigt, Model.Lorentzian2 (squared Lorentzian; see</span>
+<span class="sd">        :func:`lorentzian2`).</span>
+<span class="sd">    signed : bool</span>
+<span class="sd">        False (default): lmfit's own guess, with the amplitude held</span>
+<span class="sd">        non-negative -- a peak, never a dip. True: seeded instead from the</span>
+<span class="sd">        point furthest from the straight line through the two end points,</span>
+<span class="sd">        keeping its sign, and the height left free, so a dip fits a</span>
+<span class="sd">        negative height; solved by :func:`fit_peaks`.</span>
+<span class="sd">    fwhm : float, optional</span>
+<span class="sd">        Starting FWHM. By default lmfit's guess, or a tenth of the X range</span>
+<span class="sd">        when *signed*.</span>
+<span class="sd">    fraction : float, optional</span>
+<span class="sd">        Pseudo-Voigt only: hold the Lorentzian area fraction at this value</span>
+<span class="sd">        rather than fitting it.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    fit : lmfit ModelResult class</span>
+<span class="sd">        Contains the fit results. See:</span>
+<span class="sd">        https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class</span>
+<span class="sd">    """</span>
+    <span class="n">xdata</span><span class="p">,</span> <span class="n">ydata</span> <span class="o">=</span> <span class="n">_finite</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">ydata</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">signed</span><span class="p">:</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="n">xs</span><span class="p">,</span> <span class="n">ys</span> <span class="o">=</span> <span class="n">xdata</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">ydata</span><span class="p">[</span><span class="n">order</span><span class="p">]</span>
+        <span class="n">span</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">ys</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">ys</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="n">span</span>
+        <span class="n">intercept</span> <span class="o">=</span> <span class="n">ys</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">slope</span> <span class="o">*</span> <span class="n">xs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">residual</span> <span class="o">=</span> <span class="n">ys</span> <span class="o">-</span> <span class="p">(</span><span class="n">slope</span> <span class="o">*</span> <span class="n">xs</span> <span class="o">+</span> <span class="n">intercept</span><span class="p">)</span>
+        <span class="n">tallest</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">residual</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="n">fit_peaks</span><span class="p">(</span>
+            <span class="n">xs</span><span class="p">,</span>
+            <span class="n">ys</span><span class="p">,</span>
+            <span class="p">[(</span><span class="n">residual</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">xs</span><span class="p">[</span><span class="n">tallest</span><span class="p">],</span> <span class="n">fwhm</span> <span class="ow">or</span> <span class="n">span</span> <span class="o">/</span> <span class="mf">10.0</span><span class="p">)],</span>
+            <span class="n">model</span><span class="p">,</span>
+            <span class="n">slope</span><span class="o">=</span><span class="n">slope</span><span class="p">,</span>
+            <span class="n">intercept</span><span class="o">=</span><span class="n">intercept</span><span class="p">,</span>
+            <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span> <span class="k">if</span> <span class="n">fraction</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">fraction</span><span class="p">,</span>
+            <span class="n">vary_fraction</span><span class="o">=</span><span class="n">fraction</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">bounds</span><span class="o">=</span><span class="p">{</span><span class="s2">"fraction"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)},</span>
+        <span class="p">)</span>
+
+    <span class="n">peak_mod</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>
+    <span class="n">background</span> <span class="o">=</span> <span class="n">lmfit</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">LinearModel</span><span class="p">()</span>
+    <span class="n">mod</span> <span class="o">=</span> <span class="n">peak_mod</span> <span class="o">+</span> <span class="n">background</span>
+    <span class="n">pars</span> <span class="o">=</span> <span class="n">background</span><span class="o">.</span><span class="n">make_params</span><span class="p">(</span><span class="n">intercept</span><span class="o">=</span><span class="n">ydata</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">slope</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">pars</span> <span class="o">+=</span> <span class="n">peak_mod</span><span class="o">.</span><span class="n">guess</span><span class="p">(</span><span class="n">ydata</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">xdata</span><span class="p">)</span>
+    <span class="n">pars</span><span class="p">[</span><span class="s2">"sigma"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">pars</span><span class="p">[</span><span class="s2">"amplitude"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">fwhm</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pars</span><span class="p">[</span><span class="s2">"sigma"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">fwhm</span> <span class="o">/</span> <span class="n">_FWHM_PER_SIGMA</span><span class="p">[</span><span class="n">model</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">fraction</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pars</span><span class="p">[</span><span class="s2">"fraction"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">fraction</span><span class="p">,</span> <span class="n">vary</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="n">fit</span> <span class="o">=</span> <span class="n">mod</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">ydata</span><span class="p">,</span> <span class="n">pars</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">xdata</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">fit</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, UChicago Argonne, LLC.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

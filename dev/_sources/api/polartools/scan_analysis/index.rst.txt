@@ -8,9 +8,9 @@ polartools.scan_analysis
    Reduce scans read from master files: grids, contrasts, averages, fits.
 
    Mesh-scan grids, the four-quadrant (dichro) and lock-in XMCD reductions,
-   grouping and averaging of repeated scans, curve statistics, the scipy peak
+   grouping and averaging of repeated scans, curve statistics, the lmfit peak
    fits, curve arithmetic, trends and column export. Builds on
-   :mod:`polartools.master_file`.
+   :mod:`polartools.master_file` and, for the fits, :mod:`polartools.peak_models`.
 
    This is the analysis the scan viewer (:mod:`polartools.gui.scan_viewer`)
    runs, moved out of it unchanged (#135) so that notebooks get the same
@@ -47,7 +47,10 @@ Attributes
    polartools.scan_analysis.BASELINE_TREND_NOISE
    polartools.scan_analysis.BASELINE_TREND_SNR
    polartools.scan_analysis.GRID_LEVEL_MARGIN
+   polartools.scan_analysis.PEAK_MIX_FIXED
    polartools.scan_analysis.PEAK_SHAPES
+   polartools.scan_analysis.PEAK_MODELS
+   polartools.scan_analysis.PEAK_ERRORS
    polartools.scan_analysis.PEAK_MIX
    polartools.scan_analysis.PEAK_MIX_RAIL
    polartools.scan_analysis.PEAK_FIT_MIN_POINTS
@@ -68,9 +71,12 @@ Functions
    polartools.scan_analysis.lone_dropouts
    polartools.scan_analysis.grid_stats
    polartools.scan_analysis.step_groups
+   polartools.scan_analysis.mean_and_error
+   polartools.scan_analysis.stack_stats
    polartools.scan_analysis.stack_mean
    polartools.scan_analysis.group_curve
    polartools.scan_analysis.collect_uniques
+   polartools.scan_analysis.raw_absorption
    polartools.scan_analysis.absorption
    polartools.scan_analysis.reduce_dichro
    polartools.scan_analysis.reduce_lockin
@@ -355,6 +361,12 @@ Module Contents
    curve that looked fine. Length, not depth, is what tells the two apart --
    scan 89's one dead row is 5% of a 20-point scan and still a spike.
 
+   A first or last row has only one neighbour, and the missing one counts as
+   live, so a dead end point is masked. Whether it is a spike or the edge of
+   a dump that carries on into the next scan cannot be told from this file,
+   and left in it ends the normalised curve on a spike that sets the whole
+   y-range; masking it hides at most one row of a dump.
+
    Neighbours are the rows either side *in acquisition order*, so this wants
    one file's column at a time: run two files together and the join would
    stand one scan's last row next to another's first.
@@ -441,16 +453,71 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: stack_mean(pieces: list[numpy.ndarray], rows: int) -> numpy.ndarray
+.. py:function:: mean_and_error(values) -> tuple[numpy.ndarray, numpy.ndarray]
 
    
-   The mean of *pieces* row by row over *rows*, counting only the finite.
+   Mean and standard error of stacked repeats (axis 0), finite values only.
+
+   A repeat that reads inf or NaN at a point -- a dead monitor, a row it
+   never reached -- is left out of that point rather than spoiling it, and
+   a point with no finite value stays NaN. The error is the sample standard
+   deviation (``ddof=1``) over the square root of the count, and NaN where
+   fewer than two repeats are finite: one value has no spread to estimate,
+   and a zero there would read as a perfectly known point. Shared with
+   :func:`polartools.absorption.load_multi_xas` and its kin.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stack_stats(pieces: list[numpy.ndarray], rows: int | None = None) -> tuple[numpy.ndarray, numpy.ndarray]
+
+   
+   :func:`mean_and_error` of *pieces* row by row, padded to *rows*.
 
    A measurement stopped part way leaves its last rows short, so a row only
    some of the pieces reached is the mean of those and a row none of them
    reached comes back NaN -- never a short piece quietly read as zero.
-   Shared by the repeats within one scan and the repeats across several,
-   which are the same reduction asked for twice.
+   Row by row, never by interpolation: repeats step the same points. *rows*
+   defaults to the longest piece. Shared by the repeats within one scan,
+   the repeats across several and the spectrum viewer's frames, which are
+   the same reduction asked for three times.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stack_mean(pieces: list[numpy.ndarray], rows: int | None = None) -> numpy.ndarray
+
+   
+   The mean half of :func:`stack_stats`.
+
 
 
 
@@ -502,10 +569,40 @@ Module Contents
    
    The distinct settings in *values*, counting any two within *atol* as one.
 
-   ``process_data.collect_uniques`` verbatim. A readback never repeats
-   exactly, so the settings have to be found by distance; the first value of
-   each cluster is the one kept, which is why the result follows the sorted
-   order rather than the order measured.
+   ``process_data.collect_uniques``, but with the tolerance absolute: numpy's
+   default ``rtol`` adds 1e-5 of the value, 0.07 eV at 7 keV, which merged
+   neighbouring energies of a 0.1 eV scan and counted their rows twice. A
+   readback never repeats exactly, so the settings have to be found by
+   distance; the first value of each cluster is the one kept, which is why
+   the result follows the sorted order rather than the order measured.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: raw_absorption(detector, monitor, transmission: bool) -> numpy.ndarray
+
+   
+   ``log(monitor/detector)`` in transmission, ``detector/monitor`` else.
+
+   The one formula both the library loaders (:mod:`polartools.absorption`)
+   and the scan viewer use. Infinities are kept and numpy warns about them;
+   :func:`absorption` is the viewer's masked form. It lives here rather than
+   in :mod:`polartools.absorption` so the viewer need not import that module,
+   which costs seconds at start-up.
 
 
 
@@ -527,7 +624,7 @@ Module Contents
 .. py:function:: absorption(detector: numpy.ndarray, monitor: numpy.ndarray, transmission: bool) -> numpy.ndarray
 
    
-   ``log(monitor/detector)`` or ``detector/monitor``, NaN where not finite.
+   :func:`raw_absorption`, NaN where not finite.
 
    A dead I0 gives an infinity rather than an exception, and treating that as
    missing drops it out of a group's mean instead of poisoning the mean with
@@ -606,8 +703,13 @@ Module Contents
    s = +/-1::
 
        dc(s) = A + D*s                 ac(s) = k*(C + E*s)
-       xas   = mean([dc(+), dc(-)])    xncd  = ac(+) + ac(-)
-       xmucd = dc(+) - dc(-)           xmcd  = ac(+) - ac(-)
+       xas   = mean([dc(+), dc(-)])    xncd  = (ac(+) + ac(-)) / 2 = k*C
+       xmucd = dc(+) - dc(-)           xmcd  = (ac(+) - ac(-)) / 2 = k*E
+
+   XMCD and XNCD are halved so they mean what the dichro reduction's do --
+   the helicity difference averaged over the two fields -- and what
+   :func:`polartools.absorption.xmcd_average` returns as ``xmcd`` and
+   ``artifact``. Without it the lock-in panels read twice the dichro ones.
 
    *ac* is used exactly as handed in -- the caller has already subtracted
    :data:`ACOFF_FIELD` -- so it carries the lock-in's own units and gain,
@@ -884,7 +986,9 @@ Module Contents
    still the same grid as far as it got. The tolerance is a fraction of the
    scan's own step rather than an absolute distance, there being no one
    figure that suits an energy in keV and an angle in degrees at once; see
-   :data:`SAME_X_STEPS` for where the half comes from.
+   :data:`SAME_X_STEPS` for where the half comes from. With no step to
+   scale by -- one point, or a column that never moved -- the comparison
+   falls back to exact, as the spectrum viewer's copy of this did.
 
 
 
@@ -1035,7 +1139,8 @@ Module Contents
    half-max level (halfway between the curve's min and max) either side of
    the peak -- the same convention tools like SPEC's peak search use --
    rather than a fit, so they are ``None`` when the peak sits at an end of
-   the data (no crossing on that side).
+   the data (no crossing on that side). :func:`polartools.dichro_maps.peak_fwhm`
+   measures half maximum from zero instead, for line cuts about zero.
 
    These are the table's "Center"/"FWHM" columns. ``peak_fit`` below
    answers the same two questions by fitting a model instead, and fills
@@ -1067,7 +1172,13 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
+.. py:data:: PEAK_MIX_FIXED
+
 .. py:data:: PEAK_SHAPES
+
+.. py:data:: PEAK_MODELS
+
+.. py:data:: PEAK_ERRORS
 
 .. py:data:: PEAK_MIX
 
@@ -1106,6 +1217,12 @@ Module Contents
    is reckoned; they compare background models, not fits.) ``height`` is
    measured above that line, which is why it comes out below the curve's
    own maximum (46664 against 51863 on scan 32).
+
+   Solved by lmfit (:func:`polartools.peak_models.fit_peaks`), with
+   Levenberg-Marquardt, for the height and FWHM directly. Each of
+   ``fit_center``, ``fit_fwhm``, ``fit_height``, ``fit_area`` and
+   ``fit_eta`` has a ``_err`` partner: lmfit's one-sigma standard error,
+   ``None`` where it could not estimate one -- see PEAK_ERRORS.
 
    Every value is ``None`` when no trustworthy fit came back, which the
    table shows as a blank row and the export writes as ``(none)``. That
@@ -1179,6 +1296,9 @@ Module Contents
    the curve's own row shows five blank cells and the numbers appear on
    the peak rows underneath it. ``fit_slope``/``fit_offset`` are kept,
    because the shared line is what ``peak_model`` needs to draw the sum.
+   Each component carries its own ``_err`` keys, as ``peak_fit``
+   describes; they come from the joint fit's covariance, so two
+   components that overlap share the blame for it and both widen.
 
    Two things this cannot do, both measured and both in the tooltips.
 
@@ -1401,7 +1521,9 @@ Module Contents
    Named by their stats keys without the prefix all of them share, so a
    column can be matched by eye to the table heading it came from. The
    mixing only where there is one to report, on the same terms as that
-   table's own column -- see :func:`fit_columns`.
+   table's own column -- see :func:`fit_columns`. Each quantity is
+   followed by its uncertainty, ``height_err`` after ``height`` and so
+   on -- see PEAK_ERRORS.
 
 
 

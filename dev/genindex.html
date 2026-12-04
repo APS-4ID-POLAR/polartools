@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="_static/documentation_options.js?v=67e0a38a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1017,9 +1017,11 @@
 </li>
       <li><a href="api/polartools/gui/spectrum_viewer/index.html#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_lo_kev">fit_lo_kev (polartools.gui.spectrum_viewer.SpectrumViewerWindow attribute)</a>
 </li>
-      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.fit_peak">fit_peak() (in module polartools.diffraction)</a>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.fit_peak">fit_peak() (in module polartools.peak_models)</a>
 </li>
       <li><a href="api/polartools/gui/spectrum_viewer/index.html#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_peaks">fit_peaks (polartools.gui.spectrum_viewer.SpectrumViewerWindow attribute)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.fit_peaks">fit_peaks() (in module polartools.peak_models)</a>
 </li>
       <li><a href="api/polartools/gui/spectrum_viewer/index.html#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_results">fit_results (polartools.gui.spectrum_viewer.SpectrumViewerWindow attribute)</a>
 </li>
@@ -1093,7 +1095,9 @@
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.Model.Gaussian">Gaussian (polartools.diffraction.Model attribute)</a>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.GAUSS_AREA">GAUSS_AREA (in module polartools.peak_models)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Model.Gaussian">Gaussian (polartools.peak_models.Model attribute)</a>
 </li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.SharedRoi.geometryChanged">geometryChanged (polartools.gui.image_viewer.SharedRoi attribute)</a>
 </li>
@@ -1143,6 +1147,8 @@
 </li>
       <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.groups_for_frames">groups_for_frames() (in module polartools.process_flyscan)</a>
 </li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Lorentzian2Model.guess">guess() (polartools.peak_models.Lorentzian2Model method)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1161,10 +1167,10 @@
 </li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.hdf5_to_dataframe">hdf5_to_dataframe() (in module polartools.load_data)</a>
 </li>
-      <li><a href="api/polartools/image_stack/index.html#polartools.image_stack.HDF5PLUGIN_HINT">HDF5PLUGIN_HINT (in module polartools.image_stack)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/polartools/image_stack/index.html#polartools.image_stack.HDF5PLUGIN_HINT">HDF5PLUGIN_HINT (in module polartools.image_stack)</a>
+</li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.HDF_DEFAULT_FNAME_FORMAT">HDF_DEFAULT_FNAME_FORMAT (in module polartools.load_data)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.HDF_SUFFIXES">HDF_SUFFIXES (in module polartools.master_file)</a>
@@ -1174,8 +1180,6 @@
       <li><a href="api/polartools/spectrum_fit/index.html#polartools.spectrum_fit.ShapeFit.hi">hi (polartools.spectrum_fit.ShapeFit attribute)</a>
 </li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.Roi2DPlotDock.highlight">highlight (polartools.gui.image_viewer.Roi2DPlotDock attribute)</a>
-</li>
-      <li><a href="api/polartools/mca/index.html#polartools.mca.hint_scalar">hint_scalar() (in module polartools.mca)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.HUBER_HKL_FIELDS">HUBER_HKL_FIELDS (in module polartools.master_file)</a>
 </li>
@@ -1267,14 +1271,14 @@
 </li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.load_hdf5_master">load_hdf5_master() (in module polartools.load_data)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/process_images/index.html#polartools.process_images.load_images">load_images() (in module polartools.process_images)</a>
 </li>
       <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.load_info">load_info() (in module polartools.diffraction)</a>
 </li>
       <li><a href="api/polartools/absorption/index.html#polartools.absorption.load_lockin">load_lockin() (in module polartools.absorption)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.load_mesh">load_mesh() (in module polartools.diffraction)</a>
 </li>
       <li><a href="api/polartools/absorption/index.html#polartools.absorption.load_multi_dichro">load_multi_dichro() (in module polartools.absorption)</a>
@@ -1303,7 +1307,17 @@
 </li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.lookup_position">lookup_position() (in module polartools.load_data)</a>
 </li>
-      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.Model.Lorentzian">Lorentzian (polartools.diffraction.Model attribute)</a>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.LORENTZ2_AREA">LORENTZ2_AREA (in module polartools.peak_models)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.LORENTZ_AREA">LORENTZ_AREA (in module polartools.peak_models)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Model.Lorentzian">Lorentzian (polartools.peak_models.Model attribute)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Model.Lorentzian2">Lorentzian2 (polartools.peak_models.Model attribute)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.lorentzian2">lorentzian2() (in module polartools.peak_models)</a>
+</li>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Lorentzian2Model">Lorentzian2Model (class in polartools.peak_models)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1367,6 +1381,8 @@
 </li>
       <li><a href="api/polartools/mca/index.html#polartools.mca.MAX_TOTAL_FRAMES">MAX_TOTAL_FRAMES (in module polartools.mca)</a>
 </li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.mean_and_error">mean_and_error() (in module polartools.scan_analysis)</a>
+</li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.merge_grids">merge_grids() (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.mesh_step_count">mesh_step_count() (in module polartools.master_file)</a>
@@ -1393,7 +1409,7 @@
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.MODE_LOCKIN_POL">MODE_LOCKIN_POL (in module polartools.master_file)</a>
 </li>
-      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.Model">Model (class in polartools.diffraction)</a>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Model">Model (class in polartools.peak_models)</a>
 </li>
       <li>
     module
@@ -1432,6 +1448,8 @@
         <li><a href="api/polartools/master_file/index.html#module-polartools.master_file">polartools.master_file</a>
 </li>
         <li><a href="api/polartools/mca/index.html#module-polartools.mca">polartools.mca</a>
+</li>
+        <li><a href="api/polartools/peak_models/index.html#module-polartools.peak_models">polartools.peak_models</a>
 </li>
         <li><a href="api/polartools/pressure_calibration/index.html#module-polartools.pressure_calibration">polartools.pressure_calibration</a>
 </li>
@@ -1566,6 +1584,8 @@
       </ul></li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.pause_playback">pause_playback() (polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_ERRORS">PEAK_ERRORS (in module polartools.scan_analysis)</a>
+</li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.peak_fit">peak_fit() (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_FIT_MAX_HEIGHT">PEAK_FIT_MAX_HEIGHT (in module polartools.scan_analysis)</a>
@@ -1580,9 +1600,13 @@
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_MIX">PEAK_MIX (in module polartools.scan_analysis)</a>
 </li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_MIX_FIXED">PEAK_MIX_FIXED (in module polartools.scan_analysis)</a>
+</li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_MIX_RAIL">PEAK_MIX_RAIL (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.peak_model">peak_model() (in module polartools.scan_analysis)</a>
+</li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PEAK_MODELS">PEAK_MODELS (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.peak_parts">peak_parts() (in module polartools.scan_analysis)</a>
 </li>
@@ -1772,6 +1796,13 @@
 </li>
       </ul></li>
       <li>
+    polartools.peak_models
+
+      <ul>
+        <li><a href="api/polartools/peak_models/index.html#module-polartools.peak_models">module</a>
+</li>
+      </ul></li>
+      <li>
     polartools.pressure_calibration
 
       <ul>
@@ -1817,6 +1848,8 @@
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.PR_ATOL">PR_ATOL (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.PR_FIELD">PR_FIELD (in module polartools.master_file)</a>
+</li>
+      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.PR_FIELDS">PR_FIELDS (in module polartools.diffraction)</a>
 </li>
       <li><a href="api/polartools/absorption/index.html#polartools.absorption.pre_edge_background">pre_edge_background() (in module polartools.absorption)</a>
 </li>
@@ -1876,7 +1909,7 @@
 </li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.RoiPlotDock.projections">projections (polartools.gui.image_viewer.RoiPlotDock attribute)</a>
 </li>
-      <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.Model.PseudoVoigt">PseudoVoigt (polartools.diffraction.Model attribute)</a>
+      <li><a href="api/polartools/peak_models/index.html#polartools.peak_models.Model.PseudoVoigt">PseudoVoigt (polartools.peak_models.Model attribute)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.PVA_STREAMING_PATH">PVA_STREAMING_PATH (in module polartools.master_file)</a>
 </li>
@@ -1893,6 +1926,8 @@
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.RoiPlotDock.radio_stack">radio_stack (polartools.gui.image_viewer.RoiPlotDock attribute)</a>
 </li>
       <li><a href="api/polartools/mca/index.html#polartools.mca.SpectrumData.range_sum">range_sum() (polartools.mca.SpectrumData method)</a>
+</li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.raw_absorption">raw_absorption() (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.read_baseline">read_baseline() (in module polartools.master_file)</a>
 </li>
@@ -1956,10 +1991,10 @@
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.REDUCE_MONITORS">REDUCE_MONITORS (in module polartools.scan_analysis)</a>
 </li>
-      <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.reduce_position_stream">reduce_position_stream() (in module polartools.process_flyscan)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.reduce_position_stream">reduce_position_stream() (in module polartools.process_flyscan)</a>
+</li>
       <li><a href="api/polartools/mca/index.html#polartools.mca.SpectrumData.reduce_rows">reduce_rows() (polartools.mca.SpectrumData method)</a>
 </li>
       <li><a href="api/polartools/gui/spectrum_viewer/index.html#polartools.gui.spectrum_viewer.MonitorRoiWindow.refresh">refresh() (polartools.gui.spectrum_viewer.MonitorRoiWindow method)</a>
@@ -2038,18 +2073,10 @@
 <h2 id="S">S</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/polartools/mca/index.html#polartools.mca.same_grid">same_grid() (in module polartools.mca)</a>
-
-      <ul>
-        <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.same_grid">(in module polartools.scan_analysis)</a>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.same_grid">same_grid() (in module polartools.scan_analysis)</a>
 </li>
-      </ul></li>
-      <li><a href="api/polartools/mca/index.html#polartools.mca.SAME_X_STEPS">SAME_X_STEPS (in module polartools.mca)</a>
-
-      <ul>
-        <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.SAME_X_STEPS">(in module polartools.scan_analysis)</a>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.SAME_X_STEPS">SAME_X_STEPS (in module polartools.scan_analysis)</a>
 </li>
-      </ul></li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.sample_atol">sample_atol() (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.SAMPLE_STAGES">SAMPLE_STAGES (in module polartools.scan_analysis)</a>
@@ -2065,8 +2092,6 @@
 </li>
       </ul></li>
       <li><a href="api/polartools/gui/flyscan_dichro/index.html#polartools.gui.flyscan_dichro.SCALE_MODES">SCALE_MODES (in module polartools.gui.flyscan_dichro)</a>
-</li>
-      <li><a href="api/polartools/mca/index.html#polartools.mca.scan_axis_field">scan_axis_field() (in module polartools.mca)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.scan_groups">scan_groups() (in module polartools.scan_analysis)</a>
 </li>
@@ -2150,12 +2175,12 @@
 </li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.show_meta">show_meta() (in module polartools.load_data)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.show_readout">show_readout() (polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.show_roi_menu">show_roi_menu() (polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.showEvent">showEvent() (polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
       <li><a href="api/polartools/spectrum_fit/index.html#polartools.spectrum_fit.PeakSpec.sigma">sigma (polartools.spectrum_fit.PeakSpec attribute)</a>
@@ -2169,6 +2194,8 @@
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.SINGLE_FRAME_KEYS">SINGLE_FRAME_KEYS (in module polartools.gui.image_viewer)</a>
 </li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.SharedRoi.size">size() (polartools.gui.image_viewer.SharedRoi method)</a>
+</li>
+      <li><a href="api/polartools/dichro_maps/index.html#polartools.dichro_maps.smooth_map">smooth_map() (in module polartools.dichro_maps)</a>
 </li>
       <li><a href="api/polartools/gui/scan_viewer/index.html#polartools.gui.scan_viewer.SOFTGLUE_COLOR">SOFTGLUE_COLOR (in module polartools.gui.scan_viewer)</a>
 </li>
@@ -2222,12 +2249,10 @@
         <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.stack">(polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
       </ul></li>
-      <li><a href="api/polartools/mca/index.html#polartools.mca.stack_mean">stack_mean() (in module polartools.mca)</a>
-
-      <ul>
-        <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_mean">(in module polartools.scan_analysis)</a>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_mean">stack_mean() (in module polartools.scan_analysis)</a>
 </li>
-      </ul></li>
+      <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.stack_stats">stack_stats() (in module polartools.scan_analysis)</a>
+</li>
       <li><a href="api/polartools/gui/image_viewer/index.html#polartools.gui.image_viewer.ImageViewerWindow.start_playback">start_playback() (polartools.gui.image_viewer.ImageViewerWindow method)</a>
 </li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.STATS_FIT_COLUMNS">STATS_FIT_COLUMNS (in module polartools.scan_analysis)</a>

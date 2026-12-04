@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -575,9 +575,9 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">METADATA_PATH</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPECTRUM_DATA_PATH</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">master_path_for_spectrum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_scan_info</span>
 
 
 <span class="n">NDATTR_PATH</span> <span class="o">=</span> <span class="s2">"entry/instrument/NDAttributes"</span>
@@ -635,7 +635,7 @@
     <span class="s2">"pr3_th"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="c1"># How far a retarder field must move to count as toggling: _scan_viewer_base's</span>
-<span class="c1"># PR_ATOL, copied for the import-cycle reason given above _yaml_block_items.</span>
+<span class="c1"># PR_ATOL (scan_analysis), kept here so the spectrum viewer need not import it.</span>
 <span class="n">POLARIZATION_ATOL</span> <span class="o">=</span> <span class="mf">0.1</span>
 <span class="c1"># The stream a dichro scan reduces into, one row per point. Only its length</span>
 <span class="c1"># is read here -- the rows per point -- never its values, which are the</span>
@@ -643,13 +643,6 @@
 <span class="n">DICHRO_STREAM_PATH</span> <span class="o">=</span> <span class="s2">"entry/instrument/bluesky/streams/dichro_monitor"</span>
 <span class="c1"># The longest polarization cycle looked for when the dichro stream is missing.</span>
 <span class="n">MAX_POLARIZATION_PERIOD</span> <span class="o">=</span> <span class="mi">16</span>
-
-
-<span class="c1"># How far two scans' X values may differ and still be averaged together, as a</span>
-<span class="c1"># fraction of one step. Relative and not absolute for the reason</span>
-<span class="c1"># scan_viewer.same_grid gives: no one figure suits an energy in keV and a motor</span>
-<span class="c1"># position in mm at once. Half a step apart is two different grids.</span>
-<span class="n">SAME_X_STEPS</span> <span class="o">=</span> <span class="mf">0.5</span>
 
 
 <span class="c1"># Keyed by (path, mtime, size), like _RESOLVE_CACHE: a listing re-asks about</span>
@@ -711,134 +704,6 @@
 
 
 <span class="c1"># -- What the master says the scan was --------------------------------------</span>
-<span class="c1">#</span>
-<span class="c1"># Read here rather than imported, which is the part worth explaining:</span>
-<span class="c1"># ``scan_viewer`` already does all of this and better, in read_scan_info and</span>
-<span class="c1"># read_stream, but it imports *this* module to open its "Load Spectrum..."</span>
-<span class="c1"># windows, so importing it back would be a cycle. This module already opens</span>
-<span class="c1"># the master for the point count and already owns PRIMARY_STREAM_PATH, so the</span>
-<span class="c1"># little that the trend pane needs lands here instead: the scanned axis, the</span>
-<span class="c1"># field names, and the values of a named field. The hint-resolution rule below</span>
-<span class="c1"># is deliberately the same one as scan_viewer's _resolve_hint_field, and</span>
-<span class="c1"># should be changed in step with it.</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_yaml_block_items</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Items of a one-level YAML list, as bluesky's metadata writes them.</span>
-
-<span class="sd">    No PyYAML, for the same reason :mod:`image_viewer` hand-parses the</span>
-<span class="sd">    detectors block: these are two fixed shapes written by one writer, not</span>
-<span class="sd">    arbitrary documents. ``motors`` is a tagged flat list::</span>
-
-<span class="sd">        !!python/tuple</span>
-<span class="sd">        - energy</span>
-
-<span class="sd">    and the ``dimensions`` entry of ``hints`` nests one level further, each</span>
-<span class="sd">    dimension pairing its axes with the stream they are in::</span>
-
-<span class="sd">        dimensions:</span>
-<span class="sd">        - !!python/tuple</span>
-<span class="sd">          - - energy</span>
-<span class="sd">          - primary</span>
-
-<span class="sd">    With *key* the block under ``key:`` is read and the doubly-dashed axis</span>
-<span class="sd">    lines are taken; without it the whole text is read as a flat list.</span>
-<span class="sd">    """</span>
-    <span class="n">lines</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">start</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
-                <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">:"</span>
-            <span class="p">)</span>
-        <span class="k">except</span> <span class="ne">StopIteration</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">[]</span>
-        <span class="c1"># The block ends at the next unindented key -- "monitor: ..." here.</span>
-        <span class="n">rest</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span>
-        <span class="n">end</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
-            <span class="p">(</span>
-                <span class="n">i</span>
-                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">line</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">line</span>
-            <span class="p">),</span>
-            <span class="nb">len</span><span class="p">(</span><span class="n">rest</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="n">lines</span> <span class="o">=</span> <span class="n">rest</span><span class="p">[:</span><span class="n">end</span><span class="p">]</span>
-        <span class="c1"># "- - energy" is the axis; "- primary" beside it is the stream.</span>
-        <span class="k">return</span> <span class="p">[</span>
-            <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="mi">4</span><span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span>
-            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"- - "</span><span class="p">)</span>
-        <span class="p">]</span>
-    <span class="k">return</span> <span class="p">[</span>
-        <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()[</span><span class="mi">2</span><span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span>
-        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"- "</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"- - "</span><span class="p">)</span>
-    <span class="p">]</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_meta_text</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""One metadata value as text, or ``""``."""</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-            <span class="n">meta</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">METADATA_PATH</span><span class="p">)</span>
-            <span class="n">node</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">meta</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s2">""</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">node</span><span class="p">[()]</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">""</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-
-
-<div class="viewcode-block" id="scan_axis_field">
-<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.scan_axis_field">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">scan_axis_field</span><span class="p">(</span><span class="n">master</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fields</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The field this scan stepped, out of those *fields* actually holds.</span>
-
-<span class="sd">    The scan's own hints first and its ``motors`` metadata second -- the order</span>
-<span class="sd">    ``scan_viewer.scan_x_field`` uses -- so an energy scan opens on ``energy``</span>
-<span class="sd">    and a ``lup`` on ``Samp_x`` without either being written down here. That</span>
-<span class="sd">    matters more than it looks: the sample-motor scans record no ``energy``</span>
-<span class="sd">    field at all, so an axis hardcoded to energy would be dead on them.</span>
-
-<span class="sd">    ``None`` when the scan names no axis these fields carry, which is also</span>
-<span class="sd">    what a missing master gives.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">master</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">hints</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"hints"</span><span class="p">)</span>
-    <span class="n">names</span> <span class="o">=</span> <span class="n">_yaml_block_items</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"dimensions"</span><span class="p">)</span> <span class="o">+</span> <span class="n">_yaml_block_items</span><span class="p">(</span>
-        <span class="n">_meta_text</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"motors"</span><span class="p">),</span> <span class="kc">None</span>
-    <span class="p">)</span>
-    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
-        <span class="c1"># A motor records its readback under its own name and its demand under</span>
-        <span class="c1"># a suffixed one; which exist depends on the motor.</span>
-        <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_user_setpoint"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_setpoint"</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">candidate</span>
-    <span class="k">return</span> <span class="kc">None</span></div>
-
-
-
-<div class="viewcode-block" id="hint_scalar">
-<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.hint_scalar">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">hint_scalar</span><span class="p">(</span><span class="n">master</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""One ``key: value`` line of the scan's hints, as text, or ``""``.</span>
-
-<span class="sd">    ``_scan_viewer_base._yaml_scalar`` for the one shape needed here -- the</span>
-<span class="sd">    ``polarization: dichro`` line -- read here for the import-cycle reason</span>
-<span class="sd">    given above :func:`_yaml_block_items`.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">master</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s2">""</span>
-    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"hints"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
-        <span class="n">name</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">sep</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">==</span> <span class="n">key</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-    <span class="k">return</span> <span class="s2">""</span></div>
-
 
 
 <div class="viewcode-block" id="stream_length">
@@ -1020,44 +885,15 @@
     <span class="n">tail</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">BIN_MASS_QUANTILE</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="n">low</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="n">tail</span><span class="p">))</span>
     <span class="n">high</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cumulative</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">tail</span><span class="p">))</span>
-
-    <span class="n">pad</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">)</span> <span class="o">*</span> <span class="n">BIN_RANGE_MARGIN</span><span class="p">)))</span>
-    <span class="n">low</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">low</span> <span class="o">-</span> <span class="n">pad</span><span class="p">)</span>
-    <span class="n">high</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">pad</span><span class="p">)</span>
     <span class="c1"># A single spike holds all the mass at one bin, and an empty-but-for-noise</span>
     <span class="c1"># file can put both ends in the same place: fall back to everything rather</span>
-    <span class="c1"># than open on a degenerate axis.</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span> <span class="k">if</span> <span class="n">high</span> <span class="o">&gt;</span> <span class="n">low</span> <span class="k">else</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span></div>
+    <span class="c1"># than open on a degenerate axis. Judged before padding, which would</span>
+    <span class="c1"># otherwise turn one bin into a three-bin window.</span>
+    <span class="k">if</span> <span class="n">high</span> <span class="o">&lt;=</span> <span class="n">low</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span><span class="p">,</span> <span class="n">last</span>
 
-
-
-<div class="viewcode-block" id="stack_mean">
-<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.stack_mean">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">stack_mean</span><span class="p">(</span><span class="n">pieces</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Mean of several 1-D arrays of unequal length, padding with NaN.</span>
-
-<span class="sd">    The same function, and the same reasoning, as ``scan_viewer.stack_mean``.</span>
-<span class="sd">    It is copied rather than imported because ``scan_viewer`` imports *this*</span>
-<span class="sd">    module, so the dependency cannot run the other way.</span>
-
-<span class="sd">    Row by row, never by interpolation: repeated scans step the same points,</span>
-<span class="sd">    and one stopped part way is then simply short. A short scan leaves NaN</span>
-<span class="sd">    where it did not reach, which is not the same as zero -- the mean over the</span>
-<span class="sd">    tail is over the scans that got there, and a point no scan reached comes</span>
-<span class="sd">    back NaN and is left off the plot.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">pieces</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">rows</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pieces</span><span class="p">)</span>
-    <span class="n">stack</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">pieces</span><span class="p">),</span> <span class="n">rows</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">piece</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pieces</span><span class="p">):</span>
-        <span class="n">stack</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:</span> <span class="n">piece</span><span class="o">.</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">piece</span>
-    <span class="n">counted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">stack</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="c1"># nansum of an all-NaN column is 0, so the where() is what keeps an</span>
-    <span class="c1"># unreached point out of the plot instead of drawing it on the axis.</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
-        <span class="n">counted</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">stack</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">counted</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-    <span class="p">)</span></div>
+    <span class="n">pad</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">)</span> <span class="o">*</span> <span class="n">BIN_RANGE_MARGIN</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">low</span> <span class="o">-</span> <span class="n">pad</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">high</span> <span class="o">+</span> <span class="n">pad</span><span class="p">)</span></div>
 
 
 
@@ -1112,33 +948,6 @@
                 <span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span>
                 <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
             <span class="p">)</span></div>
-
-
-
-<div class="viewcode-block" id="same_grid">
-<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.same_grid">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">same_grid</span><span class="p">(</span><span class="n">first</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">second</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether two X columns step the same points, over the length they share.</span>
-
-<span class="sd">    :data:`SAME_X_STEPS` of a step is the tolerance. Shaped after</span>
-<span class="sd">    ``scan_viewer.same_grid``; the point of it here is only to decide whether</span>
-<span class="sd">    averaging the two is honest, so a disagreement is reported rather than</span>
-<span class="sd">    acted on.</span>
-<span class="sd">    """</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">second</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">first</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">second</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
-    <span class="n">both</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">both</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="n">step</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a</span><span class="p">)]))))</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mf">0.0</span>
-    <span class="p">)</span>
-    <span class="k">if</span> <span class="n">step</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="c1"># One point, or a column that does not move: fall back to exact.</span>
-        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">both</span><span class="p">],</span> <span class="n">b</span><span class="p">[</span><span class="n">both</span><span class="p">]))</span>
-    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">both</span><span class="p">]</span> <span class="o">-</span> <span class="n">b</span><span class="p">[</span><span class="n">both</span><span class="p">])))</span> <span class="o">&lt;=</span> <span class="n">SAME_X_STEPS</span> <span class="o">*</span> <span class="n">step</span></div>
 
 
 
@@ -1213,7 +1022,9 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">multi_frame</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">odd_frames</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">split</span> <span class="o">=</span> <span class="s2">"parity"</span>
         <span class="k">elif</span> <span class="p">(</span>
-            <span class="n">hint_scalar</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">master</span><span class="p">,</span> <span class="s2">"polarization"</span><span class="p">)</span> <span class="o">==</span> <span class="n">DICHRO_HINT</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">master</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">read_scan_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">master</span><span class="p">)[</span><span class="s2">"hints"</span><span class="p">][</span><span class="s2">"polarization"</span><span class="p">]</span>
+            <span class="o">==</span> <span class="n">DICHRO_HINT</span>
             <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">row_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pol_fields</span> <span class="o">=</span> <span class="n">polarization_fields</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">master</span><span class="p">)</span>

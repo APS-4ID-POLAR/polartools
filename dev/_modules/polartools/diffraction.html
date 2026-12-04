@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -572,10 +572,8 @@
 <span class="sd">    ~dbplot</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataFrame</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">lmfit.models</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">join</span>
@@ -588,6 +586,12 @@
     <span class="n">collect_meta</span><span class="p">,</span>
     <span class="n">load_databroker</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">_grid_axis_candidates</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">PR_ATOL</span><span class="p">,</span> <span class="n">collect_uniques</span>
+
+<span class="c1"># Defined in peak_models, which the scan viewer imports without pyplot, and</span>
+<span class="c1"># re-exported here where they have always been.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">fit_peak</span><span class="p">,</span> <span class="n">fit_peaks</span>  <span class="c1"># noqa: F401</span>
 
 <span class="n">plt</span><span class="o">.</span><span class="n">ion</span><span class="p">()</span>
 
@@ -604,53 +608,6 @@
     <span class="n">detector</span><span class="o">=</span><span class="s2">"APDSector4"</span><span class="p">,</span>
     <span class="n">monitor</span><span class="o">=</span><span class="s2">"Ion Ch 3"</span><span class="p">,</span>
 <span class="p">)</span>
-
-
-<div class="viewcode-block" id="Model">
-<a class="viewcode-back" href="../../api/polartools/diffraction/index.html#polartools.diffraction.Model">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">Model</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
-    <span class="n">Gaussian</span> <span class="o">=</span> <span class="n">lmfit</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">GaussianModel</span>
-    <span class="n">Lorentzian</span> <span class="o">=</span> <span class="n">lmfit</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">LorentzianModel</span>
-    <span class="n">PseudoVoigt</span> <span class="o">=</span> <span class="n">lmfit</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">PseudoVoigtModel</span></div>
-
-
-
-<div class="viewcode-block" id="fit_peak">
-<a class="viewcode-back" href="../../api/polartools/diffraction/index.html#polartools.diffraction.fit_peak">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">fit_peak</span><span class="p">(</span><span class="n">xdata</span><span class="p">,</span> <span class="n">ydata</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.</span>
-
-<span class="sd">    Uses lmfit (https://lmfit.github.io/lmfit-py/).</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    xdata : iterable</span>
-<span class="sd">        List of x-axis values.</span>
-<span class="sd">    yydata : iterable</span>
-<span class="sd">        List of y-axis values.</span>
-<span class="sd">    model: enumeration</span>
-<span class="sd">        fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    fit : lmfit ModelResult class</span>
-<span class="sd">        Contains the fit results. See:</span>
-<span class="sd">        https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class</span>
-<span class="sd">    """</span>
-
-    <span class="n">peak_mod</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">value</span><span class="p">()</span>
-    <span class="n">background</span> <span class="o">=</span> <span class="n">lmfit</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">LinearModel</span><span class="p">()</span>
-    <span class="n">mod</span> <span class="o">=</span> <span class="n">peak_mod</span> <span class="o">+</span> <span class="n">background</span>
-    <span class="n">pars</span> <span class="o">=</span> <span class="n">background</span><span class="o">.</span><span class="n">make_params</span><span class="p">(</span><span class="n">intercept</span><span class="o">=</span><span class="n">ydata</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">slope</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">pars</span> <span class="o">+=</span> <span class="n">peak_mod</span><span class="o">.</span><span class="n">guess</span><span class="p">(</span><span class="n">ydata</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">xdata</span><span class="p">)</span>
-    <span class="n">pars</span><span class="p">[</span><span class="s2">"sigma"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">pars</span><span class="p">[</span><span class="s2">"amplitude"</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-
-    <span class="n">fit</span> <span class="o">=</span> <span class="n">mod</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">ydata</span><span class="p">,</span> <span class="n">pars</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">xdata</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">fit</span></div>
-
 
 
 <div class="viewcode-block" id="load_info">
@@ -1345,6 +1302,27 @@
 
 
 
+<span class="c1"># The retarder field a dichro mesh toggles, as master files and as older</span>
+<span class="c1"># databroker catalogs spell it.</span>
+<span class="n">PR_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"pr2_pzt_localdc"</span><span class="p">,</span> <span class="s2">"pr2_pzt_localDC"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_grid_label</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">motor</span><span class="p">,</span> <span class="n">points</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The column to grid a motor on: its readback if that repeats exactly.</span>
+
+<span class="sd">    A readback that wanders by a few counts makes every row its own cell, so</span>
+<span class="sd">    the setpoint is used instead -- the rule</span>
+<span class="sd">    :func:`polartools.scan_analysis.read_grid` applies, taking the first</span>
+<span class="sd">    candidate with no more distinct values than the grid has *points* along</span>
+<span class="sd">    that motor.</span>
+<span class="sd">    """</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="n">_grid_axis_candidates</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="n">motor</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">motor</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">points</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">name</span>
+    <span class="k">return</span> <span class="n">names</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+
 <div class="viewcode-block" id="load_mesh">
 <a class="viewcode-back" href="../../api/polartools/diffraction/index.html#polartools.diffraction.load_mesh">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_mesh</span><span class="p">(</span>
@@ -1399,15 +1377,11 @@
         <span class="n">scan_range</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"grid_scan"</span>
         <span class="ow">or</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"rel_grid_scan"</span>
     <span class="p">):</span>
-        <span class="n">x_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">]</span>
-        <span class="n">y_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">x_label</span> <span class="o">==</span> <span class="s2">"nanopositioner_nanox"</span><span class="p">:</span>
-            <span class="n">x_label</span> <span class="o">=</span> <span class="s2">"nanopositioner_nanox_user_setpoint"</span>
-        <span class="k">if</span> <span class="n">y_label</span> <span class="o">==</span> <span class="s2">"nanopositioner_nanoy"</span><span class="p">:</span>
-            <span class="n">y_label</span> <span class="o">=</span> <span class="s2">"nanopositioner_nanoy_user_setpoint"</span>
-        <span class="n">z_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span>
         <span class="n">xr</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">scan_range</span><span class="p">[</span><span class="s2">"xint"</span><span class="p">])</span>
         <span class="n">yr</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">scan_range</span><span class="p">[</span><span class="s2">"yint"</span><span class="p">])</span>
+        <span class="n">x_label</span> <span class="o">=</span> <span class="n">_grid_label</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">],</span> <span class="n">xr</span><span class="p">)</span>
+        <span class="n">y_label</span> <span class="o">=</span> <span class="n">_grid_label</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">],</span> <span class="n">yr</span><span class="p">)</span>
+        <span class="n">z_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">x_label</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">y_label</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
@@ -1429,14 +1403,16 @@
         <span class="n">xi</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span> <span class="p">:</span> <span class="n">xr</span> <span class="o">*</span> <span class="n">yr</span> <span class="p">:</span> <span class="n">yr</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
         <span class="n">yi</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">yr</span><span class="p">:</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">yi</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">yr</span> <span class="ow">and</span> <span class="n">mrange</span> <span class="o">==</span> <span class="s2">"full"</span><span class="p">:</span>
+        <span class="c1"># A stopped SPEC mesh, padded with NaN out to the rows it never</span>
+        <span class="c1"># reached. Its rows run with x innermost.</span>
         <span class="n">app</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">yi</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">ys</span><span class="p">,</span> <span class="n">yb</span><span class="p">,</span> <span class="n">ys</span><span class="p">)</span>
         <span class="n">yi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">yi</span><span class="p">,</span> <span class="n">app</span><span class="p">)</span>
-        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xi</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">xi</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
         <span class="n">z</span><span class="p">[:</span> <span class="n">zp</span><span class="o">.</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">zp</span>
-        <span class="n">z</span><span class="p">[</span><span class="n">zp</span><span class="o">.</span><span class="n">size</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="n">y_label</span><span class="p">,</span> <span class="n">x_label</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()[</span><span class="n">z_label</span><span class="p">]</span>
-    <span class="n">zp_left</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">z</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">xi</span><span class="o">.</span><span class="n">size</span><span class="p">),</span> <span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="n">z_label</span>
+    <span class="c1"># A cell measured more than once is their mean, not their sum.</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">z_label</span><span class="p">:</span> <span class="n">zp</span><span class="p">})</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="n">y_label</span><span class="p">,</span> <span class="n">x_label</span><span class="p">])[</span><span class="n">z_label</span><span class="p">]</span>
+    <span class="n">zp_left</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
     <span class="n">yi</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span>
     <span class="n">xi</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">values</span>
     <span class="n">zi</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">values</span>
@@ -1451,6 +1427,8 @@
     <span class="n">scan</span><span class="p">,</span>
     <span class="n">scan_range</span><span class="p">,</span>
     <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">log</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">mrange</span><span class="o">=</span><span class="s2">"reduced"</span><span class="p">,</span>
     <span class="n">detector</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
@@ -1469,6 +1447,10 @@
 <span class="sd">        scan parameters of mesh scan [x0, x1, xinterval, y0, y1, yinterval]</span>
 <span class="sd">    source : databroker database, name of the spec file, or 'csv'</span>
 <span class="sd">        Note that applicable kwargs depend on this selection.</span>
+<span class="sd">    log: boolean</span>
+<span class="sd">        If True, z-axis plotted in logarithmic scale.</span>
+<span class="sd">    mrange: string</span>
+<span class="sd">        Accepted for symmetry with :func:`load_mesh`; not used.</span>
 <span class="sd">    kwargs :</span>
 <span class="sd">        The necessary kwargs are passed to the loading and fitting functions</span>
 <span class="sd">        defined by the `source` argument:</span>
@@ -1494,24 +1476,39 @@
         <span class="n">scan_range</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"grid_scan"</span>
         <span class="ow">or</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"rel_grid_scan"</span>
     <span class="p">):</span>
-        <span class="n">x_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">]</span>
-        <span class="n">y_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">x_label</span> <span class="o">==</span> <span class="s2">"nanopositioner_nanox"</span><span class="p">:</span>
-            <span class="n">x_label</span> <span class="o">=</span> <span class="s2">"nanopositioner_nanox_user_setpoint"</span>
-        <span class="k">if</span> <span class="n">y_label</span> <span class="o">==</span> <span class="s2">"nanopositioner_nanoy"</span><span class="p">:</span>
-            <span class="n">y_label</span> <span class="o">=</span> <span class="s2">"nanopositioner_nanoy_user_setpoint"</span>
-        <span class="n">z_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">data</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="s2">"pr2_pzt_localDC"</span><span class="p">])</span>
-            <span class="o">.</span><span class="n">sum</span><span class="p">()</span>
-            <span class="o">.</span><span class="n">unstack</span><span class="p">(</span><span class="s2">"pr2_pzt_localDC"</span><span class="p">)[</span><span class="n">z_label</span><span class="p">]</span>
+        <span class="n">x_label</span> <span class="o">=</span> <span class="n">_grid_label</span><span class="p">(</span>
+            <span class="n">data</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">scan_range</span><span class="p">[</span><span class="s2">"xint"</span><span class="p">])</span>
         <span class="p">)</span>
-        <span class="n">left_p</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">right_p</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">zp_left</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">left_p</span><span class="p">]</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
-        <span class="n">zp_right</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">right_p</span><span class="p">]</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
-        <span class="n">yi</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span>
-        <span class="n">xi</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">y_label</span> <span class="o">=</span> <span class="n">_grid_label</span><span class="p">(</span>
+            <span class="n">data</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">scan_range</span><span class="p">[</span><span class="s2">"yint"</span><span class="p">])</span>
+        <span class="p">)</span>
+        <span class="n">z_label</span> <span class="o">=</span> <span class="n">scan_range</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">z_label</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">log</span> <span class="k">else</span> <span class="n">data</span><span class="p">[</span><span class="n">z_label</span><span class="p">]</span>
+        <span class="c1"># Master files spell the retarder localdc, older catalogs localDC.</span>
+        <span class="n">pr_label</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">PR_FIELDS</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">data</span><span class="p">),</span> <span class="n">PR_FIELDS</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">pr</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">pr_label</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># Readbacks never repeat exactly, so the two settings are clusters.</span>
+        <span class="n">plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span>
+            <span class="n">pr</span><span class="p">,</span> <span class="n">collect_uniques</span><span class="p">(</span><span class="n">pr</span><span class="p">,</span> <span class="n">PR_ATOL</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">PR_ATOL</span>
+        <span class="p">)</span>
+        <span class="c1"># Left is the lower retarder setting, right the higher; a cell</span>
+        <span class="c1"># measured more than once is their mean. Both on one (y, x) grid.</span>
+        <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">z</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
+            <span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="n">data</span><span class="p">[</span><span class="n">y_label</span><span class="p">][</span><span class="n">mask</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">x_label</span><span class="p">][</span><span class="n">mask</span><span class="p">]])</span>
+            <span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+            <span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="p">(</span><span class="o">~</span><span class="n">plus</span><span class="p">,</span> <span class="n">plus</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">grids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="n">grids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+        <span class="n">zp_left</span><span class="p">,</span> <span class="n">zp_right</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">grid</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">)</span> <span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">grids</span>
+        <span class="p">)</span>
+        <span class="n">yi</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">xi</span> <span class="o">=</span> <span class="n">columns</span><span class="o">.</span><span class="n">values</span>
         <span class="n">zl</span> <span class="o">=</span> <span class="n">zp_left</span><span class="o">.</span><span class="n">values</span>
         <span class="n">zr</span> <span class="o">=</span> <span class="n">zp_right</span><span class="o">.</span><span class="n">values</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1521,14 +1518,13 @@
         <span class="n">z_label</span> <span class="o">=</span> <span class="n">detector</span> <span class="k">if</span> <span class="n">detector</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">xi</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">x_label</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
         <span class="n">yi</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">y_label</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
-        <span class="n">zl</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">z_label</span><span class="p">]</span>
-        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xi</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
-        <span class="n">z</span><span class="p">[:</span> <span class="n">zl</span><span class="o">.</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">zl</span>
-        <span class="n">z</span><span class="p">[</span><span class="n">zl</span><span class="o">.</span><span class="n">size</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-        <span class="n">zi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="p">(</span><span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">xi</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
-        <span class="n">zr</span> <span class="o">=</span> <span class="n">zi</span>
+        <span class="n">zs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">z_label</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">log</span> <span class="k">else</span> <span class="n">data</span><span class="p">[</span><span class="n">z_label</span><span class="p">]</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">xi</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">z</span><span class="p">[:</span> <span class="n">zs</span><span class="o">.</span><span class="n">size</span><span class="p">]</span> <span class="o">=</span> <span class="n">zs</span>
+        <span class="n">zl</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="p">(</span><span class="n">yi</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">xi</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
+        <span class="n">zr</span> <span class="o">=</span> <span class="n">zl</span>
 
-    <span class="k">return</span> <span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">zi</span><span class="p">,</span> <span class="n">zr</span><span class="p">,</span> <span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="n">z_label</span></div>
+    <span class="k">return</span> <span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">zl</span><span class="p">,</span> <span class="n">zr</span><span class="p">,</span> <span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="n">z_label</span></div>
 
 
 

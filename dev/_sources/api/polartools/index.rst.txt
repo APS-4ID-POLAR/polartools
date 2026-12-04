@@ -44,6 +44,7 @@ Submodules
    /api/polartools/manage_database/index
    /api/polartools/master_file/index
    /api/polartools/mca/index
+   /api/polartools/peak_models/index
    /api/polartools/pressure_calibration/index
    /api/polartools/process_flyscan/index
    /api/polartools/process_images/index

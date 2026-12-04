@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1550,7 +1550,9 @@
 
 <span class="sd">    Fields the stream does not hold are left out of the result rather than</span>
 <span class="sd">    raising, so a selection spanning files that do not all record the same</span>
-<span class="sd">    thing -- or all the same streams -- still plots what it can.</span>
+<span class="sd">    thing -- or all the same streams -- still plots what it can. Text fields</span>
+<span class="sd">    (``*_full_file_name``, ``aps_status_*``) are left out the same way: they</span>
+<span class="sd">    have no number to plot, and casting them raised.</span>
 <span class="sd">    """</span>
     <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
@@ -1567,7 +1569,9 @@
                 <span class="k">continue</span>
             <span class="n">item</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">item</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"value"</span> <span class="ow">in</span> <span class="n">item</span><span class="p">:</span>
-                <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">"value"</span><span class="p">][()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="s2">"biuf"</span><span class="p">:</span>
+                    <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">value</span><span class="p">[()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">out</span></div>
 
 
@@ -1823,7 +1827,10 @@
 
 <span class="sd">    Numeric fields only, and a field the scan did not record is left out</span>
 <span class="sd">    rather than filled in -- :func:`_baseline_numbers` does the reading and</span>
-<span class="sd">    the remembering, and says why.</span>
+<span class="sd">    the remembering, and says why. For a field that is moved *during* the</span>
+<span class="sd">    scan the mean is neither setting;</span>
+<span class="sd">    :func:`polartools.dichro_maps.baseline_value` reads the before value</span>
+<span class="sd">    alone for that reason.</span>
 <span class="sd">    """</span>
     <span class="n">numbers</span> <span class="o">=</span> <span class="n">_baseline_numbers</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span>

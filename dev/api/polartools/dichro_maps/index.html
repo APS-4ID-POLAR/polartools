@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -536,6 +536,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../peak_models/index.html">polartools.peak_models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
@@ -646,7 +647,7 @@ one copy. The reduction itself lives in <code class="xref py py-mod docutils lit
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.dichro_maps.pair_difference" title="polartools.dichro_maps.pair_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pair_difference</span></code></a>(scan_a, scan_b, roi, folder[, grid_n, ...])</p></td>
 <td><p>Regrid both scans of a pair and return <code class="docutils literal notranslate"><span class="pre">(XG,</span> <span class="pre">YG,</span> <span class="pre">difference,</span> <span class="pre">mean)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.dichro_maps.average_pairs" title="polartools.dichro_maps.average_pairs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">average_pairs</span></code></a>(pairs, roi, folder[, grid_n])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.dichro_maps.average_pairs" title="polartools.dichro_maps.average_pairs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">average_pairs</span></code></a>(pairs, roi, folder[, grid_n, interp_method])</p></td>
 <td><p>Average several dichro pairs measured at the same position.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.dichro_maps.averaged_series" title="polartools.dichro_maps.averaged_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">averaged_series</span></code></a>(groups, roi, folder[, grid_n, verbose])</p></td>
@@ -703,7 +704,10 @@ one copy. The reduction itself lives in <code class="xref py py-mod docutils lit
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.dichro_maps.common_y_range" title="polartools.dichro_maps.common_y_range"><code class="xref py py-obj docutils literal notranslate"><span class="pre">common_y_range</span></code></a>(first_scans, folder[, group])</p></td>
 <td><p>The y interferometer range shared by several angle groups.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.dichro_maps.grid_difference" title="polartools.dichro_maps.grid_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid_difference</span></code></a>(trimmed, grid_n[, interp_method, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.dichro_maps.smooth_map" title="polartools.dichro_maps.smooth_map"><code class="xref py py-obj docutils literal notranslate"><span class="pre">smooth_map</span></code></a>(diff, smooth_mode, smooth_param)</p></td>
+<td><p>Filter a difference map, giving NaN cells no weight.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.dichro_maps.grid_difference" title="polartools.dichro_maps.grid_difference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid_difference</span></code></a>(trimmed, grid_n[, interp_method, ...])</p></td>
 <td><p>Grid a CR/CL pair on their overlap and combine them.</p></td>
 </tr>
 </tbody>
@@ -725,6 +729,12 @@ one copy. The reduction itself lives in <code class="xref py py-mod docutils lit
 <code class="docutils literal notranslate"><span class="pre">diffractometers</span></code> metadata blob also carries a mono energy, but it can be
 stale – it read 6.200 keV for a whole energy series – so labels must not
 come from there.</p>
+<p>The reading taken <em>before</em> the scan, unlike
+<a class="reference internal" href="../master_file/index.html#polartools.master_file.baseline_values" title="polartools.master_file.baseline_values"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.master_file.baseline_values()</span></code></a>, which means the before and
+after readings. Scan pairing needs the setting the scan ran at: a
+retarder moved during scan 189 (20.0 to 27.648) means 23.8, which is
+neither setting. It also reads one field, not the whole baseline, which
+keeps pairing hundreds of scans fast.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -786,11 +796,15 @@ noise without bound there. Points whose sum falls below <code class="docutils li
 its 99th percentile are masked out instead of returned as huge numbers.</p>
 <p>Being a ratio of absorbances it divides out the sample thickness, so it
 measures the magnetisation itself rather than magnetisation x path length.</p>
+<p>The flyscan viewer’s <code class="docutils literal notranslate"><span class="pre">asymmetry</span></code> is this ratio and its <code class="docutils literal notranslate"><span class="pre">norm_mean</span></code> is
+twice it. The viewer computes them on transmission <code class="docutils literal notranslate"><span class="pre">I/I0</span></code>, where a small
+sum means a thick sample – the signal, not open beam – so pass
+<code class="docutils literal notranslate"><span class="pre">floor_frac=0</span></code> there to mask only an exactly zero sum, as it does.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.dichro_maps.pair_difference">
-<span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">pair_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">roi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quantity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'transmission'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#pair_difference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.pair_difference" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">pair_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">roi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quantity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'transmission'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interp_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'linear'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#pair_difference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.pair_difference" title="Link to this definition">#</a></dt>
 <dd><p>Regrid both scans of a pair and return <code class="docutils literal notranslate"><span class="pre">(XG,</span> <span class="pre">YG,</span> <span class="pre">difference,</span> <span class="pre">mean)</span></code>.</p>
 <p>The two scans don’t visit the same points – the stage free-runs – so each
 is interpolated onto a common grid before subtracting. The grid spans only
@@ -798,12 +812,14 @@ the overlap of the two scans’ travel, so neither is extrapolated.</p>
 <p><code class="docutils literal notranslate"><span class="pre">quantity</span></code> selects what is differenced: <code class="docutils literal notranslate"><span class="pre">&quot;transmission&quot;</span></code> gives
 <code class="docutils literal notranslate"><span class="pre">I/I0</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;absorbance&quot;</span></code> gives <code class="docutils literal notranslate"><span class="pre">mu*t</span> <span class="pre">=</span> <span class="pre">ln(I0/I)</span></code>. The transform is
 applied per point <em>before</em> interpolating, because a log of an interpolated
-value is not the interpolation of the logs.</p>
+value is not the interpolation of the logs. <code class="docutils literal notranslate"><span class="pre">interp_method</span></code> is passed to
+<a class="reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.griddata.html#scipy.interpolate.griddata" title="(in SciPy v1.18.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipy.interpolate.griddata()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">&quot;linear&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cubic&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;nearest&quot;</span></code>), as the flyscan viewer offers.</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.dichro_maps.average_pairs">
-<span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">average_pairs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pairs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">roi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#average_pairs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.average_pairs" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">average_pairs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pairs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">roi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_n</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interp_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'linear'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#average_pairs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.average_pairs" title="Link to this definition">#</a></dt>
 <dd><p>Average several dichro pairs measured at the same position.</p>
 <p><code class="docutils literal notranslate"><span class="pre">pairs</span></code> is <code class="docutils literal notranslate"><span class="pre">[(scan_a,</span> <span class="pre">scan_b),</span> <span class="pre">...]</span></code>. Every pair is put on one common
 grid – the intersection of all their travel – before differencing, since
@@ -812,7 +828,8 @@ points. Each pair’s own common-mode offset is removed first: those differ
 from pair to pair and would bias the mean.</p>
 <p>Returns <code class="docutils literal notranslate"><span class="pre">(XG,</span> <span class="pre">YG,</span> <span class="pre">mean_difference,</span> <span class="pre">mean_transmission,</span> <span class="pre">stack)</span></code>, where
 <code class="docutils literal notranslate"><span class="pre">stack</span></code> holds the individual offset-removed differences so the caller can
-see how far the repeats agree.</p>
+see how far the repeats agree. <code class="docutils literal notranslate"><span class="pre">interp_method</span></code> is as for
+<a class="reference internal" href="#polartools.dichro_maps.pair_difference" title="polartools.dichro_maps.pair_difference"><code class="xref py py-func docutils literal notranslate"><span class="pre">pair_difference()</span></code></a>.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -903,6 +920,11 @@ rather than allowed to dominate the derivative; <code class="docutils literal no
 <p>Walks out to each side until the curve falls through half the peak height
 and interpolates the crossing. Returns <code class="docutils literal notranslate"><span class="pre">(fwhm,</span> <span class="pre">x_lo,</span> <span class="pre">x_hi)</span></code>, with NaNs if
 the peak does not come back down inside the cut.</p>
+<p>Half maximum is measured from zero and the peak may be of either sign –
+right for a derivative or difference line cut that sits about zero.
+<a class="reference internal" href="../scan_analysis/index.html#polartools.scan_analysis.curve_stats" title="polartools.scan_analysis.curve_stats"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.scan_analysis.curve_stats()</span></code></a> measures from the midpoint of
+the curve’s own range instead, which suits a scan peak on a background;
+on a peak over a background of 1 the two differ several-fold.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1060,6 +1082,16 @@ Returns <code class="docutils literal notranslate"><span class="pre">(lo,</span>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="polartools.dichro_maps.smooth_map">
+<span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">smooth_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">diff</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth_mode</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth_param</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#smooth_map"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.smooth_map" title="Link to this definition">#</a></dt>
+<dd><p>Filter a difference map, giving NaN cells no weight.</p>
+<p><code class="docutils literal notranslate"><span class="pre">smooth_mode</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;gaussian&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">smooth_param</span></code> is sigma in grid
+cells, at least 0.1; NaN cells are excluded from the weights), <code class="docutils literal notranslate"><span class="pre">&quot;median&quot;</span></code>
+(<code class="docutils literal notranslate"><span class="pre">smooth_param</span></code> is the window, forced odd and at least 3) or anything
+else for no filtering. The flyscan viewer’s smoothing.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="polartools.dichro_maps.grid_difference">
 <span class="sig-prename descclassname"><span class="pre">polartools.dichro_maps.</span></span><span class="sig-name descname"><span class="pre">grid_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">trimmed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interp_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'linear'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diff_mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'sub'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth_mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smooth_param</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/dichro_maps.html#grid_difference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.dichro_maps.grid_difference" title="Link to this definition">#</a></dt>
 <dd><p>Grid a CR/CL pair on their overlap and combine them.</p>
@@ -1067,7 +1099,7 @@ Returns <code class="docutils literal notranslate"><span class="pre">(lo,</span>
 <code class="xref py py-func docutils literal notranslate"><span class="pre">_trim_for_grid()</span></code>. Both are interpolated with <em>interp_method</em> onto a
 <code class="docutils literal notranslate"><span class="pre">grid_n</span></code> x <code class="docutils literal notranslate"><span class="pre">grid_n</span></code> grid spanning the region they share, combined by
 <code class="xref py py-func docutils literal notranslate"><span class="pre">_combine_diff()</span></code> and, unless <em>smooth_mode</em> is <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, filtered by
-<code class="xref py py-func docutils literal notranslate"><span class="pre">_smooth_diff()</span></code>.</p>
+<a class="reference internal" href="#polartools.dichro_maps.smooth_map" title="polartools.dichro_maps.smooth_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">smooth_map()</span></code></a>.</p>
 <p>Returns <code class="docutils literal notranslate"><span class="pre">(XG,</span> <span class="pre">YG,</span> <span class="pre">diff,</span> <span class="pre">mean)</span></code> – <em>mean</em> being the unsmoothed
 <code class="docutils literal notranslate"><span class="pre">(CR</span> <span class="pre">+</span> <span class="pre">CL)</span> <span class="pre">/</span> <span class="pre">2</span></code> – or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the two do not overlap.</p>
 </dd></dl>
@@ -1152,6 +1184,7 @@ Returns <code class="docutils literal notranslate"><span class="pre">(lo,</span>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.dichro_maps.realign_pair"><code class="docutils literal notranslate"><span class="pre">realign_pair()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.dichro_maps.tile_pairs"><code class="docutils literal notranslate"><span class="pre">tile_pairs()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.dichro_maps.common_y_range"><code class="docutils literal notranslate"><span class="pre">common_y_range()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.dichro_maps.smooth_map"><code class="docutils literal notranslate"><span class="pre">smooth_map()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.dichro_maps.grid_difference"><code class="docutils literal notranslate"><span class="pre">grid_difference()</span></code></a></li>
 </ul>
 </li>

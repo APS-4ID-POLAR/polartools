@@ -1,0 +1,383 @@
+polartools.peak_models
+======================
+
+.. py:module:: polartools.peak_models
+
+.. autoapi-nested-parse::
+
+   Peak line shapes and the lmfit fits built on them.
+
+   .. autosummary::
+       ~Model
+       ~fit_peak
+       ~fit_peaks
+       ~lorentzian2
+       ~Lorentzian2Model
+
+   :func:`fit_peak` and :class:`Model` are what :mod:`polartools.diffraction`
+   has always offered, and are re-exported from there. They live here, with the
+   multi-peak :func:`fit_peaks` the scan viewer's fits run on
+   (:mod:`polartools.scan_analysis`), so that the viewer gets lmfit without
+   paying for what ``diffraction`` imports -- pyplot, ``plt.ion()``, spec2nexus
+   and xarray, over a second at startup. This module imports numpy and lmfit and
+   nothing else.
+
+   Every model is lmfit's own (``GaussianModel``, ``LorentzianModel``,
+   ``PseudoVoigtModel``) except the squared Lorentzian, which lmfit lacks and
+   :class:`Lorentzian2Model` adds on the same terms: ``amplitude`` is the area,
+   ``sigma`` the width parameter, and ``fwhm`` and ``height`` derived from them.
+   The pseudo-Voigt's ``fraction`` is lmfit's: the Lorentzian share of the
+   **area**, both halves at one FWHM.
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.peak_models.GAUSS_AREA
+   polartools.peak_models.LORENTZ_AREA
+   polartools.peak_models.LORENTZ2_AREA
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   polartools.peak_models.Lorentzian2Model
+   polartools.peak_models.Model
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.peak_models.lorentzian2
+   polartools.peak_models.fit_peaks
+   polartools.peak_models.fit_peak
+
+
+Module Contents
+---------------
+
+.. py:data:: GAUSS_AREA
+
+.. py:data:: LORENTZ_AREA
+
+.. py:data:: LORENTZ2_AREA
+
+.. py:function:: lorentzian2(x, amplitude=1.0, center=0.0, sigma=1.0)
+
+   
+   Squared Lorentzian of area *amplitude*.
+
+   ``2 * amplitude / (pi * sigma) / (1 + ((x - center) / sigma)**2)**2``,
+   whose FWHM is ``2 * sigma * sqrt(sqrt(2) - 1)`` and whose height is
+   ``2 * amplitude / (pi * sigma)``. This is lmfit's ``moffat`` at
+   ``beta = 2`` with the amplitude made the area, as it is for every other
+   shape here, rather than the height.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:class:: Lorentzian2Model(independent_vars=('x', ), prefix='', nan_policy='raise')
+
+   Bases: :py:obj:`lmfit.Model`
+
+
+   lmfit model of :func:`lorentzian2`, with ``fwhm`` and ``height``.
+
+
+   The model function will normally take an independent variable
+   (generally, the first argument) and a series of arguments that are
+   meant to be parameters for the model. It will return an array of
+   data to model some data as for a curve-fitting problem.
+
+
+   :Parameters:
+
+       **func** : callable
+           Function to be wrapped.
+
+       **independent_vars** : :obj:`list` of :obj:`str`, optional
+           Arguments to `func` that are independent variables (default is
+           None).
+
+       **param_names** : :obj:`list` of :obj:`str`, optional
+           Names of arguments to `func` that are to be made into
+           parameters (default is None).
+
+       **nan_policy** : {'raise', 'propagate', 'omit'}, optional
+           How to handle NaN and missing values in data. See Notes below.
+
+       **prefix** : str, optional
+           Prefix used for the model.
+
+       **name** : str, optional
+           Name for the model. When None (default) the name is the same
+           as the model function (`func`).
+
+       **\*\*kws** : dict, optional
+           Additional keyword arguments to pass to model function.
+
+
+
+
+
+
+
+
+
+
+
+   .. rubric:: Notes
+
+   1. The model function must return an array that will be the same
+   size as the data being modeled.
+
+   2. Parameter names are inferred from the function arguments by default,
+   and a residual function is automatically constructed.
+
+   3. Specifying `independent_vars` here will explicitly name the
+   independent variables for the Model.  in contrast, `param_names` is
+   meant to help infer Parameter names for keyword arguments defined with
+   ``**kws`` in the Model function.
+
+   4. `nan_policy` sets what to do when a NaN or missing value is
+   seen in the data. Should be one of:
+
+      - `'raise'` : raise a `ValueError` (default)
+      - `'propagate'` : do nothing
+      - `'omit'` : drop missing data
+
+
+   .. rubric:: Examples
+
+   The model function will normally take an independent variable
+   (generally, the first argument) and a series of arguments that are
+   meant to be parameters for the model. Thus, a simple peak using a
+   Gaussian defined as:
+
+   >>> import numpy as np
+   >>> def gaussian(x, amp, cen, wid):
+   ...     return amp * np.exp(-(x-cen)**2 / wid)
+
+   can be turned into a Model with:
+
+   >>> gmodel = Model(gaussian)
+
+   this will automatically discover the names of the independent
+   variables and parameters:
+
+   >>> print(gmodel.param_names, gmodel.independent_vars)
+   ['amp', 'cen', 'wid'], ['x']
+
+   ..
+       !! processed by numpydoc !!
+
+
+   .. py:method:: guess(data, x, negative=False, **kwargs)
+
+      
+      Estimate initial parameters, as lmfit's Lorentzian does.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+.. py:class:: Model(*args, **kwds)
+
+   Bases: :py:obj:`enum.Enum`
+
+
+   
+   The peak shapes :func:`fit_peak` and :func:`fit_peaks` can fit.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: Gaussian
+
+
+   .. py:attribute:: Lorentzian
+
+
+   .. py:attribute:: PseudoVoigt
+
+
+   .. py:attribute:: Lorentzian2
+
+
+.. py:function:: fit_peaks(xdata, ydata, seeds, model=Model.Gaussian, slope=0.0, intercept=0.0, fraction=0.5, vary_fraction=True, bounds=None, method='leastsq', max_nfev=None)
+
+   
+   Fit ``len(seeds)`` peaks of one shape over one sloping line.
+
+   Unlike :func:`fit_peak`, which leaves lmfit to guess, every starting
+   value is given, and each peak is solved for its ``height`` and ``fwhm``
+   directly -- ``amplitude`` (the area) and ``sigma`` follow from them as
+   lmfit constraints and so still carry propagated uncertainties. The
+   height is signed, so a dip fits as readily as a peak.
+
+   :Parameters:
+
+       **xdata, ydata** : array-like
+           The data. Points where either is not finite are left out.
+
+       **seeds** : list of (height, center, fwhm)
+           One starting point per peak.
+
+       **model** : Model
+           The shape of every peak.
+
+       **slope, intercept** : float
+           Starting values for the shared line ``slope * x + intercept``.
+
+       **fraction** : float
+           Pseudo-Voigt only: the starting Lorentzian area fraction.
+
+       **vary_fraction** : bool
+           Pseudo-Voigt only: fit the fraction, or hold it at *fraction*.
+
+       **bounds** : dict, optional
+           ``{name: (min, max)}`` for any of ``height``, ``center``, ``fwhm``
+           and ``fraction``, applied to every peak. Anything not named is
+           unbounded -- the fraction included, unlike lmfit's default.
+
+       **method** : str
+           lmfit's fitting method: ``"leastsq"`` (Levenberg-Marquardt) or
+           ``"least_squares"`` (trust region, which honours bounds natively).
+
+       **max_nfev** : int, optional
+           lmfit's cap on function evaluations.
+
+
+
+   :Returns:
+
+       **fit** : lmfit ModelResult
+           The parameters of a single peak carry lmfit's usual names
+           (``height``, ``center``, ``fwhm``, ``amplitude``, ``sigma``,
+           ``fraction``, ``slope``, ``intercept``); with several peaks each
+           is prefixed ``p1_``, ``p2_``, ... in the order of *seeds*.
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: fit_peak(xdata, ydata, model=Model.Gaussian, signed=False, fwhm=None, fraction=None)
+
+   
+   Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.
+
+   Uses lmfit (https://lmfit.github.io/lmfit-py/). The peak sits on a
+   sloping line, ``slope * x + intercept``.
+
+   :Parameters:
+
+       **xdata** : iterable
+           List of x-axis values.
+
+       **ydata** : iterable
+           List of y-axis values. Points where either value is NaN or
+           infinite are left out of the fit.
+
+       **model: enumeration**
+           fit model: model = Model.Gaussian (default), Model.Lorentzian,
+           Model.PseudoVoigt, Model.Lorentzian2 (squared Lorentzian; see
+           :func:`lorentzian2`).
+
+       **signed** : bool
+           False (default): lmfit's own guess, with the amplitude held
+           non-negative -- a peak, never a dip. True: seeded instead from the
+           point furthest from the straight line through the two end points,
+           keeping its sign, and the height left free, so a dip fits a
+           negative height; solved by :func:`fit_peaks`.
+
+       **fwhm** : float, optional
+           Starting FWHM. By default lmfit's guess, or a tenth of the X range
+           when *signed*.
+
+       **fraction** : float, optional
+           Pseudo-Voigt only: hold the Lorentzian area fraction at this value
+           rather than fitting it.
+
+
+
+   :Returns:
+
+       **fit** : lmfit ModelResult class
+           Contains the fit results. See:
+           https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -584,7 +584,7 @@ and a databroker-aware <code class="docutils literal notranslate"><span class="p
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peak</span><span class="p">,</span> <span class="n">Model</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span>
     <span class="n">xdata</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span>
@@ -596,8 +596,45 @@ and a databroker-aware <code class="docutils literal notranslate"><span class="p
 <span class="n">result</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Model</span></code> is an enum: <code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code>.
-The result is an <code class="docutils literal notranslate"><span class="pre">lmfit.model.ModelResult</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Model</span></code> is an enum: <code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Model.Lorentzian2</span></code> (a squared Lorentzian, with <code class="docutils literal notranslate"><span class="pre">amplitude</span></code> its area as for
+the others). The peak sits on a sloping line. The result is an
+<code class="docutils literal notranslate"><span class="pre">lmfit.model.ModelResult</span></code>; its parameters include <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code>,
+<code class="docutils literal notranslate"><span class="pre">amplitude</span></code> (the area) and, for the pseudo-Voigt, <code class="docutils literal notranslate"><span class="pre">fraction</span></code> (the Lorentzian
+share of the area), each with a standard error in <code class="docutils literal notranslate"><span class="pre">.stderr</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'center'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'center'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Points where <code class="docutils literal notranslate"><span class="pre">xdata</span></code> or <code class="docutils literal notranslate"><span class="pre">ydata</span></code> is NaN are left out. A few optional keywords
+change how the fit starts:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">signed=True</span></code> seeds from the point furthest from the straight line through
+the two end points and lets the height go negative, so a dip fits as
+readily as a peak (by default lmfit guesses and the amplitude is held
+non-negative).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fwhm=</span></code> gives a starting width.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fraction=</span></code> holds a pseudo-Voigt’s Lorentzian fraction fixed.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">dip</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span> <span class="n">df</span><span class="p">[</span><span class="s2">"apd"</span><span class="p">]</span> <span class="o">/</span> <span class="n">df</span><span class="p">[</span><span class="s2">"I0"</span><span class="p">],</span> <span class="n">signed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fwhm</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Several peaks over one shared line are fitted by <code class="docutils literal notranslate"><span class="pre">fit_peaks</span></code>, from given
+starting heights, centres and widths; with more than one peak the parameters
+are prefixed <code class="docutils literal notranslate"><span class="pre">p1_</span></code>, <code class="docutils literal notranslate"><span class="pre">p2_</span></code>, …:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peaks</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">fit_peaks</span><span class="p">(</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">"apd"</span><span class="p">],</span>
+    <span class="n">seeds</span><span class="o">=</span><span class="p">[(</span><span class="mi">1000</span><span class="p">,</span> <span class="mf">10.2</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span> <span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mf">10.4</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">)],</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s2">"p2_center"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>These live in <code class="docutils literal notranslate"><span class="pre">polartools.peak_models</span></code> (imported by <code class="docutils literal notranslate"><span class="pre">diffraction</span></code> and by the
+scan viewer’s fits) and work the same from either.</p>
 </section>
 <section id="loading-scan-metadata">
 <h2>Loading scan metadata<a class="headerlink" href="#loading-scan-metadata" title="Link to this heading">#</a></h2>
@@ -678,7 +715,7 @@ databroker shortcut:</p>
 <span class="p">)</span>
 
 <span class="c1"># straight from a databroker catalog</span>
-<span class="n">dbplot</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">dbplot</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2ad884e1"></script>
+    <script src="../../_static/documentation_options.js?v=67e0a38a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post30+gc8d377525" />
+  <meta name="docsearch:version" content="0.7.0.post39+g9ed73d6ec" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -579,14 +579,18 @@
 <span class="c1"># Copyright (c) 2020-2021, UChicago Argonne, LLC.</span>
 <span class="c1"># See LICENSE file for details.</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span><span class="p">,</span> <span class="n">is_Bluesky_specfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">,</span> <span class="n">load_table</span><span class="p">,</span> <span class="n">is_Bluesky_specfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_scan_info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">mean_and_error</span><span class="p">,</span> <span class="n">raw_absorption</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">interp1d</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spec2nexus.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpecDataFile</span><span class="p">,</span> <span class="n">SpecDataFileNotFound</span><span class="p">,</span> <span class="n">NotASpecDataFile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._larch</span><span class="w"> </span><span class="kn">import</span> <span class="n">finde0</span><span class="p">,</span> <span class="n">index_nearest</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xraydb</span><span class="w"> </span><span class="kn">import</span> <span class="n">xray_line</span><span class="p">,</span> <span class="n">xray_edge</span><span class="p">,</span> <span class="n">material_mu</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolynomialModel</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span><span class="p">,</span> <span class="n">catch_warnings</span><span class="p">,</span> <span class="n">simplefilter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
 <span class="n">_spec_default_cols</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
@@ -662,21 +666,37 @@
 <span class="sd">    interpolation onto the common grid) are skipped the same way. A point with</span>
 <span class="sd">    no finite value in any scan stays NaN.</span>
 
-<span class="sd">    Returns the mean and the error of the mean. The error is NaN where fewer</span>
-<span class="sd">    than two scans are finite: one value carries no spread to estimate it</span>
-<span class="sd">    from, and a zero there would read as a perfectly known point.</span>
+<span class="sd">    Returns the mean and the standard error of the mean (sample standard</span>
+<span class="sd">    deviation, ``ddof=1``). The error is NaN where fewer than two scans are</span>
+<span class="sd">    finite: one value carries no spread to estimate it from, and a zero there</span>
+<span class="sd">    would read as a perfectly known point. The arithmetic is</span>
+<span class="sd">    :func:`polartools.scan_analysis.mean_and_error`, which the scan viewer</span>
+<span class="sd">    averages with too.</span>
 <span class="sd">    """</span>
-    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="n">count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">with</span> <span class="n">catch_warnings</span><span class="p">():</span>
-        <span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>  <span class="c1"># all-NaN columns</span>
-        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanstd</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
-    <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">count</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">mean</span><span class="p">,</span> <span class="n">error</span>
+    <span class="k">return</span> <span class="n">mean_and_error</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_hinted_names</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">=</span><span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">,</span> <span class="o">**</span><span class="n">_</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Bluesky defaults, with the detector and monitor a master file hints.</span>
+
+<span class="sd">    The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names</span>
+<span class="sd">    miss on current files; the hints say what each scan counted against.</span>
+<span class="sd">    """</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">_bluesky_default_cols</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">hints</span> <span class="o">=</span> <span class="n">read_scan_info</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="n">fname_format</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">scan</span><span class="p">))[</span>
+            <span class="s2">"hints"</span>
+        <span class="p">]</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">names</span>
+    <span class="k">if</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"detectors"</span><span class="p">]:</span>
+        <span class="n">names</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"detectors"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"monitor"</span><span class="p">]:</span>
+        <span class="n">names</span><span class="p">[</span><span class="s2">"monitor"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"monitor"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">names</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
     <span class="c1"># Select default parameters</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">SpecDataFile</span><span class="p">))</span> <span class="ow">and</span> <span class="n">source</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span>
         <span class="s2">"csv"</span><span class="p">,</span>
@@ -690,8 +710,11 @@
             <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span> <span class="k">if</span> <span class="n">check</span> <span class="k">else</span> <span class="n">_spec_default_cols</span>
         <span class="k">except</span> <span class="p">(</span><span class="n">NotASpecDataFile</span><span class="p">,</span> <span class="n">SpecDataFileNotFound</span><span class="p">):</span>
             <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">source</span> <span class="o">!=</span> <span class="s2">"csv"</span> <span class="ow">and</span> <span class="n">scan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># h5/hdf5/hdf: the master file's hints name the chambers.</span>
+        <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_hinted_names</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># csv, h5/hdf5/hdf, or databroker — all use Bluesky column names.</span>
+        <span class="c1"># csv or databroker — Bluesky column names.</span>
         <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span>
     <span class="k">return</span> <span class="n">_defaults</span>
 
@@ -722,10 +745,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission : bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
@@ -752,7 +776,7 @@
 <span class="sd">    :func:`polartools.load_data.load_table`</span>
 <span class="sd">    """</span>
 
-    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">positioner</span><span class="p">:</span>
         <span class="n">positioner</span> <span class="o">=</span> <span class="n">_defaults</span><span class="p">[</span><span class="s2">"positioner"</span><span class="p">]</span>
@@ -764,16 +788,9 @@
     <span class="c1"># Load data</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">transmission</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">]</span> <span class="o">/</span> <span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">])</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-            <span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">]</span> <span class="o">/</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">])</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">raw_absorption</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">transmission</span>
+    <span class="p">)</span></div>
 
 
 
@@ -835,7 +852,7 @@
 <span class="sd">    :func:`polartools.load_data.load_table`</span>
 <span class="sd">    """</span>
 
-    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">positioner</span><span class="p">:</span>
         <span class="n">positioner</span> <span class="o">=</span> <span class="n">_defaults</span><span class="p">[</span><span class="s2">"positioner"</span><span class="p">]</span>
@@ -884,9 +901,11 @@
 <span class="sd">        Bluesky. Defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. Defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. Defaults to the ion chamber 5 (for</span>
+<span class="sd">        HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
-<span class="sd">        Name of the monitor detector. Defaults to the ion chamber 4.</span>
+<span class="sd">        Name of the monitor detector. Defaults to the ion chamber 4 (for HDF5</span>
+<span class="sd">        master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor.</span>
@@ -936,21 +955,21 @@
         <span class="n">monm</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span> <span class="o">+</span> <span class="s2">"(-)"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
         <span class="n">detm</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">detector</span> <span class="o">+</span> <span class="s2">"(-)"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
 
-        <span class="k">if</span> <span class="n">transmission</span><span class="p">:</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monp</span> <span class="o">/</span> <span class="n">detp</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monm</span> <span class="o">/</span> <span class="n">detm</span><span class="p">))</span> <span class="o">/</span> <span class="mf">2.0</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monp</span> <span class="o">/</span> <span class="n">detp</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monm</span> <span class="o">/</span> <span class="n">detm</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">detp</span> <span class="o">/</span> <span class="n">monp</span> <span class="o">+</span> <span class="n">detm</span> <span class="o">/</span> <span class="n">monm</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">detp</span> <span class="o">/</span> <span class="n">monp</span> <span class="o">-</span> <span class="n">detm</span> <span class="o">/</span> <span class="n">monm</span>
+        <span class="n">mup</span> <span class="o">=</span> <span class="n">raw_absorption</span><span class="p">(</span><span class="n">detp</span><span class="p">,</span> <span class="n">monp</span><span class="p">,</span> <span class="n">transmission</span><span class="p">)</span>
+        <span class="n">mum</span> <span class="o">=</span> <span class="n">raw_absorption</span><span class="p">(</span><span class="n">detm</span><span class="p">,</span> <span class="n">monm</span><span class="p">,</span> <span class="n">transmission</span><span class="p">)</span>
+        <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">mup</span> <span class="o">+</span> <span class="n">mum</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+        <span class="n">xmcd</span> <span class="o">=</span> <span class="n">mup</span> <span class="o">-</span> <span class="n">mum</span>
 
     <span class="k">else</span><span class="p">:</span>
         <span class="n">x0</span><span class="p">,</span> <span class="n">y0</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
             <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span><span class="p">,</span> <span class="n">transmission</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
         <span class="p">)</span>
+        <span class="c1"># A scan stopped part way through a +--+ quadruplet leaves up to three</span>
+        <span class="c1"># rows over; they hold no complete XMCD point, so they are dropped.</span>
         <span class="n">size</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">size</span> <span class="o">//</span> <span class="mi">4</span>
 
-        <span class="n">x0</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-        <span class="n">y0</span> <span class="o">=</span> <span class="n">y0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">x0</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[:</span> <span class="n">size</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">y0</span> <span class="o">=</span> <span class="n">y0</span><span class="p">[:</span> <span class="n">size</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
 
         <span class="n">x</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">xanes</span> <span class="o">=</span> <span class="n">y0</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -990,10 +1009,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
@@ -1102,10 +1122,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
