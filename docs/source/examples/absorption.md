@@ -12,12 +12,12 @@ combination of ±-field scans.
 from polartools.absorption import load_absorption
 
 energy, mu = load_absorption(
-    scan_id=10,
-    source="myfile.dat",
+    10,
+    "myfile.dat",
     folder="/data/2024-1",
     monitor="I0",
     detector="It",  # transmission detector
-    transmission=True,  # μ = -log(It / I0)
+    transmission=True,  # μ = ln(I0 / It)
 )
 ```
 
@@ -25,8 +25,8 @@ For fluorescence:
 
 ```python
 energy, mu = load_absorption(
-    scan_id=10,
-    source="myfile.dat",
+    10,
+    "myfile.dat",
     folder="/data/2024-1",
     monitor="I0",
     detector="IfluorM",  # fluorescence detector
@@ -34,20 +34,38 @@ energy, mu = load_absorption(
 )
 ```
 
+For HDF5 master files (`source="hdf5"`), `detector` and `monitor` default to
+the ones the scan's own hints name (`hI1` and `hI0` on current files), so
+they can usually be left out:
+
+```python
+energy, mu = load_absorption(65, "hdf5", folder="/data/2026-3/lineup")
+```
+
+The formula is the one the scan viewer uses
+(`polartools.scan_analysis.raw_absorption`); the viewer only adds masking of
+non-finite points.
+
 ## Loading lockin / dichroism scans
 
-For lockin-detected XMCD on a single scan (modulated polarization):
+For a single lock-in scan (modulated polarization), `load_lockin` returns the
+energy, the DC channel and the AC channel with its offset removed, all in raw
+counts:
 
 ```python
 from polartools.absorption import load_lockin
 
-energy, xmcd, xas = load_lockin(
-    scan_id=12,
-    source="myfile.dat",
-    folder="/data/2024-1",
-    monitor="I0",
-    lockin="lockin",
-)
+energy, dc, ac = load_lockin(63, "hdf5", folder="/data/2026-3/lineup")
+```
+
+For a single dichro scan (the retarder toggled `+ − − +` at each energy),
+`load_dichro` returns the energy, XANES and XMCD. A scan stopped part way
+through a quadruplet keeps every complete point:
+
+```python
+from polartools.absorption import load_dichro
+
+energy, xanes, xmcd = load_dichro(65, "hdf5", folder="/data/2026-3/lineup")
 ```
 
 ## Edge-step normalization
@@ -151,23 +169,24 @@ the same code path the XMCD GUI uses, so both give the same numbers.
 
 ## Bulk processing many scans
 
-`load_multi_xas`, `load_multi_dichro`, and `load_multi_lockin` accept lists
-of scan IDs and return a single concatenated DataFrame interpolated onto a
-common energy grid. Useful for averaging:
+`load_multi_xas`, `load_multi_dichro`, and `load_multi_lockin` take a list of
+scans, interpolate them onto the first scan's energies and average them. Each
+point's error is the standard error of the mean (sample standard deviation,
+`ddof=1`, over the square root of the number of scans), NaN where fewer than
+two scans are finite. The scan viewer's averaged curves use the same
+arithmetic and draw it as error bars.
 
 ```python
 from polartools.absorption import load_multi_xas
 
-bulk = load_multi_xas(
-    scan_ids=[10, 11, 12, 13, 14],
-    source="myfile.dat",
+energy, mean_mu, mu_error = load_multi_xas(
+    [10, 11, 12, 13, 14],
+    "myfile.dat",
     folder="/data/2024-1",
     monitor="I0",
     detector="IfluorM",
     transmission=False,
 )
-
-mean_mu = bulk.iloc[:, 1:].mean(axis=1)  # average across scans
 ```
 
 ## See also

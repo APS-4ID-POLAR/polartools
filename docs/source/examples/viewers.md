@@ -48,10 +48,16 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   scale (the right-hand Y axes too). Points at or below zero are left out.
 - **XMCD panels** — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
   against energy, grouping each energy's points into the four
-  (polarization, field) quadrants.
+  (polarization, field) quadrants. Lock-in XMCD and XNCD are half the
+  difference and sum of the two fields' AC signals, so they mean what the
+  dichro panels and `polartools.absorption.xmcd_average` mean.
+- **Average scans** — replaces repeats of one measurement with their mean,
+  row by row, drawn with error bars (the standard error over the repeats,
+  `ddof=1`) and exported as an `err[...]` column beside the mean.
 - **Remove spikes** — drops points taken while the beam was gone, judged by
   the monitor against its own scan's median. Only lone points go; a stretch of
-  dead points is a beam-down run and is left visible.
+  dead points is a beam-down run and is left visible. A dead first or last
+  point counts as lone.
 - **Two-motor grid scans** are drawn as colour maps instead, one per ticked Y
   field, with **Clip map scale** for the odd wild cell and **Center on 0** for
   signed channels in a diverging colormap. Selected grid scans over the same

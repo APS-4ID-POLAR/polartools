@@ -28,6 +28,32 @@ The package is organized around data sources and processing stages.
 `_larch.py` and `_pyrixs.py` are upstream re-exports: excluded from ruff,
 coverage and autoapi, and not to be reformatted.
 
+### One implementation per calculation
+
+Where the scan viewer and the older loaders compute the same thing, one
+function does it and both call it (#135, Phase 4):
+
+- `scan_analysis.raw_absorption`: `ln(I0/I)` or `I/I0`. `absorption.py`
+  loaders use it as is; the viewer's `scan_analysis.absorption` masks
+  non-finite values on top.
+- `scan_analysis.mean_and_error`: mean and standard error (`ddof=1`) of
+  stacked repeats. Behind `absorption._mean_over_scans` and the viewers'
+  `stack_stats`/`stack_mean`.
+- `master_file.read_scan_info`/`scan_x_field`: hints and scan axes, for
+  `mca.py` too.
+
+These live in `scan_analysis.py`/`master_file.py`, and `absorption.py`
+imports them, never the reverse: importing `absorption` (and so `load_data`,
+tiled, apstools, pyplot) would add seconds to the viewers' start-up.
+
+Some pairs stay separate on purpose and say so in their docstrings:
+`reduce_dichro`/`reduce_lockin` (readback binning, in-file field pooling) vs
+`load_dichro`/`load_lockin` (fixed row order, one scan); `baseline_values`
+(mean of before and after) vs `dichro_maps.baseline_value` (before only);
+`curve_stats` vs `dichro_maps.peak_fwhm` (half maximum from the curve's range
+vs from zero); the image viewer's `[frame, x, y]` vs `process_flyscan`'s
+`frame[row, col]`, and inclusive vs half-open Vortex ROIs.
+
 ## GUIs
 
 Seven PyQt6 modules in `polartools/gui/`: five vendored from standalone beamline
