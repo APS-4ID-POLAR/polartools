@@ -56,7 +56,7 @@ starting heights, centres and widths; with more than one peak the parameters
 are prefixed `p1_`, `p2_`, …:
 
 ```python
-from polartools.diffraction import fit_peaks
+from polartools.peak_models import fit_peaks
 
 result = fit_peaks(
     df["th"],
