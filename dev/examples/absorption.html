@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=a5b3b5a1"></script>
+    <script src="../_static/documentation_options.js?v=e55bddc7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post28+ga47c6938a" />
+  <meta name="docsearch:version" content="0.7.0.post29+g584c27bbe" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -680,20 +680,19 @@ it given the chemical formula, edge, and incidence/exit angles:</p>
 <h2>XMCD: combining +H / −H scans<a class="headerlink" href="#xmcd-combining-h-h-scans" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_xmcd</span><span class="p">,</span> <span class="n">plot_xmcd</span><span class="p">,</span> <span class="n">save_xmcd</span>
 
-<span class="c1"># Process a paired +H / -H scan into XAS and XMCD</span>
+<span class="c1"># Average the +H and -H scans, normalize each, and scale the XMCD by its</span>
+<span class="c1"># edge step.</span>
 <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">process_xmcd</span><span class="p">(</span>
-    <span class="n">scan_plus</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-    <span class="n">scan_minus</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span><span class="p">,</span>
-    <span class="n">transmission</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-    <span class="n">e0</span><span class="o">=</span><span class="mi">7112</span><span class="p">,</span>
-    <span class="n">pre1</span><span class="o">=-</span><span class="mi">150</span><span class="p">,</span>
-    <span class="n">pre2</span><span class="o">=-</span><span class="mi">30</span><span class="p">,</span>
-    <span class="n">post1</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>
-    <span class="n">post2</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
+    <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span>  <span class="c1"># scans taken with +H</span>
+    <span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">13</span><span class="p">],</span>  <span class="c1"># scans taken with -H</span>
+    <span class="s2">"myfile.dat"</span><span class="p">,</span>
+    <span class="n">xmcd_kind</span><span class="o">=</span><span class="s2">"dichro"</span><span class="p">,</span>  <span class="c1"># or "lockin"</span>
+    <span class="n">load_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
+        <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span> <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span> <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span>
+    <span class="p">),</span>
+    <span class="n">normalization_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
+        <span class="n">e0</span><span class="o">=</span><span class="mi">7112</span><span class="p">,</span> <span class="n">pre_range</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">150</span><span class="p">,</span> <span class="o">-</span><span class="mi">30</span><span class="p">],</span> <span class="n">post_range</span><span class="o">=</span><span class="p">[</span><span class="mi">80</span><span class="p">,</span> <span class="mi">300</span><span class="p">]</span>
+    <span class="p">),</span>
 <span class="p">)</span>
 
 <span class="c1"># Quick look</span>
@@ -705,8 +704,15 @@ it given the chemical formula, edge, and incidence/exit angles:</p>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">process_xmcd</span></code> returns two <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code>s (one per field direction) with
-both the normalized XAS and the dichroism column, ready to plot or stack.</p>
+<p><code class="docutils literal notranslate"><span class="pre">process_xmcd</span></code> returns two dicts, one per field direction: the output of
+<code class="docutils literal notranslate"><span class="pre">normalize_absorption</span></code> with an <code class="docutils literal notranslate"><span class="pre">&quot;xmcd&quot;</span></code> array added. Points that are NaN in
+the averaged scans are dropped before normalizing. For <code class="docutils literal notranslate"><span class="pre">xmcd_kind=&quot;lockin&quot;</span></code>
+the XMCD is also divided by the lock-in conversion factor, <code class="docutils literal notranslate"><span class="pre">lockin_factor</span></code>,
+which defaults to 87 as in the XMCD GUI.</p>
+<p>The two field directions need not share an energy grid. <code class="docutils literal notranslate"><span class="pre">save_xmcd</span></code> (and
+<code class="docutils literal notranslate"><span class="pre">xmcd_average</span></code>, which returns the same columns as a dict) interpolates the −H
+data onto the +H energies and leaves NaN where they do not overlap. This is
+the same code path the XMCD GUI uses, so both give the same numbers.</p>
 </section>
 <section id="bulk-processing-many-scans">
 <h2>Bulk processing many scans<a class="headerlink" href="#bulk-processing-many-scans" title="Link to this heading">#</a></h2>

@@ -52,6 +52,7 @@ Functions
    polartools.load_data.show_meta
    polartools.load_data.collect_meta
    polartools.load_data.lookup_position
+   polartools.load_data.parse_scan_list
 
 
 Module Contents
@@ -627,6 +628,43 @@ Module Contents
 
 
 
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: parse_scan_list(text)
+
+   
+   Parse a comma- or semicolon-separated list of scans.
+
+   Each entry becomes an ``int`` (a scan number) when it is one, and stays a
+   string otherwise (e.g. a run uid), as :func:`load_table` accepts both.
+
+   :Parameters:
+
+       **text** : str
+           For example ``"10, 11; 12"`` or ``"10, 3f2a9c"``.
+
+
+
+   :Returns:
+
+       **scans** : list
+           The scans, in the order given.
+
+
+
+
+   :Raises:
+
+       ValueError
+           If *text* holds no entries.
 
 
 
