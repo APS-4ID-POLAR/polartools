@@ -7,6 +7,10 @@ import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
 import matplotlib.pyplot as plt
 import h5py
+import yaml
+
+from .master_file import _MetadataLoader
+from .master_file import read_metadata
 
 FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 
@@ -15,7 +19,8 @@ FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 # ckIM 1-5 carry eigerTrig 0 and belong to no exposure, and detector frame k
 # is exposed during the ckIM ticks carrying eigerTrig value k + FIRST_TRIGGER.
 # Both counters are recorded in the position stream (columns 1 and 2), and
-# this holds absolutely -- the counters are zeroed together at each scan.
+# are normally zeroed together at each scan -- but not always: scan 12 of the
+# 26-3 test folder starts at 834. groups_for_frames handles both.
 FIRST_TRIGGER = 1
 
 # ckIM ticks per eigerTrig pulse, i.e. position samples per exposure. Only a
@@ -176,18 +181,30 @@ def groups_for_frames(trigs, n_frames):
     frames = np.arange(int(n_frames))
     if trigs.size == 0 or frames.size == 0:
         return frames[:0], np.zeros(0, dtype=np.intp)
-    # Count from the first group's trigger value rather than from a literal 1,
-    # so this still works when the MCS counter was not zeroed at the start of
-    # the scan (scan 12 in the 26-3 test folder starts at 834).
-    want = FIRST_TRIGGER + frames
     # Don't assume the column is sorted: it is non-decreasing in a normal
     # scan, but a counter that wraps mid-scan is not. Sorting first also
     # makes duplicates resolve to their earliest group.
     order = np.argsort(trigs, kind="stable")
     ordered = trigs[order]
-    pos = np.searchsorted(ordered, want)
-    ok = pos < ordered.size
-    ok[ok] = ordered[pos[ok]] == want[ok]
+
+    def match(first):
+        want = first + frames
+        pos = np.searchsorted(ordered, want)
+        ok = pos < ordered.size
+        ok[ok] = ordered[pos[ok]] == want[ok]
+        return ok, pos
+
+    ok, pos = match(FIRST_TRIGGER)
+    # A counter that was not zeroed (scan 12 of the 26-3 test folder starts
+    # at 834) matches few frames from FIRST_TRIGGER: count from its first
+    # group instead. Kept literal otherwise, so a stream that started a few
+    # groups late still leaves those frames out rather than shifting all.
+    # shortcut: "fewer than half matched" is a heuristic, untested on a real
+    # non-zeroed scan; replace with the recorded start if the IOC saves one.
+    if ok.sum() < frames.size / 2:
+        first = ordered[ordered >= FIRST_TRIGGER]
+        if first.size:
+            ok, pos = match(int(first[0]))
     return frames[ok], order[pos[ok]]
 
 
@@ -324,36 +341,40 @@ def _master_path(folder, scan_number):
 
 
 def _beam_from_master(path):
-    """Pull the beam block out of the master file's diffractometer metadata."""
-    with File(path, "r") as f:
-        key = "entry/instrument/bluesky/metadata/diffractometers"
-        if key not in f:
-            return {}
-        blob = f[key][()]
-    if isinstance(blob, bytes):
-        blob = blob.decode("utf-8", errors="replace")
-    try:
-        import yaml
+    """Pull the beam block out of the master file's diffractometer metadata.
 
-        doc = yaml.safe_load(blob) or {}
+    Parsed by :func:`polartools.master_file.read_metadata`, whose loader
+    reads the numpy-tagged scalars the writer can emit -- ``yaml.safe_load``
+    refused those, and the regex fallback could not read them either, so the
+    wavelength and energy were silently lost.
+    """
+    doc = read_metadata(path).get("diffractometers")
+    if isinstance(doc, str):
+        try:
+            # A SafeLoader subclass; Bandit only sees yaml.load.
+            doc = yaml.load(doc, Loader=_MetadataLoader)  # nosec B506
+        except yaml.YAMLError:
+            pass
+    if isinstance(doc, dict):
         for entry in doc.values():
-            beam = (entry or {}).get("beam")
+            beam = entry.get("beam") if isinstance(entry, dict) else None
             if beam:
-                return beam
+                return dict(beam)
         return {}
-    except Exception:
-        # No PyYAML, or the blob isn't what we expect: pick the scalars out
-        # directly. `wavelength_PV` and `wavelength_units` don't match, since
-        # the key must be followed immediately by the colon.
-        out = {}
-        for field in ("wavelength", "energy"):
-            m = re.search(rf"^\s*{field}:\s*([-+0-9.eE]+)\s*$", blob, re.M)
-            if m:
-                out[field] = float(m.group(1))
-            m = re.search(rf"^\s*{field}_units:\s*(\S+)\s*$", blob, re.M)
-            if m:
-                out[field + "_units"] = m.group(1)
-        return out
+    if not isinstance(doc, str):
+        return {}
+    # Not YAML after all: pick the scalars out directly. `wavelength_PV` and
+    # `wavelength_units` don't match, since the key must be followed
+    # immediately by the colon.
+    out = {}
+    for field in ("wavelength", "energy"):
+        m = re.search(rf"^\s*{field}:\s*([-+0-9.eE]+)\s*$", doc, re.M)
+        if m:
+            out[field] = float(m.group(1))
+        m = re.search(rf"^\s*{field}_units:\s*(\S+)\s*$", doc, re.M)
+        if m:
+            out[field + "_units"] = m.group(1)
+    return out
 
 
 def read_scan_geometry(folder, scan_number, fname_format=FNAME_FORMAT):
@@ -449,8 +470,12 @@ def process_images(
     folder : str
         Root folder containing the ``eiger`` subfolder.
     roi : tuple of tuple, optional
-        ROI as ``((col_start, col_stop), (row_start, row_stop))``. The
-        column range is the x extent and the row range is the y extent.
+        ROI as ``((col_start, col_stop), (row_start, row_stop))``, each
+        half-open: the first pair slices the frame's last axis, the second
+        its second-to-last (``frame[r0:r1, c0:c1]``). This is the flyscan
+        viewer's convention; the image viewer indexes its stacks
+        ``[frame, x, y]`` the other way round, so its box numbers cannot be
+        typed in here unchanged.
     batch : int, optional
         Number of frames to read per HDF5 access. Larger values reduce
         per-call overhead at the cost of higher peak memory.
@@ -495,7 +520,8 @@ def process_vortex(
     folder : str
         Root folder containing the ``vortex`` subfolder.
     roi : tuple of int, optional
-        Energy channel range ``(start, stop)`` to integrate over.
+        Energy channel range ``(start, stop)`` to integrate over, half-open
+        (``stop`` excluded). The spectrum viewer's ROIs include both ends.
     batch : int, optional
         Number of spectra to read per HDF5 access.
     fname_format : str, optional

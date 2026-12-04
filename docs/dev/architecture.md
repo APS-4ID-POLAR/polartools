@@ -11,13 +11,14 @@ The package is organized around data sources and processing stages.
 | --- | --- |
 | `load_data.py` | Base layer. Reads SPEC, CSV, HDF5, databroker or tiled into pandas DataFrames. Every higher-level module goes through it. |
 | `absorption.py` | XAS/XMCD spectra: normalization, background subtraction, dichroism. |
-| `diffraction.py` | Bragg peak fitting (Gaussian/Lorentzian/Pseudo-Voigt via lmfit) and HKL conversions. |
+| `diffraction.py` | Bragg peak fitting (Gaussian/Lorentzian/Pseudo-Voigt via lmfit) and HKL conversions. Re-exports `fit_peak` and `Model` from `peak_models.py`. |
+| `peak_models.py` | The lmfit peak models (plus a squared Lorentzian) and `fit_peak`/`fit_peaks`. Imports only numpy and lmfit, so the scan viewer gets the fits without `diffraction`'s pyplot, `plt.ion()` and spec2nexus (over a second at import). |
 | `pressure_calibration.py` | Pressure from Au/Ag diffraction standards; builds on `diffraction.py`. |
 | `process_images.py` | Area-detector images: thresholding, curvature extraction, dask for large stacks. |
 | `process_flyscan.py` | Flyscan reduction: position stream → per-image x/y/I0, detector file → per-image ROI sum. Addresses files as `{folder}/{stream}/scan_{n:06d}.h5` (`FNAME_FORMAT`). |
 | `dichro_maps.py` | Pairs CR/CL flyscans, regrids onto a common grid, differences, aligns, stitches, animates. Builds on `process_flyscan.py`. |
 | `master_file.py` | NeXus master files (`*_master.hdf`): listing, streams and fields, `hints`, `read_scan_info`, `read_stream`, baseline and metadata, and the image/spectrum files a master names. |
-| `scan_analysis.py` | What the scan viewer computes: mesh grids, dichro (four-quadrant) and lock-in reduction, grouping and averaging of repeats, `curve_stats`, scipy peak fits, curve arithmetic, trends, export. Builds on `master_file.py`. |
+| `scan_analysis.py` | What the scan viewer computes: mesh grids, dichro (four-quadrant) and lock-in reduction, grouping and averaging of repeats, `curve_stats`, lmfit peak fits (via `peak_models.py`) with uncertainties, curve arithmetic, trends, export. Builds on `master_file.py`. |
 | `mca.py` | Vortex MCA cubes: `SpectrumData` (dead time, frame→point map, polarization halves, ROI trends) and the per-point trend / monitor reduction. |
 | `image_stack.py` | Area-detector stacks: `ImageData`, `read_scan_channels` (master primary stream by time), `box_series` ROI metrics. |
 | `manage_database.py` | Import/export databroker data to msgpack or CSV/JSON via `databroker-pack` and `suitcase`. |
@@ -27,6 +28,32 @@ The package is organized around data sources and processing stages.
 
 `_larch.py` and `_pyrixs.py` are upstream re-exports: excluded from ruff,
 coverage and autoapi, and not to be reformatted.
+
+### One implementation per calculation
+
+Where the scan viewer and the older loaders compute the same thing, one
+function does it and both call it (#135, Phase 4):
+
+- `scan_analysis.raw_absorption`: `ln(I0/I)` or `I/I0`. `absorption.py`
+  loaders use it as is; the viewer's `scan_analysis.absorption` masks
+  non-finite values on top.
+- `scan_analysis.mean_and_error`: mean and standard error (`ddof=1`) of
+  stacked repeats. Behind `absorption._mean_over_scans` and the viewers'
+  `stack_stats`/`stack_mean`.
+- `master_file.read_scan_info`/`scan_x_field`: hints and scan axes, for
+  `mca.py` too.
+
+These live in `scan_analysis.py`/`master_file.py`, and `absorption.py`
+imports them, never the reverse: importing `absorption` (and so `load_data`,
+tiled, apstools, pyplot) would add seconds to the viewers' start-up.
+
+Some pairs stay separate on purpose and say so in their docstrings:
+`reduce_dichro`/`reduce_lockin` (readback binning, in-file field pooling) vs
+`load_dichro`/`load_lockin` (fixed row order, one scan); `baseline_values`
+(mean of before and after) vs `dichro_maps.baseline_value` (before only);
+`curve_stats` vs `dichro_maps.peak_fwhm` (half maximum from the curve's range
+vs from zero); the image viewer's `[frame, x, y]` vs `process_flyscan`'s
+`frame[row, col]`, and inclusive vs half-open Vortex ROIs.
 
 ## GUIs
 

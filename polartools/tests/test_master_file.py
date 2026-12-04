@@ -1119,3 +1119,12 @@ def test_master_path_for_spectrum(tmp_path):
     assert master_file.master_path_for_spectrum(cube) == (
         tmp_path / "scan_00055_master.hdf"
     )
+
+
+def test_read_stream_skips_text_fields(make_master):
+    # Real masters carry *_full_file_name and aps_status_* text columns;
+    # asking for one used to raise "could not convert string to float".
+    path = make_master(
+        "rs_text.hdf", primary={"a": [1, 2], "name": [b"x.h5", b"y.h5"]}
+    )
+    assert set(master_file.read_stream(path, ["a", "name"])) == {"a"}

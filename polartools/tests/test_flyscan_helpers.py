@@ -63,3 +63,44 @@ def test_grid_difference_without_overlap():
     a = (np.array([0.0, 1.0]), np.array([0.0, 1.0]), np.ones(2))
     b = (np.array([2.0, 3.0]), np.array([2.0, 3.0]), np.ones(2))
     assert grid_difference({"cr": a, "cl": b}, 5) is None
+
+
+def test_groups_for_frames_zeroed_counter_skips_missing_group():
+    from polartools.process_flyscan import groups_for_frames
+
+    trigs = np.array([0, 1, 1, 2, 2, 4, 4, 5])  # group 3 missing
+    frames, groups = groups_for_frames(trigs, 5)
+    np.testing.assert_array_equal(frames, [0, 1, 3, 4])
+    np.testing.assert_array_equal(trigs[groups], [1, 2, 4, 5])
+
+
+def test_groups_for_frames_counter_not_zeroed():
+    # Scan 12 of the 26-3 folder started its trigger counter at 834.
+    from polartools.process_flyscan import groups_for_frames
+
+    trigs = np.repeat(np.arange(834, 844), 3)
+    frames, groups = groups_for_frames(trigs, 10)
+    np.testing.assert_array_equal(frames, np.arange(10))
+    np.testing.assert_array_equal(trigs[groups], np.arange(834, 844))
+
+
+def test_smooth_map_ignores_nan_cells_and_passes_through():
+    from polartools.dichro_maps import smooth_map
+
+    diff = np.ones((5, 5))
+    diff[2, 2] = np.nan
+    out = smooth_map(diff, "gaussian", 1.0)
+    np.testing.assert_allclose(np.delete(out.ravel(), 12), 1.0)
+    assert smooth_map(diff, "none", 1.0) is diff
+
+
+def test_beam_from_master_reads_numpy_tagged_scalars(make_master):
+    # yaml.dump of numpy scalars writes !!python/object/apply tags, which
+    # yaml.safe_load refused; the wavelength and energy were then lost.
+    from polartools.process_flyscan import _beam_from_master
+
+    beam = {"wavelength": np.float64(1.6), "energy": np.float64(7.75)}
+    path = make_master(metadata={"diffractometers": {"h": {"beam": beam}}})
+    got = _beam_from_master(path)
+    assert got["wavelength"] == pytest.approx(1.6)
+    assert got["energy"] == pytest.approx(7.75)

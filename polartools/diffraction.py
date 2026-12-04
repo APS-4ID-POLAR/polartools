@@ -15,10 +15,8 @@ Functions to load and process x-ray diffraction data.
     ~dbplot
 """
 
-from enum import Enum
 import numpy as np
 from pandas import DataFrame
-import lmfit.models
 import matplotlib.pyplot as plt
 import copy
 from os.path import join
@@ -31,6 +29,12 @@ from .load_data import (
     collect_meta,
     load_databroker,
 )
+from .master_file import _grid_axis_candidates
+from .scan_analysis import PR_ATOL, collect_uniques
+
+# Defined in peak_models, which the scan viewer imports without pyplot, and
+# re-exported here where they have always been.
+from .peak_models import Model, fit_peak
 
 plt.ion()
 
@@ -47,47 +51,6 @@ _bluesky_default_cols = dict(
     detector="APDSector4",
     monitor="Ion Ch 3",
 )
-
-
-class Model(Enum):
-    Gaussian = lmfit.models.GaussianModel
-    Lorentzian = lmfit.models.LorentzianModel
-    PseudoVoigt = lmfit.models.PseudoVoigtModel
-
-
-def fit_peak(xdata, ydata, model=Model.Gaussian):
-    """
-    Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.
-
-    Uses lmfit (https://lmfit.github.io/lmfit-py/).
-
-    Parameters
-    ----------
-    xdata : iterable
-        List of x-axis values.
-    yydata : iterable
-        List of y-axis values.
-    model: enumeration
-        fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt
-
-    Returns
-    -------
-    fit : lmfit ModelResult class
-        Contains the fit results. See:
-        https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
-    """
-
-    peak_mod = model.value()
-    background = lmfit.models.LinearModel()
-    mod = peak_mod + background
-    pars = background.make_params(intercept=ydata.min(), slope=0)
-    pars += peak_mod.guess(ydata, x=xdata)
-    pars["sigma"].set(min=0)
-    pars["amplitude"].set(min=0)
-
-    fit = mod.fit(ydata, pars, x=xdata)
-
-    return fit
 
 
 def load_info(scan_id, info, source=None, **kwargs):
@@ -770,6 +733,27 @@ def get_type(scan_id, source=None, **kwargs):
     return scan_info
 
 
+# The retarder field a dichro mesh toggles, as master files and as older
+# databroker catalogs spell it.
+PR_FIELDS = ("pr2_pzt_localdc", "pr2_pzt_localDC")
+
+
+def _grid_label(data, motor, points):
+    """The column to grid a motor on: its readback if that repeats exactly.
+
+    A readback that wanders by a few counts makes every row its own cell, so
+    the setpoint is used instead -- the rule
+    :func:`polartools.scan_analysis.read_grid` applies, taking the first
+    candidate with no more distinct values than the grid has *points* along
+    that motor.
+    """
+    names = _grid_axis_candidates(list(data.columns), motor) or [motor]
+    for name in names:
+        if data[name].nunique() <= points:
+            return name
+    return names[-1]
+
+
 def load_mesh(
     scan,
     scan_range,
@@ -822,15 +806,11 @@ def load_mesh(
         scan_range["plan_name"] == "grid_scan"
         or scan_range["plan_name"] == "rel_grid_scan"
     ):
-        x_label = scan_range["motor0"]
-        y_label = scan_range["motor1"]
-        if x_label == "nanopositioner_nanox":
-            x_label = "nanopositioner_nanox_user_setpoint"
-        if y_label == "nanopositioner_nanoy":
-            y_label = "nanopositioner_nanoy_user_setpoint"
-        z_label = scan_range["detector"]
         xr = int(scan_range["xint"])
         yr = int(scan_range["yint"])
+        x_label = _grid_label(data, scan_range["motor0"], xr)
+        y_label = _grid_label(data, scan_range["motor1"], yr)
+        z_label = scan_range["detector"]
     else:
         x_label = data.columns[0]
         y_label = data.columns[1]
@@ -852,14 +832,16 @@ def load_mesh(
         xi = x[0 : xr * yr : yr].to_numpy()
         yi = y[0:yr:1].to_numpy()
     if yi.size < yr and mrange == "full":
+        # A stopped SPEC mesh, padded with NaN out to the rows it never
+        # reached. Its rows run with x innermost.
         app = np.arange(yi[-1] + ys, yb, ys)
         yi = np.append(yi, app)
-        z = np.zeros((xi.size * yi.size))
+        z = np.full(xi.size * yi.size, np.nan)
         z[: zp.size] = zp
-        z[zp.size :] = np.nan
-    else:
-        data = data.groupby([y_label, x_label]).sum()[z_label]
-    zp_left = data.unstack()
+        return xi, yi, z.reshape(yi.size, xi.size), x_label, y_label, z_label
+    # A cell measured more than once is their mean, not their sum.
+    data = data.assign(**{z_label: zp}).groupby([y_label, x_label])[z_label]
+    zp_left = data.mean().unstack()
     yi = zp_left.index.values
     xi = zp_left.columns.values
     zi = zp_left.values
@@ -871,6 +853,8 @@ def load_dichromesh(
     scan,
     scan_range,
     source=None,
+    log=False,
+    mrange="reduced",
     detector=None,
     **kwargs,
 ):
@@ -889,6 +873,10 @@ def load_dichromesh(
         scan parameters of mesh scan [x0, x1, xinterval, y0, y1, yinterval]
     source : databroker database, name of the spec file, or 'csv'
         Note that applicable kwargs depend on this selection.
+    log: boolean
+        If True, z-axis plotted in logarithmic scale.
+    mrange: string
+        Accepted for symmetry with :func:`load_mesh`; not used.
     kwargs :
         The necessary kwargs are passed to the loading and fitting functions
         defined by the `source` argument:
@@ -914,24 +902,39 @@ def load_dichromesh(
         scan_range["plan_name"] == "grid_scan"
         or scan_range["plan_name"] == "rel_grid_scan"
     ):
-        x_label = scan_range["motor0"]
-        y_label = scan_range["motor1"]
-        if x_label == "nanopositioner_nanox":
-            x_label = "nanopositioner_nanox_user_setpoint"
-        if y_label == "nanopositioner_nanoy":
-            y_label = "nanopositioner_nanoy_user_setpoint"
-        z_label = scan_range["detector"]
-        data = (
-            data.groupby([x_label, y_label, "pr2_pzt_localDC"])
-            .sum()
-            .unstack("pr2_pzt_localDC")[z_label]
+        x_label = _grid_label(
+            data, scan_range["motor0"], int(scan_range["xint"])
         )
-        left_p = data.columns[0]
-        right_p = data.columns[1]
-        zp_left = data[left_p].unstack()
-        zp_right = data[right_p].unstack()
-        yi = zp_left.index.values
-        xi = zp_left.columns.values
+        y_label = _grid_label(
+            data, scan_range["motor1"], int(scan_range["yint"])
+        )
+        z_label = scan_range["detector"]
+        z = np.log10(data[z_label].replace(0, 1)) if log else data[z_label]
+        # Master files spell the retarder localdc, older catalogs localDC.
+        pr_label = next(
+            (name for name in PR_FIELDS if name in data), PR_FIELDS[0]
+        )
+        pr = data[pr_label].to_numpy(dtype=float)
+        # Readbacks never repeat exactly, so the two settings are clusters.
+        plus = np.isclose(
+            pr, collect_uniques(pr, PR_ATOL).max(), rtol=0.0, atol=PR_ATOL
+        )
+        # Left is the lower retarder setting, right the higher; a cell
+        # measured more than once is their mean. Both on one (y, x) grid.
+        grids = [
+            z[mask]
+            .groupby([data[y_label][mask], data[x_label][mask]])
+            .mean()
+            .unstack()
+            for mask in (~plus, plus)
+        ]
+        index = grids[0].index.union(grids[1].index)
+        columns = grids[0].columns.union(grids[1].columns)
+        zp_left, zp_right = (
+            grid.reindex(index=index, columns=columns) for grid in grids
+        )
+        yi = index.values
+        xi = columns.values
         zl = zp_left.values
         zr = zp_right.values
     else:
@@ -941,14 +944,13 @@ def load_dichromesh(
         z_label = detector if detector else data.columns[-1]
         xi = data[x_label].unique()
         yi = data[y_label].unique()
-        zl = data[z_label]
-        z = np.zeros((xi.size * yi.size))
-        z[: zl.size] = zl
-        z[zl.size :] = np.nan
-        zi = np.reshape(z, (yi.size, xi.size))
-        zr = zi
+        zs = np.log10(data[z_label].replace(0, 1)) if log else data[z_label]
+        z = np.full(xi.size * yi.size, np.nan)
+        z[: zs.size] = zs
+        zl = np.reshape(z, (yi.size, xi.size))
+        zr = zl
 
-    return xi, yi, zi, zr, x_label, y_label, z_label
+    return xi, yi, zl, zr, x_label, y_label, z_label
 
 
 def plot_2d(

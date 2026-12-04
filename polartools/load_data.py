@@ -224,7 +224,8 @@ def hdf5_to_dataframe(data):
     Returns
     -------
     pandas.DataFrame
-        Table with one column per top-level key.
+        Table with one column per top-level key holding 1-D data, cut to
+        the shortest column so a partly written scan still loads.
 
     See also
     --------
@@ -234,9 +235,14 @@ def hdf5_to_dataframe(data):
     output = {}
     for key in data.keys():
         value = data[key].get("value", None)
-        if value is not None:
+        # Only 1-D columns fit a table; area-detector frames and the like
+        # stay in the file.
+        if value is not None and value.ndim == 1:
             output[key] = value[()]
-    return DataFrame(output)
+    # A scan stopped part way can leave its columns one row apart: the
+    # shortest wins, as in the scan viewer.
+    size = min((column.size for column in output.values()), default=0)
+    return DataFrame({key: column[:size] for key, column in output.items()})
 
 
 def load_hdf5_master(scan, folder, fname_format=HDF_DEFAULT_FNAME_FORMAT):
@@ -297,9 +303,8 @@ def load_hdf5_data(
     :func:`polartools.load_data.hdf5_to_dataframe`
     :func:`h5py.File`
     """
-    return hdf5_to_dataframe(
-        load_hdf5_master(scan, folder, fname_format=fname_format)[h5_location]
-    )
+    with load_hdf5_master(scan, folder, fname_format=fname_format) as f:
+        return hdf5_to_dataframe(f[h5_location])
 
 
 def load_table(scan, source=None, **kwargs):
@@ -346,11 +351,11 @@ def load_table(scan, source=None, **kwargs):
     _kwargs = copy.deepcopy(kwargs)
     folder = _kwargs.pop("folder", "")
     if source == "csv":
-        name_format = kwargs.pop("name_format", "scan_{}_primary.csv")
+        name_format = _kwargs.pop("name_format", "scan_{}_primary.csv")
         table = load_csv(scan, folder=folder, name_format=name_format)
     elif source in ("hdf5", "h5", "hdf"):
-        fname_format = kwargs.pop("fname_format", HDF_DEFAULT_FNAME_FORMAT)
-        h5_location = kwargs.pop("h5_location", BLUESKY_DEFAULT_LOCATION)
+        fname_format = _kwargs.pop("fname_format", HDF_DEFAULT_FNAME_FORMAT)
+        h5_location = _kwargs.pop("h5_location", BLUESKY_DEFAULT_LOCATION)
         table = load_hdf5_data(
             scan, folder, fname_format=fname_format, h5_location=h5_location
         )

@@ -63,7 +63,7 @@ def test_mean_over_scans_skips_non_finite():
     )
     mean, error = absorption._mean_over_scans(values)
     assert allclose(mean[:3], [1.0, 4.0, 5.0])
-    assert allclose(error[1], np.std([2.0, 4.0, 6.0]) / np.sqrt(3))
+    assert allclose(error[1], np.std([2.0, 4.0, 6.0], ddof=1) / np.sqrt(3))
     # One finite scan gives no spread to estimate an error from.
     assert np.isnan(error[0])
     assert np.isnan(mean[3]) and np.isnan(error[3])
@@ -395,3 +395,44 @@ def test_process_xmcd_lockin_factor():
     )
     # The default divides lock-in XMCD by 87, as the XMCD GUI does.
     np.testing.assert_allclose(plus["xmcd"] * 87, raw["xmcd"])
+
+
+def _dichro_master(make_master, name, rows):
+    """A +--+ dichro scan: I0 constant, I1 lower at the + retarder setting."""
+    pr = np.tile([19.6, 10.2, 10.2, 19.6], rows // 4 + 1)[:rows]
+    plus = pr > 15
+    return make_master(
+        name,
+        primary={
+            "energy": np.repeat(np.arange(rows // 4 + 1) * 0.001 + 7.0, 4)[
+                :rows
+            ],
+            "pr2_pzt_localdc": pr,
+            "hI0": np.full(rows, 1000.0),
+            "hI1": np.where(plus, 100.0, 110.0),
+        },
+        metadata={"hints": {"detectors": ["hI1"], "monitor": "hI0"}},
+    )
+
+
+def test_load_dichro_hdf5_defaults_come_from_hints(make_master):
+    path = _dichro_master(make_master, "scan_000065_master.hdf", 8)
+    x, xas, xmcd = absorption.load_dichro(65, "hdf5", folder=str(path.parent))
+    assert x.size == 2
+    assert allclose(xmcd, np.log(1000 / 100) - np.log(1000 / 110))
+
+
+def test_load_dichro_drops_a_stopped_quadruplet(make_master):
+    path = _dichro_master(make_master, "scan_000066_master.hdf", 10)
+    x, _, xmcd = absorption.load_dichro(66, "hdf5", folder=str(path.parent))
+    assert x.size == xmcd.size == 2
+
+
+def test_load_absorption_shares_the_viewer_formula():
+    from polartools.scan_analysis import absorption as masked, raw_absorption
+
+    det, mon = np.array([1.0, 0.0, 2.0]), np.array([2.0, 1.0, 0.0])
+    with np.errstate(divide="ignore"):
+        raw = raw_absorption(det, mon, True)
+    assert np.isposinf(raw[1]) and np.isneginf(raw[2])
+    assert np.isnan(masked(det, mon, True)[1:]).all()

@@ -155,49 +155,6 @@ def test_is_multi_frame_scan_uses_the_median_point(tmp_path):
     assert mca.is_multi_frame_scan(path) is True
 
 
-def test_yaml_block_items_flat_list():
-    text = "!!python/tuple\n- energy\n- Samp_x\n"
-    assert mca._yaml_block_items(text, None) == ["energy", "Samp_x"]
-
-
-def test_yaml_block_items_reads_axes_under_a_key():
-    text = HINTS + "- - ignored\n"
-    assert mca._yaml_block_items(text, "dimensions") == ["energy"]
-    assert mca._yaml_block_items(text, "absent") == []
-
-
-def test_meta_text_reads_strings_and_numbers(make_master):
-    master = make_master(metadata={"hints": "a: b", "num_points": 7})
-    assert mca._meta_text(master, "hints") == "a: b"
-    assert mca._meta_text(master, "num_points") == "7"
-    assert mca._meta_text(master, "absent") == ""
-
-
-def test_meta_text_of_unreadable_master_is_empty(tmp_path):
-    assert mca._meta_text(tmp_path / "nope.hdf", "hints") == ""
-
-
-def test_scan_axis_field_prefers_hints_then_motors(make_master):
-    master = make_master(metadata={"hints": HINTS, "motors": "- Samp_x\n"})
-    assert mca.scan_axis_field(master, ["Samp_x", "energy"]) == "energy"
-    # No energy recorded: the motor's setpoint name is the fallback.
-    assert mca.scan_axis_field(master, ["Samp_x_user_setpoint"]) == (
-        "Samp_x_user_setpoint"
-    )
-    assert mca.scan_axis_field(master, ["Samp_x_setpoint"]) == (
-        "Samp_x_setpoint"
-    )
-    assert mca.scan_axis_field(master, ["other"]) is None
-    assert mca.scan_axis_field(None, ["energy"]) is None
-
-
-def test_hint_scalar(make_master):
-    master = make_master(metadata={"hints": HINTS})
-    assert mca.hint_scalar(master, "polarization") == "dichro"
-    assert mca.hint_scalar(master, "absent") == ""
-    assert mca.hint_scalar(None, "polarization") == ""
-
-
 def test_stream_length(make_master):
     master = make_master(
         primary={"a": [1, 2, 3, 4]}, streams={"other": {"b": [1, 2]}}
@@ -301,14 +258,6 @@ def test_infer_bin_range_single_spike_opens_on_everything():
     assert mca.infer_bin_range(total) == (0, 99)
 
 
-def test_stack_mean_pads_short_pieces_with_nan():
-    out = mca.stack_mean([np.array([1.0, 2, 3]), np.array([3.0, 4])])
-    np.testing.assert_array_equal(out, [2, 3, 3])
-    out = mca.stack_mean([np.array([1.0, np.nan]), np.array([3.0, np.nan])])
-    np.testing.assert_array_equal(out, [2, np.nan])
-    assert mca.stack_mean([]).size == 0
-
-
 def test_write_aligned_columns(tmp_path):
     path = tmp_path / "out.dat"
     mca.write_aligned_columns(
@@ -324,22 +273,6 @@ def test_write_aligned_columns(tmp_path):
         "   2  nan",
         "   3",
     ]
-
-
-def test_same_grid_tolerates_under_half_a_step():
-    base = np.arange(5.0)
-    assert mca.same_grid(base, base + 0.4)
-    assert not mca.same_grid(base, base + 0.6)
-    assert not mca.same_grid(np.empty(0), base)
-    assert not mca.same_grid(np.full(3, np.nan), base)
-
-
-def test_same_grid_without_a_step_compares_exactly():
-    assert mca.same_grid(np.array([2.0]), np.array([2.0]))
-    assert not mca.same_grid(np.array([2.0]), np.array([2.1]))
-
-
-# -- SpectrumData: dead time ------------------------------------------------
 
 
 def test_dead_time_factors_scale_each_frame_and_element(tmp_path):

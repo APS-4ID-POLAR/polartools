@@ -271,9 +271,9 @@ from ..mca import SpectrumData
 from ..mca import infer_bin_range
 from ..mca import primary_fields
 from ..mca import read_primary_field
-from ..mca import same_grid
-from ..mca import scan_axis_field
-from ..mca import stack_mean
+from ..master_file import scan_x_field
+from ..scan_analysis import same_grid
+from ..scan_analysis import stack_mean
 from ..mca import write_aligned_columns
 from ..mca import divide_spectrum
 from ..mca import monitor_scale
@@ -1546,8 +1546,9 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         # The first scan's hint speaks for the window: several scans opened
         # together are opened to be compared, which means they are the same
         # kind of scan.
-        self.hinted_axis = scan_axis_field(
-            self.data[0].master, self.axis_fields
+        master = self.data[0].master
+        self.hinted_axis = (
+            None if master is None else scan_x_field(master, self.axis_fields)
         )
 
     def _usable_monitors(self, common: set) -> list[str]:

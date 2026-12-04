@@ -38,6 +38,13 @@ def baseline_value(scan, key, folder):
     ``diffractometers`` metadata blob also carries a mono energy, but it can be
     stale -- it read 6.200 keV for a whole energy series -- so labels must not
     come from there.
+
+    The reading taken *before* the scan, unlike
+    :func:`polartools.master_file.baseline_values`, which means the before and
+    after readings. Scan pairing needs the setting the scan ran at: a
+    retarder moved during scan 189 (20.0 to 27.648) means 23.8, which is
+    neither setting. It also reads one field, not the whole baseline, which
+    keeps pairing hundreds of scans fast.
     """
     path = Path(folder) / f"scan_{scan:06d}_master.hdf"
     if not path.exists():
@@ -159,6 +166,11 @@ def dichroic_ratio(diff, mean, floor_frac=0.1):
 
     Being a ratio of absorbances it divides out the sample thickness, so it
     measures the magnetisation itself rather than magnetisation x path length.
+
+    The flyscan viewer's ``asymmetry`` is this ratio and its ``norm_mean`` is
+    twice it. The viewer computes them on transmission ``I/I0``, where a small
+    sum means a thick sample -- the signal, not open beam -- so pass
+    ``floor_frac=0`` there to mask only an exactly zero sum, as it does.
     """
     total = 2.0 * np.asarray(mean, dtype=float)
     scale = np.nanpercentile(np.abs(total), 99)
@@ -173,7 +185,13 @@ def dichroic_ratio(diff, mean, floor_frac=0.1):
 
 
 def pair_difference(
-    scan_a, scan_b, roi, folder, grid_n=200, quantity="transmission"
+    scan_a,
+    scan_b,
+    roi,
+    folder,
+    grid_n=200,
+    quantity="transmission",
+    interp_method="linear",
 ):
     """Regrid both scans of a pair and return ``(XG, YG, difference, mean)``.
 
@@ -184,7 +202,9 @@ def pair_difference(
     ``quantity`` selects what is differenced: ``"transmission"`` gives
     ``I/I0``, ``"absorbance"`` gives ``mu*t = ln(I0/I)``. The transform is
     applied per point *before* interpolating, because a log of an interpolated
-    value is not the interpolation of the logs.
+    value is not the interpolation of the logs. ``interp_method`` is passed to
+    :func:`scipy.interpolate.griddata` (``"linear"``, ``"cubic"`` or
+    ``"nearest"``), as the flyscan viewer offers.
     """
     reader = absorbance_map if quantity == "absorbance" else normalised_map
     xa, ya, za = reader(scan_a, roi, folder)
@@ -192,12 +212,12 @@ def pair_difference(
     xg = np.linspace(max(xa.min(), xb.min()), min(xa.max(), xb.max()), grid_n)
     yg = np.linspace(max(ya.min(), yb.min()), min(ya.max(), yb.max()), grid_n)
     XG, YG = np.meshgrid(xg, yg)
-    ga = griddata((xa, ya), za, (XG, YG), method="linear")
-    gb = griddata((xb, yb), zb, (XG, YG), method="linear")
+    ga = griddata((xa, ya), za, (XG, YG), method=interp_method)
+    gb = griddata((xb, yb), zb, (XG, YG), method=interp_method)
     return XG, YG, gb - ga, (ga + gb) / 2
 
 
-def average_pairs(pairs, roi, folder, grid_n=200):
+def average_pairs(pairs, roi, folder, grid_n=200, interp_method="linear"):
     """Average several dichro pairs measured at the same position.
 
     ``pairs`` is ``[(scan_a, scan_b), ...]``. Every pair is put on one common
@@ -208,7 +228,8 @@ def average_pairs(pairs, roi, folder, grid_n=200):
 
     Returns ``(XG, YG, mean_difference, mean_transmission, stack)``, where
     ``stack`` holds the individual offset-removed differences so the caller can
-    see how far the repeats agree.
+    see how far the repeats agree. ``interp_method`` is as for
+    :func:`pair_difference`.
     """
     loaded = []
     for scan_a, scan_b in pairs:
@@ -226,8 +247,8 @@ def average_pairs(pairs, roi, folder, grid_n=200):
 
     diffs, means = [], []
     for xa, ya, za, xb, yb, zb in loaded:
-        ga = griddata((xa, ya), za, (XG, YG), method="linear")
-        gb = griddata((xb, yb), zb, (XG, YG), method="linear")
+        ga = griddata((xa, ya), za, (XG, YG), method=interp_method)
+        gb = griddata((xb, yb), zb, (XG, YG), method=interp_method)
         d = gb - ga
         diffs.append(d - np.nanmedian(d))
         means.append((ga + gb) / 2)
@@ -622,6 +643,12 @@ def peak_fwhm(x, y, k):
     Walks out to each side until the curve falls through half the peak height
     and interpolates the crossing. Returns ``(fwhm, x_lo, x_hi)``, with NaNs if
     the peak does not come back down inside the cut.
+
+    Half maximum is measured from zero and the peak may be of either sign --
+    right for a derivative or difference line cut that sits about zero.
+    :func:`polartools.scan_analysis.curve_stats` measures from the midpoint of
+    the curve's own range instead, which suits a scan peak on a background;
+    on a peak over a background of 1 the two differ several-fold.
     """
     half = y[k] / 2.0
     sign = np.sign(y[k]) or 1.0
@@ -1332,8 +1359,14 @@ def _combine_diff(zcr_g, zcl_g, diff_mode):
     return zcl_g - zcr_g
 
 
-def _smooth_diff(diff, smooth_mode, smooth_param):
-    """Apply the chosen filter to ``diff``, preserving NaN masking."""
+def smooth_map(diff, smooth_mode, smooth_param):
+    """Filter a difference map, giving NaN cells no weight.
+
+    ``smooth_mode`` is ``"gaussian"`` (``smooth_param`` is sigma in grid
+    cells, at least 0.1; NaN cells are excluded from the weights), ``"median"``
+    (``smooth_param`` is the window, forced odd and at least 3) or anything
+    else for no filtering. The flyscan viewer's smoothing.
+    """
     if smooth_mode == "gaussian":
         sigma = max(0.1, float(smooth_param))
         mask = (~np.isnan(diff)).astype(np.float64)
@@ -1366,7 +1399,7 @@ def grid_difference(
     :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a
     ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by
     :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by
-    :func:`_smooth_diff`.
+    :func:`smooth_map`.
 
     Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed
     ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.
@@ -1387,5 +1420,5 @@ def grid_difference(
     diff = _combine_diff(zcr_g, zcl_g, diff_mode)
     mean = 0.5 * (zcr_g + zcl_g)
     if smooth_mode != "none":
-        diff = _smooth_diff(diff, smooth_mode, smooth_param)
+        diff = smooth_map(diff, smooth_mode, smooth_param)
     return XG, YG, diff, mean
