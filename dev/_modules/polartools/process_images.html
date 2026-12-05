@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=6ec33f62"></script>
+    <script src="../../_static/documentation_options.js?v=28f856f6"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post43+g6f3319b38" />
+  <meta name="docsearch:version" content="0.7.0.post44+g45a2a4065" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -568,7 +568,6 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">dask.array</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">da</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._pyrixs</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">image_to_photon_events</span><span class="p">,</span>
     <span class="n">plot_curvature</span><span class="p">,</span>
@@ -775,6 +774,8 @@
 <span class="sd">    :func:`pyrixs.fit_curvature`</span>
 <span class="sd">    :func:`pyrixs.get_curvature_offsets`</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
     <span class="n">im</span> <span class="o">=</span> <span class="n">image</span><span class="o">.</span><span class="n">compute</span><span class="p">()</span>
     <span class="n">ph</span> <span class="o">=</span> <span class="n">_cleanup_photon_events</span><span class="p">(</span><span class="n">image_to_photon_events</span><span class="p">(</span><span class="n">im</span><span class="o">.</span><span class="n">transpose</span><span class="p">()))</span>
     <span class="k">if</span> <span class="n">constant_offset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
