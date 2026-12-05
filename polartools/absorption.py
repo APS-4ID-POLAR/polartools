@@ -34,7 +34,6 @@ from ._larch import finde0, index_nearest
 from xraydb import xray_line, xray_edge, material_mu
 from lmfit.models import PolynomialModel
 from warnings import warn
-import matplotlib.pyplot as plt
 
 _spec_default_cols = dict(
     positioner="Energy",
@@ -1544,6 +1543,7 @@ def plot_xmcd(plus, minus):
     :func:`polartools.absorption.process_xmcd`
     :func:`polartools.absorption.normalize_absorption`
     """
+    import matplotlib.pyplot as plt
 
     fig, ((ax1, ax2), (ax3, ax4), (ax5, ax6)) = plt.subplots(
         3, 2, figsize=(8, 9)

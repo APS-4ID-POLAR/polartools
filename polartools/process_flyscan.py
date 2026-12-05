@@ -5,7 +5,6 @@ import re
 from h5py import File
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
-import matplotlib.pyplot as plt
 import h5py
 import yaml
 
@@ -577,6 +576,8 @@ def plot_data(x, y, z, i0=None, scatter=False, **kwargs):
     ax : matplotlib.axes.Axes
     cbar : matplotlib.colorbar.Colorbar
     """
+    import matplotlib.pyplot as plt
+
     # Drop the first position sample; the detector skips the first trigger.
     xi = x[1:]
     yi = y[1:]

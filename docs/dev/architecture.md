@@ -12,7 +12,7 @@ The package is organized around data sources and processing stages.
 | `load_data.py` | Base layer. Reads SPEC, CSV, HDF5, databroker or tiled into pandas DataFrames. Every higher-level module goes through it. |
 | `absorption.py` | XAS/XMCD spectra: normalization, background subtraction, dichroism. |
 | `diffraction.py` | Bragg peak fitting (Gaussian/Lorentzian/Pseudo-Voigt via lmfit) and HKL conversions. Re-exports `fit_peak` and `Model` from `peak_models.py`. |
-| `peak_models.py` | The lmfit peak models (plus a squared Lorentzian) and `fit_peak`/`fit_peaks`. Imports only numpy and lmfit, so the scan viewer gets the fits without `diffraction`'s pyplot, `plt.ion()` and spec2nexus (over a second at import). |
+| `peak_models.py` | The lmfit peak models (plus a squared Lorentzian) and `fit_peak`/`fit_peaks`. Imports only numpy and lmfit, so the scan viewer gets the fits without `diffraction`'s spec2nexus, xarray and `load_data` (over a second at import). |
 | `pressure_calibration.py` | Pressure from Au/Ag diffraction standards; builds on `diffraction.py`. |
 | `process_images.py` | Area-detector images: thresholding, curvature extraction, dask for large stacks. |
 | `process_flyscan.py` | Flyscan reduction: position stream → per-image x/y/I0, detector file → per-image ROI sum. Addresses files as `{folder}/{stream}/scan_{n:06d}.h5` (`FNAME_FORMAT`). |

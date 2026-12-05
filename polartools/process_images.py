@@ -11,7 +11,6 @@ Functions to process image files.
 
 import dask.array as da
 import numpy as np
-import matplotlib.pyplot as plt
 from ._pyrixs import (
     image_to_photon_events,
     plot_curvature,
@@ -210,6 +209,8 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
     :func:`pyrixs.fit_curvature`
     :func:`pyrixs.get_curvature_offsets`
     """
+    import matplotlib.pyplot as plt
+
     im = image.compute()
     ph = _cleanup_photon_events(image_to_photon_events(im.transpose()))
     if constant_offset is None:
