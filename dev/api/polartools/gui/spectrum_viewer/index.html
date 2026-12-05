@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=28f856f6"></script>
+    <script src="../../../../_static/documentation_options.js?v=043d42c2"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post44+g45a2a4065" />
+  <meta name="docsearch:version" content="0.7.0.post44+gbf50b8499" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -776,6 +776,21 @@ over another, and it flattens the very trend being looked for. Dividing the
 <strong>difference</strong> is the asymmetry, which is the quantity an XMCD measurement is
 for. So they are offered, last, where a click can reach them, and never
 chosen for you: <code class="docutils literal notranslate"><span class="pre">gI0</span></code> and <code class="docutils literal notranslate"><span class="pre">hI0</span></code> still open these scans.</p>
+<p>The softglue also counts its own I0 for each of its two states, recorded in
+the master as the 2-D <code class="docutils literal notranslate"><span class="pre">sgz_vortex_histdma_hist</span></code> – column 0 for plus,
+column 1 for minus, as the beamline’s <code class="docutils literal notranslate"><span class="pre">process_vortex_data.py</span></code> reads it,
+where plus is frames <code class="docutils literal notranslate"><span class="pre">::2</span></code>: this window’s odd frames. That is offered as a
+monitor on scans that split by parity, after the recorded ones, and divides
+the odd frames by column 0 and the even by column 1. Unlike the computed
+monitors it is not taken from the detector, so it is a steady reference.
+With it selected the window reduces as that script’s <code class="docutils literal notranslate"><span class="pre">process_vortex_xmcd</span></code>
+does, so the two can be compared number for number: the summed curve is the
+<strong>mean</strong> over the ticked elements, Sum is <code class="docutils literal notranslate"><span class="pre">(plus/col0</span> <span class="pre">+</span> <span class="pre">minus/col1)</span> <span class="pre">/</span> <span class="pre">2</span></code>
+rather than the ratio of totals used everywhere else, and Odd - even is its
+<code class="docutils literal notranslate"><span class="pre">mcd</span></code>. Checked on Matthews_26-3 scan 87 with the notebook’s
+<code class="docutils literal notranslate"><span class="pre">roi=(893,</span> <span class="pre">939)</span></code> and all seven channels: both agree to 1e-14. The ROI boxes
+cannot name that window exactly – a centre and half-width always cover an
+odd number of bins – and 893-939, the nearest, reads 0.3% high.</p>
 <p><strong>The slow dichro layout.</strong> The other way a point’s frames split in two. A
 dichro scan run without the softglue writes one vortex frame per primary row
 and flips the retarder between rows, so the halves are told apart not by

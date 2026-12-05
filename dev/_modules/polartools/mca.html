@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=28f856f6"></script>
+    <script src="../../_static/documentation_options.js?v=043d42c2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post44+g45a2a4065" />
+  <meta name="docsearch:version" content="0.7.0.post44+gbf50b8499" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -844,6 +844,30 @@
 
 
 
+<div class="viewcode-block" id="read_primary_matrix">
+<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.read_primary_matrix">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_primary_matrix</span><span class="p">(</span><span class="n">master</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A 2-D primary-stream field as float64, rows by columns, or ``None``.</span>
+
+<span class="sd">    :func:`read_primary_field` ravels, which would interleave a matrix's</span>
+<span class="sd">    columns into one meaningless column; this keeps the shape, and answers</span>
+<span class="sd">    ``None`` for anything that is not 2-D.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">master</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">grp</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">PRIMARY_STREAM_PATH</span><span class="p">)</span>
+            <span class="n">node</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">grp</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">value</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">value</span><span class="p">[()],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">IndexError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+
 <div class="viewcode-block" id="infer_bin_range">
 <a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.infer_bin_range">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">infer_bin_range</span><span class="p">(</span><span class="n">total</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
@@ -1628,6 +1652,15 @@
 <span class="c1"># here, but six more would bury gI0 in the list.</span>
 <span class="n">COMPUTED_MONITORS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"vortex_total_el1"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"vortex_total_el7"</span><span class="p">:</span> <span class="mi">7</span><span class="p">}</span>
 
+<span class="c1"># Recorded monitors with one reading per scan point *per half*: name -&gt; the</span>
+<span class="c1"># columns of the master's 2-D field that hold the (odd, even) halves. The</span>
+<span class="c1"># softglue histogram counts its own I0 for each state it toggles between,</span>
+<span class="c1"># column 0 for plus and column 1 for minus, so unlike gI0 it can tell the odd</span>
+<span class="c1"># frames from the even. Plus is frames ::2 in the beamline's own reduction</span>
+<span class="c1"># (process_vortex_data.py, 2026-3), which is frame 1, 3, 5.. counted from 1</span>
+<span class="c1"># within the point -- the odd half. Offered only on scans that split by parity.</span>
+<span class="n">HALF_MONITORS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sgz_vortex_histdma_hist"</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)}</span>
+
 
 <span class="c1"># The trend's X axis when no scan axis can be read, and the label it carries.</span>
 <span class="n">TREND_POINT_AXIS</span> <span class="o">=</span> <span class="s2">"scan point"</span>
@@ -1670,15 +1703,34 @@
 
 <div class="viewcode-block" id="divide_spectrum">
 <a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.divide_spectrum">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">divide_spectrum</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">totals</span><span class="p">,</span> <span class="n">sums</span><span class="p">,</span> <span class="n">divisors</span><span class="p">,</span> <span class="n">part</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">dead_time</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">divide_spectrum</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">,</span>
+    <span class="n">totals</span><span class="p">,</span>
+    <span class="n">sums</span><span class="p">,</span>
+    <span class="n">divisors</span><span class="p">,</span>
+    <span class="n">part</span><span class="p">,</span>
+    <span class="n">first</span><span class="p">,</span>
+    <span class="n">last</span><span class="p">,</span>
+    <span class="n">dead_time</span><span class="p">,</span>
+    <span class="n">halves_mean</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""*totals* divided as the trend divides: each half by its own monitor.</span>
 
 <span class="sd">    The difference is rebuilt from its halves rather than divided whole,</span>
 <span class="sd">    since it has no single divisor -- (odd / mon_odd) - (even / mon_even),</span>
 <span class="sd">    the same arithmetic as the trend's normalised difference.</span>
+
+<span class="sd">    Sum is divided whole, except with *halves_mean* -- for a</span>
+<span class="sd">    :data:`HALF_MONITORS` entry, whose *divisors* then carry the halves for</span>
+<span class="sd">    Sum too -- where it is the mean of the two halves' ratios,</span>
+<span class="sd">    ``(odd / mon_odd + even / mon_even) / 2``.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">part</span> <span class="o">==</span> <span class="s2">"all"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">totals</span> <span class="o">/</span> <span class="n">divisors</span><span class="p">[</span><span class="s2">"all"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">halves_mean</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">totals</span> <span class="o">/</span> <span class="n">divisors</span><span class="p">[</span><span class="s2">"all"</span><span class="p">]</span>
+        <span class="c1"># The mean of the two ratios, as process_vortex_xmcd takes its XAS.</span>
+        <span class="n">odd</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">range_sum</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">dead_time</span><span class="p">,</span> <span class="s2">"odd"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">odd</span> <span class="o">/</span> <span class="n">divisors</span><span class="p">[</span><span class="s2">"odd"</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">totals</span> <span class="o">-</span> <span class="n">odd</span><span class="p">)</span> <span class="o">/</span> <span class="n">divisors</span><span class="p">[</span><span class="s2">"even"</span><span class="p">])</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="k">if</span> <span class="n">part</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"odd"</span><span class="p">,</span> <span class="s2">"even"</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">totals</span> <span class="o">/</span> <span class="n">divisors</span><span class="p">[</span><span class="n">part</span><span class="p">]</span>
     <span class="n">odd</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">range_sum</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">dead_time</span><span class="p">,</span> <span class="s2">"odd"</span><span class="p">)</span>
@@ -1713,6 +1765,59 @@
     <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">n_frames</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
     <span class="n">inside</span> <span class="o">=</span> <span class="n">index_of</span> <span class="o">&lt;</span> <span class="n">mon</span><span class="o">.</span><span class="n">size</span>
     <span class="n">scale</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span> <span class="o">=</span> <span class="n">mon</span><span class="p">[</span><span class="n">index_of</span><span class="p">[</span><span class="n">inside</span><span class="p">]]</span>
+    <span class="n">note</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">inside</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">int</span><span class="p">((</span><span class="o">~</span><span class="n">inside</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> frames past the "</span>
+        <span class="sa">f</span><span class="s2">"last recorded </span><span class="si">{</span><span class="n">monitor</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">scale</span><span class="p">,</span> <span class="n">note</span></div>
+
+
+
+<div class="viewcode-block" id="half_recorded_scale">
+<a class="viewcode-back" href="../../api/polartools/mca/index.html#polartools.mca.half_recorded_scale">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">half_recorded_scale</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">mat</span><span class="p">,</span> <span class="n">monitor</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A per-half recorded monitor, spread from its points over frames.</span>
+
+<span class="sd">    One reading per scan point for each half -- the softglue's own I0 for</span>
+<span class="sd">    each of its two states -- so an odd frame takes the odd column of its</span>
+<span class="sd">    row and an even frame the even column, each divided by how many frames</span>
+<span class="sd">    of that half the row holds. Totalled over a point's frames, as</span>
+<span class="sd">    :func:`trend_points` does with any scale, that gives back the column</span>
+<span class="sd">    itself: Odd only divides by column 0, Even only by column 1, and</span>
+<span class="sd">    Odd - even is ``odd / col0 - even / col1``, the plus - minus of</span>
+<span class="sd">    ``process_vortex_data.process_vortex_xmcd``. Sum, with</span>
+<span class="sd">    ``halves_mean``, is the mean of the two ratios, as that script takes it.</span>
+
+<span class="sd">    Spread over frames rather than one value per row, as</span>
+<span class="sd">    :func:`recorded_scale` does, because one value cannot be divided between</span>
+<span class="sd">    the halves. A restricted frame range totals the fraction of each half</span>
+<span class="sd">    that is shown, so a partial point divides by its share. *mat* is the</span>
+<span class="sd">    2-D field read from the master (:func:`read_primary_matrix`), or</span>
+<span class="sd">    ``None`` when it recorded none.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">mat</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="kc">None</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: no </span><span class="si">{</span><span class="n">monitor</span><span class="si">}</span><span class="s2"> recorded, not normalized"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">index_of</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">row_index</span>
+    <span class="n">odd</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">odd_frames</span>
+    <span class="k">if</span> <span class="n">index_of</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">odd</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="kc">None</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: frames cannot be paired with </span><span class="si">{</span><span class="n">monitor</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">odd_col</span><span class="p">,</span> <span class="n">even_col</span> <span class="o">=</span> <span class="n">HALF_MONITORS</span><span class="p">[</span><span class="n">monitor</span><span class="p">]</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">index_of</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">n_frames</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="n">index_of</span> <span class="o">&lt;</span> <span class="n">mat</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">keep</span><span class="p">,</span> <span class="n">col</span> <span class="ow">in</span> <span class="p">((</span><span class="n">odd</span><span class="p">,</span> <span class="n">odd_col</span><span class="p">),</span> <span class="p">(</span><span class="o">~</span><span class="n">odd</span><span class="p">,</span> <span class="n">even_col</span><span class="p">)):</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">index_of</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">minlength</span><span class="o">=</span><span class="n">rows</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">here</span> <span class="o">=</span> <span class="n">keep</span> <span class="o">&amp;</span> <span class="n">inside</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">index_of</span><span class="p">[</span><span class="n">here</span><span class="p">]</span>
+        <span class="n">scale</span><span class="p">[</span><span class="n">here</span><span class="p">]</span> <span class="o">=</span> <span class="n">mat</span><span class="p">[</span><span class="n">idx</span><span class="p">,</span> <span class="n">col</span><span class="p">]</span> <span class="o">/</span> <span class="n">n</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
     <span class="n">note</span> <span class="o">=</span> <span class="p">(</span>
         <span class="kc">None</span>
         <span class="k">if</span> <span class="n">inside</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
@@ -1855,15 +1960,18 @@
 <span class="sd">    recorded monitor has one value per point however many frames are on</span>
 <span class="sd">    show, so it ignores the window.</span>
 
-<span class="sd">    Where the divisor comes from is the difference between the two kinds</span>
-<span class="sd">    of monitor -- see :func:`recorded_scale` and :func:`computed_scale`.</span>
-<span class="sd">    *mon* is the recorded column, for a recorded monitor; *bins* the</span>
+<span class="sd">    Where the divisor comes from is the difference between the three kinds</span>
+<span class="sd">    of monitor -- see :func:`recorded_scale`, :func:`half_recorded_scale`</span>
+<span class="sd">    and :func:`computed_scale`. *mon* is the recorded column, for a recorded</span>
+<span class="sd">    monitor, or the 2-D field for one in :data:`HALF_MONITORS`; *bins* the</span>
 <span class="sd">    window, for one in :data:`COMPUTED_MONITORS`.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">monitor</span> <span class="ow">in</span> <span class="n">COMPUTED_MONITORS</span><span class="p">:</span>
         <span class="n">scale</span><span class="p">,</span> <span class="n">note</span> <span class="o">=</span> <span class="n">computed_scale</span><span class="p">(</span>
             <span class="n">data</span><span class="p">,</span> <span class="n">monitor</span><span class="p">,</span> <span class="n">bins</span><span class="p">,</span> <span class="n">part</span><span class="p">,</span> <span class="n">dead_time</span><span class="p">,</span> <span class="n">window</span>
         <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">monitor</span> <span class="ow">in</span> <span class="n">HALF_MONITORS</span><span class="p">:</span>
+        <span class="n">scale</span><span class="p">,</span> <span class="n">note</span> <span class="o">=</span> <span class="n">half_recorded_scale</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">mon</span><span class="p">,</span> <span class="n">monitor</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">scale</span><span class="p">,</span> <span class="n">note</span> <span class="o">=</span> <span class="n">recorded_scale</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">mon</span><span class="p">,</span> <span class="n">monitor</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">scale</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1899,6 +2007,7 @@
     <span class="n">part</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
     <span class="n">scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">half_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"odd"</span><span class="p">,</span> <span class="s2">"even"</span><span class="p">),</span>
+    <span class="n">halves_mean</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""``(x, y, xlabel, notes)`` for one scan: the ROI against the axis.</span>
 
@@ -1933,7 +2042,19 @@
 
 <span class="sd">    *x_values* is the master's *field* column, for *kind* ``"field"``;</span>
 <span class="sd">    *half_names* are what the two halves are called in the notes.</span>
+
+<span class="sd">    *halves_mean* makes a normalised Sum the mean of the two halves' ratios,</span>
+<span class="sd">    ``(odd / mon_odd + even / mon_even) / 2``, rather than the ratio of</span>
+<span class="sd">    totals -- ``process_vortex_xmcd``'s XAS, for a :data:`HALF_MONITORS`</span>
+<span class="sd">    entry. Not on the frame axis, which has no point to take a ratio over.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">halves_mean</span> <span class="ow">and</span> <span class="n">part</span> <span class="o">==</span> <span class="s2">"all"</span> <span class="ow">and</span> <span class="n">scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">!=</span> <span class="s2">"frame"</span><span class="p">:</span>
+        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">kind</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">x_values</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y_odd</span><span class="p">,</span> <span class="n">xlabel</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="n">trend_points</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="s2">"odd"</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">half_names</span><span class="p">)</span>
+        <span class="n">_x</span><span class="p">,</span> <span class="n">y_even</span><span class="p">,</span> <span class="n">_label</span><span class="p">,</span> <span class="n">_notes</span> <span class="o">=</span> <span class="n">trend_points</span><span class="p">(</span>
+            <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="s2">"even"</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">half_names</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">y_odd</span> <span class="o">+</span> <span class="n">y_even</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">xlabel</span><span class="p">,</span> <span class="n">notes</span>
     <span class="n">n_frames</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">index_all</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">point_index</span>
     <span class="n">full_mask</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">half_mask</span> <span class="k">if</span> <span class="n">part</span> <span class="o">!=</span> <span class="s2">"all"</span> <span class="k">else</span> <span class="kc">None</span>
