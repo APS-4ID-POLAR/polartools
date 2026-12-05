@@ -7,13 +7,25 @@ Functions to process image files.
    ~get_curvature
    ~get_spectrum
    ~get_spectra
+   ~process_rxes
+   ~process_rxes_mcd
 """
 
 import logging
+from pathlib import Path
 from warnings import warn
 
 import dask.array as da
+import h5py
+import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs (bitshuffle, ...)
 import numpy as np
+from .master_file import (
+    IMAGE_DATA_PATH,
+    PRIMARY_STREAM,
+    read_stream,
+    recorded_detector_file,
+    stream_fields,
+)
 from ._pyrixs import (
     bin_edges_centers,
     image_to_photon_events,
@@ -23,6 +35,10 @@ from ._pyrixs import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: polartools.load_data.HDF_DEFAULT_FNAME_FORMAT, which this module does not
+#: import: load_data pulls in pyplot, and process_images must not.
+MASTER_FNAME_FORMAT = "scan_{:06d}_master.hdf"
 
 
 def clean_threshold(images, threshold):
@@ -90,7 +106,13 @@ def _cleanup_images(images, parameters):
 
 
 def load_images(
-    scans, cat, detector_key, cleanup=None, normalize=None, positioner=None
+    scans,
+    cat,
+    detector_key,
+    cleanup=None,
+    normalize=None,
+    positioner=None,
+    **kwargs,
 ):
     """
     Load scans with 2D images.
@@ -108,10 +130,13 @@ def load_images(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
 
@@ -130,6 +155,9 @@ def load_images(
         Name of detector that will be used to normalize data. Default is None.
     positioner : string, optional
         Name of positioner to be read. Defaults to None.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
 
     Returns
     -------
@@ -139,24 +167,60 @@ def load_images(
         Values of the positioner. It is only returned if positioner is not None.
     """
 
-    stack, data = _load_stack(scans, cat, detector_key, cleanup, normalize)
+    stack, data = _load_stack(
+        scans, cat, detector_key, cleanup, normalize, **kwargs
+    )
     if positioner is None:
         return np.nanmean(stack, axis=(0, 1, 2))
     else:
-        return np.nanmean(stack, axis=(0, 2)), data[positioner].values
+        return np.nanmean(stack, axis=(0, 2)), np.asarray(data[positioner])
 
 
-def _load_stack(scans, cat, detector_key, cleanup=None, normalize=None):
+def _master_images(master, detector_key):
+    """The image stack of *detector_key* from the file *master* records."""
+    master = Path(master)
+    if not master.is_file():
+        raise FileNotFoundError(f"No master file {master}.")
+    recorded = recorded_detector_file(master, detector_key)
+    if not recorded:
+        raise ValueError(
+            f"{master.name} records no file for detector {detector_key!r}."
+        )
+    recorded = Path(recorded)
+    # An absolute path would escape the master's directory, so a copied data
+    # set would read the originals (see master_file.image_path_for_master).
+    if recorded.is_absolute():
+        recorded = Path(recorded.name)
+    with h5py.File(master.parent / recorded, "r") as f:
+        return f[IMAGE_DATA_PATH][()].astype(np.float64)
+
+
+def _load_stack(
+    scans, cat, detector_key, cleanup=None, normalize=None, **kwargs
+):
     """Cleaned, normalized images of every scan, unaveraged.
 
     Returns ``(stack, data)``: *stack* has shape ``(scans, points, frames,
     rows, cols)`` and *data* is the last scan's table, for reading a
     positioner from.
     """
+    from_hdf5 = isinstance(cat, str) and cat in ("hdf5", "h5", "hdf")
+    if from_hdf5:
+        folder = kwargs.pop("folder", "")
+        fname_format = kwargs.pop("fname_format", MASTER_FNAME_FORMAT)
+    if kwargs:
+        raise TypeError(f"Unexpected keyword arguments: {sorted(kwargs)}")
+
     output = []
     for scan in scans:
-        data = cat[scan].primary.to_dask()
-        images = da.array(data[detector_key]).compute().astype(np.float64)
+        if from_hdf5:
+            master = Path(folder) / fname_format.format(scan)
+            # One frame per point, as the databroker layout has.
+            images = _master_images(master, detector_key)[:, np.newaxis]
+            data = read_stream(master, stream_fields(master, PRIMARY_STREAM))
+        else:
+            data = cat[scan].primary.to_dask()
+            images = da.array(data[detector_key]).compute().astype(np.float64)
 
         if cleanup is not None:
             if not isinstance(cleanup, dict):
@@ -168,7 +232,11 @@ def _load_stack(scans, cat, detector_key, cleanup=None, normalize=None):
             images = _cleanup_images(images, cleanup)
 
         if normalize is not None:
-            images[:] /= data[normalize].broadcast_like(data[detector_key])
+            if from_hdf5:
+                monitor = np.asarray(data[normalize], dtype=np.float64)
+                images /= monitor[:, np.newaxis, np.newaxis, np.newaxis]
+            else:
+                images[:] /= data[normalize].broadcast_like(data[detector_key])
 
         output.append(images)
 
@@ -348,6 +416,7 @@ def process_rxes(
     normalize=None,
     positioner=None,
     biny=1,
+    **kwargs,
 ):
     """
     Wrapper with typical RXES data processing.
@@ -356,10 +425,13 @@ def process_rxes(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
     curvature : iterable, optional
         Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
         returned by :func:`get_curvature`. ``c`` is not used. Defaults to
@@ -385,6 +457,9 @@ def process_rxes(
         Name of positioner to be read. Defaults to None.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
 
     Returns
     -------
@@ -402,6 +477,7 @@ def process_rxes(
         cleanup=cleanup,
         normalize=normalize,
         positioner=positioner,
+        **kwargs,
     )
 
     if positioner is None:  # "Count" scans
@@ -419,6 +495,7 @@ def process_rxes_mcd(
     normalize=None,
     positioner=None,
     biny=1,
+    **kwargs,
 ):
     """
     Wrapper with typical RXES-MCD data processing.
@@ -427,10 +504,13 @@ def process_rxes_mcd(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
     curvature : iterable, optional
         Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
         returned by :func:`get_curvature`. ``c`` is not used. Defaults to
@@ -452,6 +532,10 @@ def process_rxes_mcd(
         Name of positioner to be read. Defaults to None.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
+
     Returns
     -------
     rxes : array
@@ -465,7 +549,9 @@ def process_rxes_mcd(
     """
 
     # Every image is needed, so no positioner column has to exist to get them.
-    stack, data = _load_stack(scans, cat, detector_key, cleanup, normalize)
+    stack, data = _load_stack(
+        scans, cat, detector_key, cleanup, normalize, **kwargs
+    )
     images = np.nanmean(stack, axis=(0, 2))
 
     # Each point is a +--+ cycle of 4 images; an aborted scan can stop
@@ -491,5 +577,5 @@ def process_rxes_mcd(
 
     if positioner is None:
         return rxes.mean(axis=0), mcd.mean(axis=0)
-    positions = np.asarray(data[positioner].values)[:n]
+    positions = np.asarray(data[positioner])[:n]
     return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)

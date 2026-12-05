@@ -220,3 +220,72 @@ def test_process_rxes_mcd_drops_incomplete_cycle(cat):
             [276], cat, "lambda250k_image", curvature
         )
     assert rxes.shape == mcd.shape == (529, 2)
+
+
+@pytest.fixture
+def lamb_master(make_master, tmp_path):
+    """A master file whose Lambda images live in ``lamb/scan_000001.h5``."""
+    import h5py
+
+    images = np.zeros((8, 6, 6))
+    images[:, :, 2] = np.tile([3.0, 1.0, 1.0, 3.0], 2)[:, None]
+    images[0, 0, 0] = 1e6  # a hot pixel for the threshold to remove
+    (tmp_path / "lamb").mkdir()
+    with h5py.File(tmp_path / "lamb" / "scan_000001.h5", "w") as f:
+        f["entry/data/data"] = images
+    make_master(
+        "scan_000001_master.hdf",
+        primary={"I0": np.full(8, 2.0), "arot": np.arange(8.0)},
+        metadata={
+            "detectors_file_relative_path": (
+                "vortex: vortex/scan_000001.h5\nlamb: lamb/scan_000001.h5\n"
+            )
+        },
+    )
+    return tmp_path, images
+
+
+def test_load_images_from_master(lamb_master):
+    folder, images = lamb_master
+    image = process_images.load_images(
+        [1],
+        "hdf5",
+        "lamb",
+        cleanup=dict(threshold=(100,)),
+        normalize="I0",
+        folder=str(folder),
+    )
+    assert image.shape == (6, 6)
+    assert allclose(nanmax(image), 1.0)  # mean of 3, 1, 1, 3 over I0 = 2
+
+    stack, arot = process_images.load_images(
+        [1], "hdf5", "lamb", positioner="arot", folder=str(folder)
+    )
+    assert stack.shape == (8, 6, 6)
+    assert allclose(stack, images)
+    assert allclose(arot, np.arange(8.0))
+
+
+def test_process_rxes_mcd_from_master(lamb_master):
+    folder, _ = lamb_master
+    rxes, mcd, arot = process_images.process_rxes_mcd(
+        [1],
+        "hdf5",
+        "lamb",
+        cleanup=dict(threshold=(100,)),
+        positioner="arot",
+        folder=str(folder),
+    )
+    assert allclose(arot, [1.5, 5.5])
+    assert allclose(mcd[:, :, 1].sum(axis=1), 2.0 * 6)
+
+
+def test_load_images_from_master_unknown_detector(lamb_master):
+    folder, _ = lamb_master
+    with pytest.raises(ValueError, match="no file for detector 'eiger'"):
+        process_images.load_images([1], "hdf5", "eiger", folder=str(folder))
+
+
+def test_load_images_rejects_unknown_kwargs(cat):
+    with pytest.raises(TypeError, match="folder"):
+        process_images.load_images([276], cat, "lambda250k_image", folder="x")
