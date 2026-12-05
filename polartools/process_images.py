@@ -9,14 +9,19 @@ Functions to process image files.
    ~get_spectra
 """
 
+import logging
+
 import dask.array as da
 import numpy as np
 from ._pyrixs import (
+    bin_edges_centers,
     image_to_photon_events,
     plot_curvature,
     fit_curvature,
     extract,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def clean_threshold(images, threshold):
@@ -188,7 +193,9 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
     image : numpy.array or dask.array
         Image to be used.
     binx : integer, optional
-        Bin size in the horizontal direction in pixels. Defaults to 10.
+        Bin size, in pixels, along the image's first axis (the one the
+        curvature runs along). Defaults to 10. It must leave at least three
+        bins to fit.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
     constant_offset : integer
@@ -200,29 +207,38 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
 
     Returns
     -------
-    curvature : list
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+    curvature : numpy.array
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``.
+        ``c`` is *constant_offset*.
 
     See also
     --------
     :func:`pyrixs.fit_curvature`
     :func:`pyrixs.get_curvature_offsets`
     """
-    import matplotlib.pyplot as plt
-
-    im = image.compute()
+    im = image.compute() if isinstance(image, da.core.Array) else image
+    im = np.asarray(im)
     ph = _cleanup_photon_events(image_to_photon_events(im.transpose()))
+    if ph.shape[0] == 0:
+        raise ValueError("The image has no finite pixels to fit.")
+    _, centers = bin_edges_centers(ph[:, 0].min(), ph[:, 0].max(), binx)
+    if centers.size < 3:
+        raise ValueError(
+            f"binx={binx} leaves {centers.size} bin(s) across the image's "
+            f"{im.shape[0]} rows; the curvature fit needs at least 3."
+        )
     if constant_offset is None:
         constant_offset = _get_constant_offset(im)
     curvature = fit_curvature(
         ph, binx=binx, biny=biny, CONSTANT_OFFSET=constant_offset
     )
     if plot:
+        import matplotlib.pyplot as plt
+
         vmax = np.nanpercentile(im, 99.99)
         _, ax = plt.subplots()
         plt.pcolor(
-            image.transpose(),
+            im.transpose(),
             vmin=0,
             vmax=vmax if vmax > 0 else np.nanmax(im),
             cmap="plasma",
@@ -230,7 +246,7 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
         plt.colorbar()
         plot_curvature(ax, curvature, ph)
 
-    print(f"curvature = {curvature}")
+    logger.info("curvature = %s", curvature)
 
     return curvature
 
@@ -250,8 +266,8 @@ def get_spectrum(image, curvature, biny=1):
     image : numpy.array or dask.array
         Image to be processed.
     curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
 
@@ -285,8 +301,8 @@ def get_spectra(images, curvature, biny=1):
     images : iterable of numpy.array or dask.array
         Images to be processed.
     curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
 
@@ -330,8 +346,8 @@ def process_rxes(
     detector_key : string
         Name of item that holds the images
     curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used.
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
 
@@ -399,8 +415,8 @@ def process_rxes_mcd(
     detector_key : string
         Name of item that holds the images
     curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used.
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
         - {'threshold': threshold_value}

@@ -7,6 +7,7 @@ import polartools.process_images as process_images
 import pytest
 from databroker import catalog
 from os.path import join
+import numpy as np
 from numpy import nanmax, allclose, mean
 
 CATALOG_NAME = "lambda250k"
@@ -83,10 +84,25 @@ def test_load_image(cat):
     assert allclose(nanmax(image), 100)
 
 
-def test_get_curvature(im):
+def test_get_curvature(im, capsys):
     curvature = process_images.get_curvature(im, binx=64)
 
     assert allclose(curvature, [-8.28334263e-05, 1.33928571e-02, 1.64000000e02])
+    assert capsys.readouterr().out == ""
+
+    # A NumPy image gives the same fit as the dask one.
+    numpy_curvature = process_images.get_curvature(im.compute(), binx=64)
+    assert allclose(numpy_curvature, curvature)
+
+
+def test_get_curvature_rejects_too_few_bins(im):
+    with pytest.raises(ValueError, match="at least 3"):
+        process_images.get_curvature(im, binx=200)
+
+
+def test_get_curvature_rejects_empty_image():
+    with pytest.raises(ValueError, match="no finite pixels"):
+        process_images.get_curvature(np.full((20, 20), np.nan))
 
 
 def test_get_spectrum(im):
