@@ -192,22 +192,6 @@ polartools.gui.spectrum_viewer
    for. So they are offered, last, where a click can reach them, and never
    chosen for you: ``gI0`` and ``hI0`` still open these scans.
 
-   The softglue also counts its own I0 for each of its two states, recorded in
-   the master as the 2-D ``sgz_vortex_histdma_hist`` -- column 0 for plus,
-   column 1 for minus, as the beamline's ``process_vortex_data.py`` reads it,
-   where plus is frames ``::2``: this window's odd frames. That is offered as a
-   monitor on scans that split by parity, after the recorded ones, and divides
-   the odd frames by column 0 and the even by column 1. Unlike the computed
-   monitors it is not taken from the detector, so it is a steady reference.
-   With it selected the window reduces as that script's ``process_vortex_xmcd``
-   does, so the two can be compared number for number: the summed curve is the
-   **mean** over the ticked elements, Sum is ``(plus/col0 + minus/col1) / 2``
-   rather than the ratio of totals used everywhere else, and Odd - even is its
-   ``mcd``. Checked on Matthews_26-3 scan 87 with the notebook's
-   ``roi=(893, 939)`` and all seven channels: both agree to 1e-14. The ROI boxes
-   cannot name that window exactly -- a centre and half-width always cover an
-   odd number of bins -- and 893-939, the nearest, reads 0.3% high.
-
    **The slow dichro layout.** The other way a point's frames split in two. A
    dichro scan run without the softglue writes one vortex frame per primary row
    and flips the retarder between rows, so the halves are told apart not by

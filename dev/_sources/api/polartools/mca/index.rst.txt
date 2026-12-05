@@ -41,7 +41,6 @@ Attributes
    polartools.mca.DICHRO_STREAM_PATH
    polartools.mca.MAX_POLARIZATION_PERIOD
    polartools.mca.COMPUTED_MONITORS
-   polartools.mca.HALF_MONITORS
    polartools.mca.TREND_POINT_AXIS
    polartools.mca.TREND_FRAME_AXIS
 
@@ -66,13 +65,11 @@ Functions
    polartools.mca.polarization_fields
    polartools.mca.primary_fields
    polartools.mca.read_primary_field
-   polartools.mca.read_primary_matrix
    polartools.mca.infer_bin_range
    polartools.mca.write_aligned_columns
    polartools.mca.frame_pairs
    polartools.mca.divide_spectrum
    polartools.mca.recorded_scale
-   polartools.mca.half_recorded_scale
    polartools.mca.computed_scale
    polartools.mca.monitor_scale
    polartools.mca.trend_points
@@ -312,32 +309,6 @@ Module Contents
    
    One primary-stream field as float64, or ``None`` if it is not there.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: read_primary_matrix(master: pathlib.Path | None, name: str) -> numpy.ndarray | None
-
-   
-   A 2-D primary-stream field as float64, rows by columns, or ``None``.
-
-   :func:`read_primary_field` ravels, which would interleave a matrix's
-   columns into one meaningless column; this keeps the shape, and answers
-   ``None`` for anything that is not 2-D.
 
 
 
@@ -923,8 +894,6 @@ Module Contents
 
 .. py:data:: COMPUTED_MONITORS
 
-.. py:data:: HALF_MONITORS
-
 .. py:data:: TREND_POINT_AXIS
    :value: 'scan point'
 
@@ -963,7 +932,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: divide_spectrum(data, totals, sums, divisors, part, first, last, dead_time, halves_mean=False)
+.. py:function:: divide_spectrum(data, totals, sums, divisors, part, first, last, dead_time)
 
    
    *totals* divided as the trend divides: each half by its own monitor.
@@ -971,11 +940,6 @@ Module Contents
    The difference is rebuilt from its halves rather than divided whole,
    since it has no single divisor -- (odd / mon_odd) - (even / mon_even),
    the same arithmetic as the trend's normalised difference.
-
-   Sum is divided whole, except with *halves_mean* -- for a
-   :data:`HALF_MONITORS` entry, whose *divisors* then carry the halves for
-   Sum too -- where it is the mean of the two halves' ratios,
-   ``(odd / mon_odd + even / mon_even) / 2``.
 
 
 
@@ -1003,45 +967,6 @@ Module Contents
    number. ``(scale, note)``, or ``(None, why)`` when the pairing cannot
    be made. *mon* is the column read from the master, or ``None`` when
    it recorded none.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: half_recorded_scale(data, mat, monitor)
-
-   
-   A per-half recorded monitor, spread from its points over frames.
-
-   One reading per scan point for each half -- the softglue's own I0 for
-   each of its two states -- so an odd frame takes the odd column of its
-   row and an even frame the even column, each divided by how many frames
-   of that half the row holds. Totalled over a point's frames, as
-   :func:`trend_points` does with any scale, that gives back the column
-   itself: Odd only divides by column 0, Even only by column 1, and
-   Odd - even is ``odd / col0 - even / col1``, the plus - minus of
-   ``process_vortex_data.process_vortex_xmcd``. Sum, with
-   ``halves_mean``, is the mean of the two ratios, as that script takes it.
-
-   Spread over frames rather than one value per row, as
-   :func:`recorded_scale` does, because one value cannot be divided between
-   the halves. A restricted frame range totals the fraction of each half
-   that is shown, so a partial point divides by its share. *mat* is the
-   2-D field read from the master (:func:`read_primary_matrix`), or
-   ``None`` when it recorded none.
 
 
 
@@ -1159,10 +1084,9 @@ Module Contents
    recorded monitor has one value per point however many frames are on
    show, so it ignores the window.
 
-   Where the divisor comes from is the difference between the three kinds
-   of monitor -- see :func:`recorded_scale`, :func:`half_recorded_scale`
-   and :func:`computed_scale`. *mon* is the recorded column, for a recorded
-   monitor, or the 2-D field for one in :data:`HALF_MONITORS`; *bins* the
+   Where the divisor comes from is the difference between the two kinds
+   of monitor -- see :func:`recorded_scale` and :func:`computed_scale`.
+   *mon* is the recorded column, for a recorded monitor; *bins* the
    window, for one in :data:`COMPUTED_MONITORS`.
 
 
@@ -1182,7 +1106,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: trend_points(data, values, first, kind, field, x_values=None, part='all', scale=None, half_names=('odd', 'even'), halves_mean=False)
+.. py:function:: trend_points(data, values, first, kind, field, x_values=None, part='all', scale=None, half_names=('odd', 'even'))
 
    
    ``(x, y, xlabel, notes)`` for one scan: the ROI against the axis.
@@ -1218,11 +1142,6 @@ Module Contents
 
    *x_values* is the master's *field* column, for *kind* ``"field"``;
    *half_names* are what the two halves are called in the notes.
-
-   *halves_mean* makes a normalised Sum the mean of the two halves' ratios,
-   ``(odd / mon_odd + even / mon_even) / 2``, rather than the ratio of
-   totals -- ``process_vortex_xmcd``'s XAS, for a :data:`HALF_MONITORS`
-   entry. Not on the frame axis, which has no point to take a ratio over.
 
 
 

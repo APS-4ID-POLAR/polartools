@@ -116,13 +116,7 @@ raw curves in a window meant for comparing elements state a wrong conclusion
 about the hardware rather confidently. The checkbox turns it off.
 
 The **Combine** box handles scans that took more than one frame per point, and
-`vortex_total_el1` / `vortex_total_el7` are offered as monitors. On softglue
-scans `sgz_vortex_histdma_hist` is offered as well: the softglue's own I0 for
-each state, so odd (plus) frames are divided by its column 0 and even (minus)
-frames by its column 1. With that monitor the window reduces exactly as the
-beamline's `process_vortex_xmcd` does: summed elements become their mean,
-**Sum** is the mean of the plus and minus ratios (the XAS), and **Odd − even**
-is the XMCD. The spectra
+`vortex_total_el1` / `vortex_total_el7` are offered as monitors. The spectra
 can be divided by the monitor too: the **/ monitor** tick beside Log Y uses the
 monitor picked for the ROI trend. Each spectrum is divided by the monitor
 summed over the same frames, and under a contrast each half by its own.
