@@ -4312,7 +4312,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                 lines += [
                     "model = dc(s) = A + D*s, ac(s) = k*(C + E*s), s = +/-B"
                     "  --  XAS = mean(dc), XMuCD = dc(+) - dc(-),"
-                    " XNCD = ac(+) + ac(-), XMCD = ac(+) - ac(-)",
+                    " XNCD = (ac(+) + ac(-))/2, XMCD = (ac(+) - ac(-))/2",
                     "sources = "
                     + ", ".join(
                         f"{CONTRAST_LABELS[key]} {sources[key]}"
@@ -4323,7 +4323,8 @@ class HdfViewer(QtWidgets.QMainWindow):
                     "scans = "
                     + ", ".join(tag for tag, _r, _m in plotted["reports"]),
                     "source = reduce_lockin_columns of xmucd_reduce.py,"
-                    " reproduced here",
+                    " except that XNCD and XMCD are halved to match the"
+                    " dichro panels, so they read half of that script's",
                 ]
             else:
                 lines += [

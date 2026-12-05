@@ -368,8 +368,9 @@ def fit_series(
                         fit.params[key].stderr,
                     )
                 ax.plot(x, y, color=(f"C{index}"), label=f"#{scan}")
+                # The fit's own x: fit_peak drops non-finite points.
                 ax.plot(
-                    x,
+                    fit.userkws["x"],
                     fit.best_fit,
                     color=(f"C{index}"),
                     linestyle="dotted",
@@ -831,7 +832,9 @@ def load_mesh(
     if yi.size < yr and mrange == "full":
         # A stopped SPEC mesh, padded with NaN out to the rows it never
         # reached. Its rows run with x innermost.
-        app = np.arange(yi[-1] + ys, yb, ys)
+        # By count, not np.arange(.., yb, ys), whose stop is excluded and
+        # dropped the last row.
+        app = yi[-1] + ys * np.arange(1, yr - yi.size + 1)
         yi = np.append(yi, app)
         z = np.full(xi.size * yi.size, np.nan)
         z[: zp.size] = zp
@@ -850,9 +853,9 @@ def load_dichromesh(
     scan,
     scan_range,
     source=None,
+    detector=None,
     log=False,
     mrange="reduced",
-    detector=None,
     **kwargs,
 ):
     """
@@ -1810,7 +1813,7 @@ def plot_data(
                         label=(f"#{scan}"),
                     )
                     ax2.plot(
-                        x,
+                        fit_data.userkws["x"],
                         fit_data.best_fit,
                         color="black",
                         linewidth=2,
@@ -1835,7 +1838,7 @@ def plot_data(
                         label=(f"#{scan} [{text1}, {text2}]"),
                     )
                     ax.plot(
-                        x,
+                        fit_data.userkws["x"],
                         fit_data.best_fit,
                         color="black",
                         linewidth=2,

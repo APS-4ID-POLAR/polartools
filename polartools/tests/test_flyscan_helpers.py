@@ -84,6 +84,28 @@ def test_groups_for_frames_counter_not_zeroed():
     np.testing.assert_array_equal(trigs[groups], np.arange(834, 844))
 
 
+def test_groups_for_frames_long_scan_counter_not_zeroed():
+    # Enough frames that counting literally from FIRST_TRIGGER still pairs
+    # most of them (834..2999), every one with the wrong trigger.
+    from polartools.process_flyscan import groups_for_frames
+
+    trigs = np.arange(834, 3834)
+    frames, groups = groups_for_frames(trigs, 3000)
+    np.testing.assert_array_equal(frames, np.arange(3000))
+    np.testing.assert_array_equal(trigs[groups], np.arange(834, 3834))
+
+
+def test_groups_for_frames_stream_started_late_stays_literal():
+    # A zeroed counter whose stream missed its first three groups: those
+    # frames are left out, not everything shifted by three.
+    from polartools.process_flyscan import groups_for_frames
+
+    trigs = np.arange(4, 11)
+    frames, groups = groups_for_frames(trigs, 10)
+    np.testing.assert_array_equal(frames, np.arange(3, 10))
+    np.testing.assert_array_equal(trigs[groups], np.arange(4, 11))
+
+
 def test_smooth_map_ignores_nan_cells_and_passes_through():
     from polartools.dichro_maps import smooth_map
 
