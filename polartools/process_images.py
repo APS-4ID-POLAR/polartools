@@ -138,6 +138,20 @@ def load_images(
         Values of the positioner. It is only returned if positioner is not None.
     """
 
+    stack, data = _load_stack(scans, cat, detector_key, cleanup, normalize)
+    if positioner is None:
+        return np.nanmean(stack, axis=(0, 1, 2))
+    else:
+        return np.nanmean(stack, axis=(0, 2)), data[positioner].values
+
+
+def _load_stack(scans, cat, detector_key, cleanup=None, normalize=None):
+    """Cleaned, normalized images of every scan, unaveraged.
+
+    Returns ``(stack, data)``: *stack* has shape ``(scans, points, frames,
+    rows, cols)`` and *data* is the last scan's table, for reading a
+    positioner from.
+    """
     output = []
     for scan in scans:
         data = cat[scan].primary.to_dask()
@@ -157,13 +171,7 @@ def load_images(
 
         output.append(images)
 
-    if positioner is None:
-        return np.nanmean(da.stack(output), axis=(0, 1, 2))
-    else:
-        return (
-            np.nanmean(da.stack(output), axis=(0, 2)),
-            data[positioner].values,
-        )
+    return da.stack(output), data
 
 
 def _cleanup_photon_events(photon_events):
@@ -455,18 +463,9 @@ def process_rxes_mcd(
         Values of the positioner. It is only returned if positioner is not None.
     """
 
-    # Need to get all images...
-    if positioner is None:
-        positioner = "Time"
-
-    images, positions = load_images(
-        scans,
-        cat,
-        detector_key,
-        cleanup=cleanup,
-        normalize=normalize,
-        positioner=positioner,
-    )
+    # Every image is needed, so no positioner column has to exist to get them.
+    stack, data = _load_stack(scans, cat, detector_key, cleanup, normalize)
+    images = np.nanmean(stack, axis=(0, 2))
 
     ims = images.reshape((-1, 4, images.shape[1], images.shape[2]))
     ims_plus = ims[:, [0, 3], :, :].mean(axis=1)
@@ -479,7 +478,7 @@ def process_rxes_mcd(
     mcd = specs_plus.copy()
     mcd[:, :, 1] -= specs_minus[:, :, 1]
 
-    if positioner == "Time":
+    if positioner is None:
         return rxes.mean(axis=0), mcd.mean(axis=0)
-    else:
-        return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)
+    positions = np.asarray(data[positioner].values)
+    return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)

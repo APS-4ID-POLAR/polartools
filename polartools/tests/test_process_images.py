@@ -159,3 +159,41 @@ def test_process_rxes_no_curvature(cat):
         process_images.load_images([276], cat, "lambda250k_image"), [0, 0, 0]
     )
     assert allclose(spectrum, expected)
+
+
+class _FakeRun:
+    def __init__(self, data):
+        self.primary = self
+        self._data = data
+
+    def to_dask(self):
+        return self._data
+
+
+def _fake_catalog(images, **columns):
+    """``cat[scan].primary.to_dask()`` for in-memory images and columns."""
+    import xarray as xr
+
+    data = xr.Dataset(
+        {"det": (("time", "frame", "row", "col"), images[:, None])}
+    )
+    for name, values in columns.items():
+        data[name] = ("time", np.asarray(values, dtype=float))
+    return {1: _FakeRun(data)}
+
+
+def test_process_rxes_mcd_without_time_column():
+    # +--+ cycles: + images hold 3, - images hold 1, along one bright row.
+    images = np.zeros((8, 6, 6))
+    images[:, :, 2] = np.tile([3.0, 1.0, 1.0, 3.0], 2)[:, None]
+    cat = _fake_catalog(images, arot=np.arange(8.0))
+
+    rxes, mcd = process_images.process_rxes_mcd([1], cat, "det")
+    assert allclose(rxes[:, 1].sum(), 2.0 * 6)
+    assert allclose(mcd[:, 1].sum(), 2.0 * 6)
+
+    rxes, mcd, arot = process_images.process_rxes_mcd(
+        [1], cat, "det", positioner="arot"
+    )
+    assert rxes.shape[0] == mcd.shape[0] == 2
+    assert allclose(arot, [1.5, 5.5])
