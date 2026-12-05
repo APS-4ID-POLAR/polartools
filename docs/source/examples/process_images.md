@@ -105,11 +105,8 @@ results = process_rxes_mcd(
 )
 ```
 
-> **Note:** `process_rxes_mcd` requires the per-scan image count to be a
-> multiple of 4. The bundled `lambda250k` test scan has 50 images so this
-> path isn't currently covered by tests (issue [#27]).
-
-[#27]: https://github.com/APS-4ID-POLAR/polartools/issues/27
+An aborted scan can stop part way through a 4-image cycle; the incomplete
+cycle is dropped with a warning.
 
 ## Detector handlers
 

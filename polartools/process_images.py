@@ -10,6 +10,7 @@ Functions to process image files.
 """
 
 import logging
+from warnings import warn
 
 import dask.array as da
 import numpy as np
@@ -467,6 +468,16 @@ def process_rxes_mcd(
     stack, data = _load_stack(scans, cat, detector_key, cleanup, normalize)
     images = np.nanmean(stack, axis=(0, 2))
 
+    # Each point is a +--+ cycle of 4 images; an aborted scan can stop
+    # mid-cycle, so drop the incomplete tail rather than fail to reshape.
+    n = images.shape[0] // 4 * 4
+    if n != images.shape[0]:
+        warn(
+            f"Dropping the last {images.shape[0] - n} image(s), which do not "
+            "complete a 4-image dichro cycle."
+        )
+        images = images[:n]
+
     ims = images.reshape((-1, 4, images.shape[1], images.shape[2]))
     ims_plus = ims[:, [0, 3], :, :].mean(axis=1)
     ims_minus = ims[:, [1, 2], :, :].mean(axis=1)
@@ -480,5 +491,5 @@ def process_rxes_mcd(
 
     if positioner is None:
         return rxes.mean(axis=0), mcd.mean(axis=0)
-    positions = np.asarray(data[positioner].values)
+    positions = np.asarray(data[positioner].values)[:n]
     return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)
