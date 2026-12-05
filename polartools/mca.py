@@ -266,6 +266,27 @@ def read_primary_field(master: Path | None, name: str) -> np.ndarray | None:
         return None
 
 
+def read_primary_matrix(master: Path | None, name: str) -> np.ndarray | None:
+    """A 2-D primary-stream field as float64, rows by columns, or ``None``.
+
+    :func:`read_primary_field` ravels, which would interleave a matrix's
+    columns into one meaningless column; this keeps the shape, and answers
+    ``None`` for anything that is not 2-D.
+    """
+    if master is None or not name:
+        return None
+    try:
+        with h5py.File(master, "r") as f:
+            grp = f.get(PRIMARY_STREAM_PATH)
+            node = None if grp is None else grp.get(name)
+            value = None if node is None else node.get("value")
+            if value is None or value.ndim != 2:
+                return None
+            return np.asarray(value[()], dtype=float)
+    except (OSError, AttributeError, ValueError, IndexError):
+        return None
+
+
 def infer_bin_range(total: np.ndarray) -> tuple[int, int]:
     """The bin range worth opening on, from where the counts actually are.
 
@@ -1026,6 +1047,15 @@ class SpectrumData:
 # here, but six more would bury gI0 in the list.
 COMPUTED_MONITORS = {"vortex_total_el1": 1, "vortex_total_el7": 7}
 
+# Recorded monitors with one reading per scan point *per half*: name -> the
+# columns of the master's 2-D field that hold the (odd, even) halves. The
+# softglue histogram counts its own I0 for each state it toggles between,
+# column 0 for plus and column 1 for minus, so unlike gI0 it can tell the odd
+# frames from the even. Plus is frames ::2 in the beamline's own reduction
+# (process_vortex_data.py, 2026-3), which is frame 1, 3, 5.. counted from 1
+# within the point -- the odd half. Offered only on scans that split by parity.
+HALF_MONITORS = {"sgz_vortex_histdma_hist": (0, 1)}
+
 
 # The trend's X axis when no scan axis can be read, and the label it carries.
 TREND_POINT_AXIS = "scan point"
@@ -1063,15 +1093,34 @@ def frame_pairs(values, index_of, odd, first):
     return np.concatenate(xs).astype(float), np.concatenate(ys)
 
 
-def divide_spectrum(data, totals, sums, divisors, part, first, last, dead_time):
+def divide_spectrum(
+    data,
+    totals,
+    sums,
+    divisors,
+    part,
+    first,
+    last,
+    dead_time,
+    halves_mean=False,
+):
     """*totals* divided as the trend divides: each half by its own monitor.
 
     The difference is rebuilt from its halves rather than divided whole,
     since it has no single divisor -- (odd / mon_odd) - (even / mon_even),
     the same arithmetic as the trend's normalised difference.
+
+    Sum is divided whole, except with *halves_mean* -- for a
+    :data:`HALF_MONITORS` entry, whose *divisors* then carry the halves for
+    Sum too -- where it is the mean of the two halves' ratios,
+    ``(odd / mon_odd + even / mon_even) / 2``.
     """
     if part == "all":
-        return totals / divisors["all"]
+        if not halves_mean:
+            return totals / divisors["all"]
+        # The mean of the two ratios, as process_vortex_xmcd takes its XAS.
+        odd = data.range_sum(first, last, dead_time, "odd")
+        return (odd / divisors["odd"] + (totals - odd) / divisors["even"]) / 2.0
     if part in ("odd", "even"):
         return totals / divisors[part]
     odd = data.range_sum(first, last, dead_time, "odd")
@@ -1103,6 +1152,56 @@ def recorded_scale(data, mon, monitor):
     scale = np.full(data.n_frames, np.nan)
     inside = index_of < mon.size
     scale[inside] = mon[index_of[inside]]
+    note = (
+        None
+        if inside.all()
+        else f"{data.path.name}: {int((~inside).sum())} frames past the "
+        f"last recorded {monitor}"
+    )
+    return scale, note
+
+
+def half_recorded_scale(data, mat, monitor):
+    """A per-half recorded monitor, spread from its points over frames.
+
+    One reading per scan point for each half -- the softglue's own I0 for
+    each of its two states -- so an odd frame takes the odd column of its
+    row and an even frame the even column, each divided by how many frames
+    of that half the row holds. Totalled over a point's frames, as
+    :func:`trend_points` does with any scale, that gives back the column
+    itself: Odd only divides by column 0, Even only by column 1, and
+    Odd - even is ``odd / col0 - even / col1``, the plus - minus of
+    ``process_vortex_data.process_vortex_xmcd``. Sum, with
+    ``halves_mean``, is the mean of the two ratios, as that script takes it.
+
+    Spread over frames rather than one value per row, as
+    :func:`recorded_scale` does, because one value cannot be divided between
+    the halves. A restricted frame range totals the fraction of each half
+    that is shown, so a partial point divides by its share. *mat* is the
+    2-D field read from the master (:func:`read_primary_matrix`), or
+    ``None`` when it recorded none.
+    """
+    if mat is None:
+        return (
+            None,
+            f"{data.path.name}: no {monitor} recorded, not normalized",
+        )
+    index_of = data.row_index
+    odd = data.odd_frames
+    if index_of is None or odd is None:
+        return (
+            None,
+            f"{data.path.name}: frames cannot be paired with {monitor}",
+        )
+    odd_col, even_col = HALF_MONITORS[monitor]
+    rows = int(index_of[-1]) + 1
+    scale = np.full(data.n_frames, np.nan)
+    inside = index_of < mat.shape[0]
+    for keep, col in ((odd, odd_col), (~odd, even_col)):
+        n = np.bincount(index_of[keep], minlength=rows).astype(float)
+        here = keep & inside
+        idx = index_of[here]
+        scale[here] = mat[idx, col] / n[idx]
     note = (
         None
         if inside.all()
@@ -1239,15 +1338,18 @@ def monitor_scale(
     recorded monitor has one value per point however many frames are on
     show, so it ignores the window.
 
-    Where the divisor comes from is the difference between the two kinds
-    of monitor -- see :func:`recorded_scale` and :func:`computed_scale`.
-    *mon* is the recorded column, for a recorded monitor; *bins* the
+    Where the divisor comes from is the difference between the three kinds
+    of monitor -- see :func:`recorded_scale`, :func:`half_recorded_scale`
+    and :func:`computed_scale`. *mon* is the recorded column, for a recorded
+    monitor, or the 2-D field for one in :data:`HALF_MONITORS`; *bins* the
     window, for one in :data:`COMPUTED_MONITORS`.
     """
     if monitor in COMPUTED_MONITORS:
         scale, note = computed_scale(
             data, monitor, bins, part, dead_time, window
         )
+    elif monitor in HALF_MONITORS:
+        scale, note = half_recorded_scale(data, mon, monitor)
     else:
         scale, note = recorded_scale(data, mon, monitor)
     if scale is None:
@@ -1280,6 +1382,7 @@ def trend_points(
     part="all",
     scale=None,
     half_names=("odd", "even"),
+    halves_mean=False,
 ):
     """``(x, y, xlabel, notes)`` for one scan: the ROI against the axis.
 
@@ -1314,7 +1417,19 @@ def trend_points(
 
     *x_values* is the master's *field* column, for *kind* ``"field"``;
     *half_names* are what the two halves are called in the notes.
+
+    *halves_mean* makes a normalised Sum the mean of the two halves' ratios,
+    ``(odd / mon_odd + even / mon_even) / 2``, rather than the ratio of
+    totals -- ``process_vortex_xmcd``'s XAS, for a :data:`HALF_MONITORS`
+    entry. Not on the frame axis, which has no point to take a ratio over.
     """
+    if halves_mean and part == "all" and scale is not None and kind != "frame":
+        args = (data, values, first, kind, field, x_values)
+        x, y_odd, xlabel, notes = trend_points(*args, "odd", scale, half_names)
+        _x, y_even, _label, _notes = trend_points(
+            *args, "even", scale, half_names
+        )
+        return x, (y_odd + y_even) / 2.0, xlabel, notes
     n_frames = values.shape[0]
     index_all = data.point_index
     full_mask = data.half_mask if part != "all" else None
