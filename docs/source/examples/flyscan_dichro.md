@@ -58,16 +58,21 @@ somewhere forgotten.
 Everything the GUI draws is available without it.
 
 ```python
+from polartools.dichro_maps import frame_positions
 from polartools.process_flyscan import reduce_position_stream, process_images
 
 folder = "/data/2026-3/NdFeB"
 
-# Per-image positions and monitor, grouped by detector trigger.
+# Positions and monitor, one value per detector-trigger group.
 groups = reduce_position_stream(490, folder)
-groups.xs, groups.ys, groups.i0s  # one value per image
+groups.xs, groups.ys, groups.i0s, groups.trigs
 
 # Eiger ROI sum, read in batches so a long scan doesn't land in memory at once.
 roi_sum = process_images(490, folder, roi=((678, 888), (333, 480)), batch=100)
+
+# The same positions per detector frame, matched by trigger value: a frame
+# whose group is missing is NaN rather than shifting every later frame.
+i0, x, y = frame_positions(groups, n_frames=roi_sum.size)
 ```
 
 `process_vortex` does the same for a fluorescence ROI, and
