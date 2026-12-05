@@ -51,6 +51,19 @@ def test_load_multi_single_scan_error_is_nan(monkeypatch):
     assert np.isnan(x_err).all() and np.isnan(z_err).all()
 
 
+def test_load_dichro_drops_incomplete_cycle(monkeypatch):
+    # An aborted scan: two full +--+ cycles and 2 points of a third.
+    x = np.repeat([7.0, 7.1, 7.2], 4)[:10]
+    y = np.array([1.0, 2.0, 2.0, 1.0, 3.0, 5.0, 5.0, 3.0, 9.0, 9.0])
+    monkeypatch.setattr(
+        absorption, "load_absorption", lambda *args, **kwargs: (x, y)
+    )
+    energy, xanes, xmcd = absorption.load_dichro(1, "csv")
+    assert allclose(energy, [7.0, 7.1])
+    assert allclose(xanes, [1.5, 4.0])
+    assert allclose(xmcd, [-1.0, -2.0])
+
+
 def test_load_multi_empty_scan_list():
     with pytest.raises(ValueError, match="No scans"):
         absorption.load_multi_xas([], "fake.dat")
