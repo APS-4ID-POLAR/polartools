@@ -65,6 +65,7 @@ SPLIT_ATOL = 0.03
 # imported: that module lives in a per-cycle data directory and pulls in
 # polartools and pyplot behind it, so a hard-wired path would stop working at
 # the next cycle. The arithmetic is checked against it -- see reduce_dichro.
+# reduce_lockin departs from it on purpose: its XMCD and XNCD are halved.
 #
 # Binning tolerances for the three grid axes. The magnet keeps SPLIT_ATOL,
 # which is already the 0.03 A those references use on this same readback.
@@ -1129,7 +1130,9 @@ def reduce_lockin(
 ) -> dict:
     """Split a lock-in scan's columns into XAS, XMCD, XMuCD and XNCD.
 
-    ``xmucd_reduce.reduce_lockin_columns`` transcribed, in its
+    ``xmucd_reduce.reduce_lockin_columns`` transcribed -- apart from the
+    halving below, and the energy binning (:data:`ENERGY_ATOL`, no relative
+    tolerance) -- in its
     :data:`MODE_LOCKIN_POL` sense -- see the note above :data:`CONTRASTS` for
     why it is copied rather than imported, and above :data:`MODE_DICHRO` for
     why the other lock-in sense is not here.

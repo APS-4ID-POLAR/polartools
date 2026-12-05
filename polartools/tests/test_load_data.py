@@ -251,6 +251,17 @@ def test_hdf5_table_cuts_ragged_columns_and_skips_frames(make_master):
     assert "frame" not in table and list(table["name"]) == [b"x", b"y"]
 
 
+def test_hdf5_table_leaves_out_a_broken_short_column(make_master):
+    # One value in an otherwise complete scan: drop it, keep the scan.
+    path = make_master(
+        "scan_000008_master.hdf",
+        primary={"a": [1, 2, 3, 4], "b": [5, 6, 7, 8], "broken": [9.0]},
+    )
+    with pytest.warns(UserWarning, match="broken"):
+        table = load_data.load_table(8, "hdf5", folder=str(path.parent))
+    assert len(table) == 4 and "broken" not in table
+
+
 def test_load_table_hdf5_kwargs_raise_no_warning(make_master, recwarn):
     path = make_master("other_7.h5", primary={"a": [1, 2]})
     load_data.load_table(

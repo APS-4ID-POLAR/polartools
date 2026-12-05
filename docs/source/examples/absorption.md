@@ -160,7 +160,9 @@ save_xmcd(
 `normalize_absorption` with an `"xmcd"` array added. Points that are NaN in
 the averaged scans are dropped before normalizing. For `xmcd_kind="lockin"`
 the XMCD is also divided by the lock-in conversion factor, `lockin_factor`,
-which defaults to 87 as in the XMCD GUI.
+which defaults to 87 as in the XMCD GUI. Earlier versions did not divide, so a
+lock-in call that leaves `lockin_factor` out warns; pass it explicitly (`1.0`
+for the old numbers) to silence the warning.
 
 The two field directions need not share an energy grid. `save_xmcd` (and
 `xmcd_average`, which returns the same columns as a dict) interpolates the −H

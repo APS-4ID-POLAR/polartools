@@ -5,6 +5,9 @@ from polartools import absorption
 import numpy as np
 from numpy import allclose
 from os.path import join
+import warnings
+
+import pytest
 
 
 def test_load_multi_xas():
@@ -387,12 +390,15 @@ def test_process_xmcd_lockin_factor():
         load_parameters=dict(folder=path),
         normalization_parameters=dict(pre_order=0),
     )
-    plus, minus = absorption.process_xmcd(
-        scans, scans, "absorption.dat", **kwargs
-    )
-    raw, _ = absorption.process_xmcd(
-        scans, scans, "absorption.dat", lockin_factor=1.0, **kwargs
-    )
+    with pytest.warns(UserWarning, match="lockin_factor=87"):
+        plus, minus = absorption.process_xmcd(
+            scans, scans, "absorption.dat", **kwargs
+        )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # passed explicitly: no warning
+        raw, _ = absorption.process_xmcd(
+            scans, scans, "absorption.dat", lockin_factor=1.0, **kwargs
+        )
     # The default divides lock-in XMCD by 87, as the XMCD GUI does.
     np.testing.assert_allclose(plus["xmcd"] * 87, raw["xmcd"])
 
@@ -420,6 +426,23 @@ def test_load_dichro_hdf5_defaults_come_from_hints(make_master):
     x, xas, xmcd = absorption.load_dichro(65, "hdf5", folder=str(path.parent))
     assert x.size == 2
     assert allclose(xmcd, np.log(1000 / 100) - np.log(1000 / 110))
+
+
+def test_load_absorption_hdf5_skips_a_dead_hinted_detector(make_master):
+    # The hint names a recorded but dead channel; the viewer opens on the
+    # live gI1 instead, and so must the library.
+    path = make_master(
+        "scan_000067_master.hdf",
+        primary={
+            "energy": [7.0, 7.001, 7.002],
+            "deadDet": [0.0, 0.0, 0.0],
+            "gI1": [100.0, 90.0, 80.0],
+            "hI0": [1000.0, 1000.0, 1000.0],
+        },
+        metadata={"hints": {"detectors": ["deadDet"], "monitor": "hI0"}},
+    )
+    x, mu = absorption.load_absorption(67, "hdf5", folder=str(path.parent))
+    assert allclose(mu, np.log(1000 / np.array([100.0, 90.0, 80.0])))
 
 
 def test_load_dichro_drops_a_stopped_quadruplet(make_master):

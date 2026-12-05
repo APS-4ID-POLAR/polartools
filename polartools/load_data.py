@@ -19,6 +19,7 @@ Base functions to load data from various sources.
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+import numpy as np
 from pandas import read_csv, DataFrame
 from os.path import join
 from spec2nexus.spec import SpecDataFile
@@ -225,7 +226,10 @@ def hdf5_to_dataframe(data):
     -------
     pandas.DataFrame
         Table with one column per top-level key holding 1-D data, cut to
-        the shortest column so a partly written scan still loads.
+        the shortest column so a partly written scan still loads. A column
+        more than one row short of the typical (median) length is not a
+        stopped scan but a broken field: it is left out, with a warning,
+        rather than cutting every other column down to it.
 
     See also
     --------
@@ -240,7 +244,18 @@ def hdf5_to_dataframe(data):
         if value is not None and value.ndim == 1:
             output[key] = value[()]
     # A scan stopped part way can leave its columns one row apart: the
-    # shortest wins, as in the scan viewer.
+    # shortest wins, as in the scan viewer. Further apart than that, the
+    # short column is the odd one out and goes, not the rest of the table.
+    if output:
+        typical = np.median([column.size for column in output.values()])
+        short = sorted(k for k, c in output.items() if c.size < typical - 1)
+        if short:
+            warn(
+                f"Left out column(s) {short}: more than one row shorter than "
+                f"the rest of the scan ({int(typical)} rows)."
+            )
+            for key in short:
+                del output[key]
     size = min((column.size for column in output.values()), default=0)
     return DataFrame({key: column[:size] for key, column in output.items()})
 
