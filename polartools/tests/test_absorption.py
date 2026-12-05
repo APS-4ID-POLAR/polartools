@@ -36,6 +36,11 @@ def test_load_multi_xas_skips_non_finite(monkeypatch):
     assert np.isnan(xas_std[1])
 
 
+def test_load_multi_empty_scan_list():
+    with pytest.raises(ValueError, match="No scans"):
+        absorption.load_multi_xas([], "fake.dat")
+
+
 def test_load_multi_dichro():
     path = join("polartools", "tests", "data_for_test")
     scans = [39, 40, 41]
