@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../../../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1399,7 +1399,7 @@ D. Haskel. See the FLUO <a class="reference external" href="https://www3.aps.anl
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.absorption.process_xmcd">
-<span class="sig-prename descclassname"><span class="pre">polartools.absorption.</span></span><span class="sig-name descname"><span class="pre">process_xmcd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scans_plus</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scans_minus</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xmcd_kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dichro'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalization_parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalization_parameters_minus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lockin_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">87.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/absorption.html#process_xmcd"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.absorption.process_xmcd" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.absorption.</span></span><span class="sig-name descname"><span class="pre">process_xmcd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scans_plus</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scans_minus</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xmcd_kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'dichro'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalization_parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalization_parameters_minus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lockin_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/absorption.html#process_xmcd"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.absorption.process_xmcd" title="Link to this definition">#</a></dt>
 <dd><p>Process the XMCD scans of +/- magnetic fields.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1428,7 +1428,8 @@ parameters as the “plus” data.</p>
 </dd>
 <dt><strong>lockin_factor</strong><span class="classifier">float, optional</span></dt><dd><p>Conversion factor of the lock-in XMCD signal: for
 <code class="docutils literal notranslate"><span class="pre">xmcd_kind=&quot;lockin&quot;</span></code> the XMCD is divided by it. Ignored for
-“dichro”. Defaults to 87.</p>
+“dichro”. Defaults to 87, as the XMCD GUI uses; lock-in calls that
+leave it out warn, because earlier versions did not divide at all.</p>
 </dd>
 </dl>
 </dd>

@@ -399,7 +399,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: load_dichromesh(scan, scan_range, source=None, log=False, mrange='reduced', detector=None, **kwargs)
+.. py:function:: load_dichromesh(scan, scan_range, source=None, detector=None, log=False, mrange='reduced', **kwargs)
 
    
    Load dichromesh generates input array for plot_2d from mesh scans with

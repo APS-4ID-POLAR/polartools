@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -576,6 +576,7 @@
 <span class="c1"># Copyright (c) 2020-2021, UChicago Argonne, LLC.</span>
 <span class="c1"># See LICENSE file for details.</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_csv</span><span class="p">,</span> <span class="n">DataFrame</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">join</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spec2nexus.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpecDataFile</span>
@@ -796,7 +797,10 @@
 <span class="sd">    -------</span>
 <span class="sd">    pandas.DataFrame</span>
 <span class="sd">        Table with one column per top-level key holding 1-D data, cut to</span>
-<span class="sd">        the shortest column so a partly written scan still loads.</span>
+<span class="sd">        the shortest column so a partly written scan still loads. A column</span>
+<span class="sd">        more than one row short of the typical (median) length is not a</span>
+<span class="sd">        stopped scan but a broken field: it is left out, with a warning,</span>
+<span class="sd">        rather than cutting every other column down to it.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
@@ -811,7 +815,18 @@
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="n">output</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span><span class="p">[()]</span>
     <span class="c1"># A scan stopped part way can leave its columns one row apart: the</span>
-    <span class="c1"># shortest wins, as in the scan viewer.</span>
+    <span class="c1"># shortest wins, as in the scan viewer. Further apart than that, the</span>
+    <span class="c1"># short column is the odd one out and goes, not the rest of the table.</span>
+    <span class="k">if</span> <span class="n">output</span><span class="p">:</span>
+        <span class="n">typical</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">([</span><span class="n">column</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span>
+        <span class="n">short</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;</span> <span class="n">typical</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">short</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Left out column(s) </span><span class="si">{</span><span class="n">short</span><span class="si">}</span><span class="s2">: more than one row shorter than "</span>
+                <span class="sa">f</span><span class="s2">"the rest of the scan (</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">typical</span><span class="p">)</span><span class="si">}</span><span class="s2"> rows)."</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">short</span><span class="p">:</span>
+                <span class="k">del</span> <span class="n">output</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
     <span class="n">size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">((</span><span class="n">column</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">DataFrame</span><span class="p">({</span><span class="n">key</span><span class="p">:</span> <span class="n">column</span><span class="p">[:</span><span class="n">size</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span></div>
 

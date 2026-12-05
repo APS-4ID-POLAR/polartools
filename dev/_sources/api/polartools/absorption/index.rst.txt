@@ -957,7 +957,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_xmcd(scans_plus, scans_minus, source, xmcd_kind='dichro', load_parameters=dict(), normalization_parameters=dict(), normalization_parameters_minus=None, lockin_factor=87.0)
+.. py:function:: process_xmcd(scans_plus, scans_minus, source, xmcd_kind='dichro', load_parameters=dict(), normalization_parameters=dict(), normalization_parameters_minus=None, lockin_factor=None)
 
    
    Process the XMCD scans of +/- magnetic fields.
@@ -997,7 +997,8 @@ Module Contents
        **lockin_factor** : float, optional
            Conversion factor of the lock-in XMCD signal: for
            ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for
-           "dichro". Defaults to 87.
+           "dichro". Defaults to 87, as the XMCD GUI uses; lock-in calls that
+           leave it out warn, because earlier versions did not divide at all.
 
 
 

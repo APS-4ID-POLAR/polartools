@@ -32,18 +32,21 @@ ax.set_ylabel("normalized fluorescence")
 ## Process an XMCD scan
 
 ```python
+import matplotlib.pyplot as plt
 from polartools.absorption import process_xmcd
 
-xmcd = process_xmcd(
-    scan_plus=10,  # +H scan
-    scan_minus=11,  # -H scan
-    source="my_spec_file.dat",
-    folder="/data/2024-1",
-    monitor="I0",
-    detector="IfluorM",
-    transmission=False,
+plus, minus = process_xmcd(
+    [10],  # +H scans
+    [11],  # -H scans
+    "my_spec_file.dat",
+    load_parameters=dict(
+        folder="/data/2024-1",
+        monitor="I0",
+        detector="IfluorM",
+        transmission=False,
+    ),
 )
-xmcd.plot(x="energy", y="xmcd")
+plt.plot(plus["energy"], (plus["xmcd"] - minus["xmcd"]) / 2)
 ```
 
 ## Fit a Bragg peak

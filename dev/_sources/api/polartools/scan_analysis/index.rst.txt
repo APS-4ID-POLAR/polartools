@@ -692,7 +692,9 @@ Module Contents
    
    Split a lock-in scan's columns into XAS, XMCD, XMuCD and XNCD.
 
-   ``xmucd_reduce.reduce_lockin_columns`` transcribed, in its
+   ``xmucd_reduce.reduce_lockin_columns`` transcribed -- apart from the
+   halving below, and the energy binning (:data:`ENERGY_ATOL`, no relative
+   tolerance) -- in its
    :data:`MODE_LOCKIN_POL` sense -- see the note above :data:`CONTRASTS` for
    why it is copied rather than imported, and above :data:`MODE_DICHRO` for
    why the other lock-in sense is not here.

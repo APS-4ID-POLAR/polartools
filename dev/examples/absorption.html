@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -721,7 +721,9 @@ it given the chemical formula, edge, and incidence/exit angles:</p>
 <code class="docutils literal notranslate"><span class="pre">normalize_absorption</span></code> with an <code class="docutils literal notranslate"><span class="pre">&quot;xmcd&quot;</span></code> array added. Points that are NaN in
 the averaged scans are dropped before normalizing. For <code class="docutils literal notranslate"><span class="pre">xmcd_kind=&quot;lockin&quot;</span></code>
 the XMCD is also divided by the lock-in conversion factor, <code class="docutils literal notranslate"><span class="pre">lockin_factor</span></code>,
-which defaults to 87 as in the XMCD GUI.</p>
+which defaults to 87 as in the XMCD GUI. Earlier versions did not divide, so a
+lock-in call that leaves <code class="docutils literal notranslate"><span class="pre">lockin_factor</span></code> out warns; pass it explicitly (<code class="docutils literal notranslate"><span class="pre">1.0</span></code>
+for the old numbers) to silence the warning.</p>
 <p>The two field directions need not share an energy grid. <code class="docutils literal notranslate"><span class="pre">save_xmcd</span></code> (and
 <code class="docutils literal notranslate"><span class="pre">xmcd_average</span></code>, which returns the same columns as a dict) interpolates the −H
 data onto the +H energies and leaves NaN where they do not overlap. This is

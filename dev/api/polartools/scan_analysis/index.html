@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../../../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1187,7 +1187,9 @@ usable absorption – zero means the detector or the monitor is dead),
 <dt class="sig sig-object py" id="polartools.scan_analysis.reduce_lockin">
 <span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">reduce_lockin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">energy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">current</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">ac</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)"><span class="pre">numpy.ndarray</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#reduce_lockin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.reduce_lockin" title="Link to this definition">#</a></dt>
 <dd><p>Split a lock-in scan’s columns into XAS, XMCD, XMuCD and XNCD.</p>
-<p><code class="docutils literal notranslate"><span class="pre">xmucd_reduce.reduce_lockin_columns</span></code> transcribed, in its
+<p><code class="docutils literal notranslate"><span class="pre">xmucd_reduce.reduce_lockin_columns</span></code> transcribed – apart from the
+halving below, and the energy binning (<a class="reference internal" href="#polartools.scan_analysis.ENERGY_ATOL" title="polartools.scan_analysis.ENERGY_ATOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">ENERGY_ATOL</span></code></a>, no relative
+tolerance) – in its
 <code class="xref py py-data docutils literal notranslate"><span class="pre">MODE_LOCKIN_POL</span></code> sense – see the note above <a class="reference internal" href="#polartools.scan_analysis.CONTRASTS" title="polartools.scan_analysis.CONTRASTS"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONTRASTS</span></code></a> for
 why it is copied rather than imported, and above <code class="xref py py-data docutils literal notranslate"><span class="pre">MODE_DICHRO</span></code> for
 why the other lock-in sense is not here.</p>

@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -772,15 +772,17 @@
 
     <span class="n">ok</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="n">FIRST_TRIGGER</span><span class="p">)</span>
     <span class="c1"># A counter that was not zeroed (scan 12 of the 26-3 test folder starts</span>
-    <span class="c1"># at 834) matches few frames from FIRST_TRIGGER: count from its first</span>
-    <span class="c1"># group instead. Kept literal otherwise, so a stream that started a few</span>
-    <span class="c1"># groups late still leaves those frames out rather than shifting all.</span>
-    <span class="c1"># shortcut: "fewer than half matched" is a heuristic, untested on a real</span>
-    <span class="c1"># non-zeroed scan; replace with the recorded start if the IOC saves one.</span>
-    <span class="k">if</span> <span class="n">ok</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">frames</span><span class="o">.</span><span class="n">size</span> <span class="o">/</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="n">first</span> <span class="o">=</span> <span class="n">ordered</span><span class="p">[</span><span class="n">ordered</span> <span class="o">&gt;=</span> <span class="n">FIRST_TRIGGER</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
-            <span class="n">ok</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="c1"># at 834) is also tried counted from its first group, and whichever</span>
+    <span class="c1"># pairs more frames wins. On a tie the literal match is kept, so a</span>
+    <span class="c1"># stream that started a few groups late still leaves those frames out</span>
+    <span class="c1"># rather than shifting all of them -- both pair the same number there.</span>
+    <span class="c1"># shortcut: untested on a real non-zeroed scan; replace with the</span>
+    <span class="c1"># recorded start if the IOC ever saves one.</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">ordered</span><span class="p">[</span><span class="n">ordered</span> <span class="o">&gt;=</span> <span class="n">FIRST_TRIGGER</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">size</span> <span class="ow">and</span> <span class="n">first</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">FIRST_TRIGGER</span><span class="p">:</span>
+        <span class="n">shifted_ok</span><span class="p">,</span> <span class="n">shifted_pos</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">shifted_ok</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">ok</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span>
+            <span class="n">ok</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="n">shifted_ok</span><span class="p">,</span> <span class="n">shifted_pos</span>
     <span class="k">return</span> <span class="n">frames</span><span class="p">[</span><span class="n">ok</span><span class="p">],</span> <span class="n">order</span><span class="p">[</span><span class="n">pos</span><span class="p">[</span><span class="n">ok</span><span class="p">]]</span></div>
 
 

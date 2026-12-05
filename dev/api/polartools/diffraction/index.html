@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=b5629f56"></script>
+    <script src="../../../_static/documentation_options.js?v=f20ee7ed"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
+  <meta name="docsearch:version" content="0.7.0.post48+gac116b8dd" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -676,7 +676,7 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_mesh" title="polartools.diffraction.load_mesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_mesh</span></code></a>(scan, scan_range[, source, log, mrange, ...])</p></td>
 <td><p>Load mesh generates input array for plot_2d from mesh scans:</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichromesh" title="polartools.diffraction.load_dichromesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichromesh</span></code></a>(scan, scan_range[, source, log, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichromesh" title="polartools.diffraction.load_dichromesh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichromesh</span></code></a>(scan, scan_range[, source, detector, ...])</p></td>
 <td><p>Load dichromesh generates input array for plot_2d from mesh scans with</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.plot_2d" title="polartools.diffraction.plot_2d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_2d</span></code></a>(scans[, source, var_series, positioner, ...])</p></td>
@@ -981,7 +981,7 @@ passed.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.load_dichromesh">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichromesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_range</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichromesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichromesh" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichromesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scan_range</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichromesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichromesh" title="Link to this definition">#</a></dt>
 <dd><p>Load dichromesh generates input array for plot_2d from mesh scans with
 several polarizations per scan point:</p>
 <ul class="simple">
