@@ -935,3 +935,90 @@ def test_n_points_is_none_without_a_primary_group(tmp_path):
         f["entry/x"] = 1
     data, _ = _counts(4)
     assert mca.SpectrumData(_spectrum(tmp_path, data)).n_points is None
+
+
+# -- the softglue's per-half I0 (HALF_MONITORS) -----------------------------
+
+HIST = "sgz_vortex_histdma_hist"
+
+
+def test_read_primary_matrix(make_master):
+    master = make_master(primary={"m": [[1, 2], [3, 4]], "a": [1, 2]})
+    np.testing.assert_array_equal(
+        mca.read_primary_matrix(master, "m"), [[1, 2], [3, 4]]
+    )
+    assert mca.read_primary_matrix(master, "a") is None
+    assert mca.read_primary_matrix(master, "absent") is None
+    assert mca.read_primary_matrix(None, "m") is None
+
+
+@pytest.fixture
+def softglue(tmp_path, make_master):
+    # Three points of four frames: frames 1 and 3 of a point are plus (the
+    # odd half, column 0), frames 2 and 4 minus (column 1).
+    rng = np.random.default_rng(7)
+    hist = rng.uniform(1e4, 2e4, size=(3, 2))
+    make_master(primary={"energy": [1.0, 2.0, 3.0], HIST: hist})
+    data, ref = _counts(12, elements=3, bins=8, seed=7)
+    spectrum = mca.SpectrumData(
+        _spectrum(tmp_path, data, {"ArrayCounter": [1, 2, 3, 4] * 3})
+    )
+    return spectrum, ref, hist
+
+
+def test_half_monitor_reduces_as_process_vortex_xmcd(softglue):
+    spectrum, ref, hist = softglue
+    lo, hi = 2, 5
+    # process_vortex_xmcd, written out: per point, plus frames ::2 over
+    # column 0 and minus frames 1::2 over column 1, mean over elements.
+    roi = ref[:, :, lo : hi + 1].sum(axis=2).reshape(3, 4, 3)
+    plus = roi[:, ::2].sum(axis=1) / hist[:, [0]]
+    minus = roi[:, 1::2].sum(axis=1) / hist[:, [1]]
+
+    mat = mca.read_primary_matrix(spectrum.master, HIST)
+    scale, note = mca.monitor_scale(spectrum, HIST, mon=mat)
+    assert note is None
+    values, _ = spectrum.roi_trend(lo, hi)
+
+    def trend(part, **kw):
+        return mca.trend_points(
+            spectrum, values, 0, "point", "", part=part, scale=scale, **kw
+        )[1]
+
+    np.testing.assert_allclose(trend("odd"), plus)
+    np.testing.assert_allclose(trend("even"), minus)
+    np.testing.assert_allclose(trend("difference"), plus - minus)
+    xas = trend("all", halves_mean=True)
+    np.testing.assert_allclose(xas, (plus + minus) / 2)
+    np.testing.assert_allclose(xas.mean(axis=1), ((plus + minus) / 2).mean(1))
+    # Without halves_mean Sum stays the ratio of totals.
+    np.testing.assert_allclose(
+        trend("all"), roi.sum(axis=1) / hist.sum(axis=1, keepdims=True)
+    )
+
+    # The spectrum pane: Sum is the mean of the two halves' ratios.
+    mask = spectrum.half_mask
+    divisors = {
+        "all": np.nansum(scale),
+        "odd": np.nansum(scale[mask]),
+        "even": np.nansum(scale[~mask]),
+    }
+    totals = spectrum.range_sum(0, 11, False)
+    got = mca.divide_spectrum(
+        spectrum, totals, totals, divisors, "all", 0, 11, False, True
+    )
+    odd_spec = ref[mask].sum(axis=0)
+    even_spec = ref[~mask].sum(axis=0)
+    np.testing.assert_allclose(
+        got,
+        (odd_spec / hist[:, 0].sum() + even_spec / hist[:, 1].sum()) / 2,
+    )
+
+
+def test_half_monitor_notes_frames_past_the_last_row(softglue):
+    spectrum, _ref, hist = softglue
+    scale, note = mca.monitor_scale(spectrum, HIST, mon=hist[:2])
+    assert np.isnan(scale[8:]).all() and np.isfinite(scale[:8]).all()
+    assert "4 frames past the last recorded" in note
+    scale, note = mca.monitor_scale(spectrum, HIST, mon=None)
+    assert scale is None and "no sgz_vortex_histdma_hist" in note

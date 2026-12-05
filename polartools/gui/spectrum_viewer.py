@@ -185,6 +185,22 @@ over another, and it flattens the very trend being looked for. Dividing the
 for. So they are offered, last, where a click can reach them, and never
 chosen for you: ``gI0`` and ``hI0`` still open these scans.
 
+The softglue also counts its own I0 for each of its two states, recorded in
+the master as the 2-D ``sgz_vortex_histdma_hist`` -- column 0 for plus,
+column 1 for minus, as the beamline's ``process_vortex_data.py`` reads it,
+where plus is frames ``::2``: this window's odd frames. That is offered as a
+monitor on scans that split by parity, after the recorded ones, and divides
+the odd frames by column 0 and the even by column 1. Unlike the computed
+monitors it is not taken from the detector, so it is a steady reference.
+With it selected the window reduces as that script's ``process_vortex_xmcd``
+does, so the two can be compared number for number: the summed curve is the
+**mean** over the ticked elements, Sum is ``(plus/col0 + minus/col1) / 2``
+rather than the ratio of totals used everywhere else, and Odd - even is its
+``mcd``. Checked on Matthews_26-3 scan 87 with the notebook's
+``roi=(893, 939)`` and all seven channels: both agree to 1e-14. The ROI boxes
+cannot name that window exactly -- a centre and half-width always cover an
+odd number of bins -- and 893-939, the nearest, reads 0.3% high.
+
 **The slow dichro layout.** The other way a point's frames split in two. A
 dichro scan run without the softglue writes one vortex frame per primary row
 and flips the retarder between rows, so the halves are told apart not by
@@ -271,6 +287,7 @@ from ..mca import SpectrumData
 from ..mca import infer_bin_range
 from ..mca import primary_fields
 from ..mca import read_primary_field
+from ..mca import read_primary_matrix
 from ..master_file import scan_x_field
 from ..scan_analysis import same_grid
 from ..scan_analysis import stack_mean
@@ -279,6 +296,7 @@ from ..mca import divide_spectrum
 from ..mca import monitor_scale
 from ..mca import trend_points
 from ..mca import COMPUTED_MONITORS
+from ..mca import HALF_MONITORS
 from ..mca import TREND_FRAME_AXIS
 from ..mca import TREND_POINT_AXIS
 from ..master_file import scan_tags
@@ -1583,6 +1601,22 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
             ]
             if all(v is not None and np.any(v > 0) for v in values):
                 usable.append(name)
+        # Only where every scan splits by parity: the columns are the two
+        # softglue states, which are the odd and even frames and nothing else.
+        if self.split == "parity":
+            for name, (odd_col, even_col) in HALF_MONITORS.items():
+                wanted = max(odd_col, even_col) + 1
+                values = [
+                    self._field_values(i, name) for i in range(len(self.data))
+                ]
+                if all(
+                    v is not None
+                    and v.shape[1] >= wanted
+                    and np.any(v[:, odd_col] > 0)
+                    and np.any(v[:, even_col] > 0)
+                    for v in values
+                ):
+                    usable.append(name)
         for name, element in COMPUTED_MONITORS.items():
             if all(d.n_elements >= element for d in self.data) and np.any(
                 self._combined_total(element) > 0
@@ -2223,7 +2257,10 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
             "Neither is a quiet reference -- read the Monitor ROI tooltip.\n"
             "A monitor the file records as all zeros is not offered, which\n"
             "bI0 is on these scans, and an element the detector does not\n"
-            "have is not offered either, which element 7 is on 2025-1."
+            "have is not offered either, which element 7 is on 2025-1.\n"
+            "sgz_vortex_histdma_hist is the softglue's own I0, recorded per\n"
+            "state: odd frames are divided by its column 0 (plus), even\n"
+            "frames by column 1 (minus). Offered on softglue scans only."
             if have
             else "No live beam monitor among the fields these files record."
         )
@@ -3091,6 +3128,7 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                 if part == "all"
                 else data.range_sum(first, last, dead_time)
             )
+            divisors = None
             if normalize:
                 divisors, note = self._spectrum_divisors(
                     index, data, monitor, part, dead_time, first, last
@@ -3107,14 +3145,22 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                         first,
                         last,
                         dead_time,
+                        halves_mean=self._script_reduction(monitor),
                     )
                     divided += 1
             if separate:
                 for i in usable:
                     draw(totals[i], f"element {i + 1}", sums[i])
             else:
+                # The mean over elements once the softglue I0 has divided, as
+                # in the trend; Peak still searches the plain sum.
+                combine = (
+                    np.mean
+                    if divisors is not None and self._script_reduction(monitor)
+                    else np.sum
+                )
                 draw(
-                    totals[usable].sum(axis=0),
+                    combine(totals[usable], axis=0),
                     data.path.name if len(self.data) > 1 else "sum",
                     sums[usable].sum(axis=0),
                 )
@@ -3131,6 +3177,8 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         ylabel = self._count_label(part)
         if divided:
             ylabel += f" / {self._monitor_label(monitor)}"
+            if not separate and self._script_reduction(monitor):
+                ylabel += ", mean of elements"
         self.ax.set_ylabel(ylabel)
         # The boxes, never an autoscale. Letting matplotlib choose would move
         # the axis whenever an element was unticked, and autoscaling to the
@@ -3271,7 +3319,10 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         if scale is None:
             return None, note
         shown = scale[first : stop + 1]
-        mask = data.half_mask if part != "all" else None
+        # Both halves under the softglue I0 even for Sum, which is then the
+        # mean of their ratios -- see polartools.mca.divide_spectrum.
+        split = part != "all" or self._script_reduction(monitor)
+        mask = data.half_mask if split else None
         half = None if mask is None else mask[first : stop + 1]
 
         def total(keep):
@@ -3300,13 +3351,17 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         """One master field, read once per scan and kept.
 
         Every tick, every drag and every redraw asks for the same two columns;
-        without this they would each be a file open.
+        without this they would each be a file open. A :data:`HALF_MONITORS`
+        entry comes back 2-D, rows by columns.
         """
         key = (index, name)
         if key not in self._field_cache:
-            self._field_cache[key] = read_primary_field(
-                self.data[index].master, name
+            read = (
+                read_primary_matrix
+                if name in HALF_MONITORS
+                else read_primary_field
             )
+            self._field_cache[key] = read(self.data[index].master, name)
         return self._field_cache[key]
 
     def _monitor_label(self, monitor: str) -> str:
@@ -3317,11 +3372,32 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         chosen -- the range is not written to the file, and with two of these
         on offer the name alone does not say which band was in force.
         """
+        if monitor in HALF_MONITORS:
+            odd_col, even_col = HALF_MONITORS[monitor]
+            first_half, second_half = self._half_names()
+            return (
+                f"{monitor} (col {odd_col} {first_half}, "
+                f"col {even_col} {second_half})"
+            )
         if monitor not in COMPUTED_MONITORS:
             return monitor
         lo, hi = self.monitor_ranges_kev[monitor]
         element = COMPUTED_MONITORS[monitor]
         return f"{monitor} (el {element}, {lo:.3f}-{hi:.3f} keV)"
+
+    @staticmethod
+    def _script_reduction(monitor: str, kind: str = "point") -> bool:
+        """Whether *monitor* reduces as ``process_vortex_xmcd`` does.
+
+        True for a :data:`HALF_MONITORS` entry on a per-point axis, where the
+        beamline's script is the reference: the summed curve is the mean over
+        the ticked elements, and Sum is ``(plus/col0 + minus/col1) / 2`` --
+        the mean of the two ratios -- rather than this pane's usual ratio of
+        totals. Odd only, Even only and Odd - even need nothing special: they
+        are already that script's ``ratio_p``, ``ratio_m`` and ``mcd``. The
+        frame axis has no point to take a ratio over, so it is left alone.
+        """
+        return monitor in HALF_MONITORS and kind != "frame"
 
     def _monitor_scale(
         self, index, data, monitor, part="all", dead_time=False, window=None
@@ -3346,7 +3422,16 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         )
 
     def _trend_points(
-        self, index, data, values, first, kind, field, part="all", scale=None
+        self,
+        index,
+        data,
+        values,
+        first,
+        kind,
+        field,
+        part="all",
+        scale=None,
+        halves_mean=False,
     ):
         """:func:`polartools.mca.trend_points` with this window's field."""
         return trend_points(
@@ -3359,6 +3444,7 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
             part,
             scale,
             self._half_names(),
+            halves_mean,
         )
 
     def _trend_settings(self) -> dict:
@@ -3475,6 +3561,7 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                 )
                 if note:
                     notes.append(note)
+            script = scale is not None and self._script_reduction(monitor, kind)
             x, y, xlabel, scan_notes = self._trend_points(
                 index,
                 data,
@@ -3484,6 +3571,7 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                 field,
                 part,
                 None if scale is None else scale[first : stop + 1],
+                halves_mean=script,
             )
             notes.extend(scan_notes)
             xs.append(x)
@@ -3494,9 +3582,12 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                 # Summed here, per scan, and averaged across scans below --
                 # the same order the spectrum pane sums in, and the order
                 # that keeps a scan missing an element out of the others'
-                # sum. NaN propagates through the sum on purpose.
+                # sum. NaN propagates through the sum on purpose. The mean
+                # over elements instead under the softglue I0, as
+                # process_vortex_xmcd takes it.
+                combine = np.mean if script else np.sum
                 per_element.setdefault(SUM_KEY, []).append(
-                    y[:, usable].sum(axis=1)
+                    combine(y[:, usable], axis=1)
                 )
             used += 1
             per_point.add(data.frames_per_point)
@@ -3560,6 +3651,10 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
             return None
         first, last = settings["first"], settings["last"]
         monitor = settings["monitor"]
+        if part == "all" and self._script_reduction(monitor, settings["kind"]):
+            # Sum is then the mean of the two halves' ratios, which has no
+            # single divisor of its own; mon_odd and mon_even are the two.
+            return None
         per_scan = []
         for index, data in enumerate(self.data):
             stop = min(last, data.n_frames - 1)
@@ -3684,9 +3779,13 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
         label = (
             f"{'fit area' if fitted else 'sum ROI'} {self._count_label(part)}"
         )
-        self.trend_ax.set_ylabel(
-            f"{label} / {self._monitor_label(monitor)}" if normalize else label
-        )
+        if normalize:
+            label += f" / {self._monitor_label(monitor)}"
+            if not separate and self._script_reduction(
+                monitor, settings["kind"]
+            ):
+                label += ", mean of elements"
+        self.trend_ax.set_ylabel(label)
         # Both readings of the ROI, so that neither can be doubted: the energy
         # it was set to, and the bins that energy currently resolves to.
         title = (
@@ -3982,6 +4081,24 @@ class SpectrumViewerWindow(QtWidgets.QMainWindow):
                         "quiet reference -- there is no region of this detector "
                         "that does not alternate, and the opening band contains "
                         "the ROI on either element"
+                    )
+                elif settings["monitor"] in HALF_MONITORS:
+                    odd_col, even_col = HALF_MONITORS[settings["monitor"]]
+                    lines.append(
+                        f"note = the softglue records its own I0 for each half, "
+                        f"so {odd} is divided by column {odd_col} and {even} by "
+                        f"column {even_col}; mon_{odd} and mon_{even} are those "
+                        f"columns, scaled by the share of each half's frames "
+                        f"shown, and the {first_half}/{second_half} asymmetry "
+                        f"is against the beam each half actually saw"
+                    )
+                    tag_all = tags["all"]
+                    lines.append(
+                        f"note = normalised as process_vortex_xmcd does: "
+                        f"{tag_all}_norm is ({odd}_norm + {even}_norm) / 2, "
+                        f"so there is no mon_{tag_all}, and the _sum_norm "
+                        f"columns are the mean over the elements, where the "
+                        f"_sum_raw ones are their sum"
                     )
                 else:
                     # These were equal to each other while the pane reduced by
