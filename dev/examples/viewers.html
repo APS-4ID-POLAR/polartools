@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=f72d6fcd"></script>
+    <script src="../_static/documentation_options.js?v=b5629f56"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post45+ge83ebfa5f" />
+  <meta name="docsearch:version" content="0.7.0.post47+g5c3aad0ba" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -681,7 +681,13 @@ on one test scan element 3 runs 8–33% dead while element 6 runs 0.2%, so seven
 raw curves in a window meant for comparing elements state a wrong conclusion
 about the hardware rather confidently. The checkbox turns it off.</p>
 <p>The <strong>Combine</strong> box handles scans that took more than one frame per point, and
-<code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> / <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> are offered as monitors. The spectra
+<code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> / <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> are offered as monitors. On softglue
+scans <code class="docutils literal notranslate"><span class="pre">sgz_vortex_histdma_hist</span></code> is offered as well: the softglue’s own I0 for
+each state, so odd (plus) frames are divided by its column 0 and even (minus)
+frames by its column 1. With that monitor the window reduces exactly as the
+beamline’s <code class="docutils literal notranslate"><span class="pre">process_vortex_xmcd</span></code> does: summed elements become their mean,
+<strong>Sum</strong> is the mean of the plus and minus ratios (the XAS), and <strong>Odd − even</strong>
+is the XMCD. The spectra
 can be divided by the monitor too: the <strong>/ monitor</strong> tick beside Log Y uses the
 monitor picked for the ROI trend. Each spectrum is divided by the monitor
 summed over the same frames, and under a contrast each half by its own.</p>
