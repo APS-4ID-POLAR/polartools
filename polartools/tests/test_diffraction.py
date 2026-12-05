@@ -384,6 +384,46 @@ def test_plot_data_log_replaces_zeros():
     plt.close("all")
 
 
+@pytest.fixture
+def nan_in_detector(monkeypatch):
+    # A hole in the data, as a zero monitor or a repeated position leaves.
+    from polartools import diffraction
+
+    real = diffraction.load_table
+
+    def load_table(*args, **kwargs):
+        table = real(*args, **kwargs)
+        table.loc[table.index[len(table) // 3], DETECTOR] = np.nan
+        return table
+
+    monkeypatch.setattr(diffraction, "load_table", load_table)
+
+
+def test_fit_series_output_plots_a_fit_with_nan(nan_in_detector):
+    result = fit_series(
+        [SCAN, SCAN, 1],
+        source=SPEC_FILE,
+        positioner=POSITIONER,
+        detector=DETECTOR,
+        output=True,
+        folder=PATH,
+    )
+    assert np.isfinite(result["Position"].iloc[0])
+    plt.close("all")
+
+
+def test_plot_data_fit_with_nan(nan_in_detector):
+    plot_data(
+        [SCAN, SCAN, 1],
+        source=SPEC_FILE,
+        positioner=POSITIONER,
+        detector=DETECTOR,
+        fit=True,
+        folder=PATH,
+    )
+    plt.close("all")
+
+
 def test_plot_data_invalid_length():
     with pytest.raises(ValueError):
         plot_data(
@@ -485,6 +525,19 @@ def test_load_mesh_full_range_pads_a_stopped_spec_mesh():
     )
     assert zi.shape == (yi.size, xi.size)
     assert np.isnan(zi[-1]).all() and np.isfinite(zi[0]).all()
+    # Every row the mesh was set to scan, the last one included.
+    assert yi.size == int(scan_range["yint"]) + 1
+    assert yi[-1] == pytest.approx(float(scan_range["y1"]))
+
+
+def test_load_dichromesh_keeps_detector_fourth():
+    # Added after it, so a positional detector still binds to detector.
+    import inspect
+
+    from polartools.diffraction import load_dichromesh
+
+    names = list(inspect.signature(load_dichromesh).parameters)
+    assert names[:4] == ["scan", "scan_range", "source", "detector"]
 
 
 @pytest.mark.parametrize("pr_name", ["pr2_pzt_localdc", "pr2_pzt_localDC"])

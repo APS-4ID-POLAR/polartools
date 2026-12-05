@@ -195,15 +195,17 @@ def groups_for_frames(trigs, n_frames):
 
     ok, pos = match(FIRST_TRIGGER)
     # A counter that was not zeroed (scan 12 of the 26-3 test folder starts
-    # at 834) matches few frames from FIRST_TRIGGER: count from its first
-    # group instead. Kept literal otherwise, so a stream that started a few
-    # groups late still leaves those frames out rather than shifting all.
-    # shortcut: "fewer than half matched" is a heuristic, untested on a real
-    # non-zeroed scan; replace with the recorded start if the IOC saves one.
-    if ok.sum() < frames.size / 2:
-        first = ordered[ordered >= FIRST_TRIGGER]
-        if first.size:
-            ok, pos = match(int(first[0]))
+    # at 834) is also tried counted from its first group, and whichever
+    # pairs more frames wins. On a tie the literal match is kept, so a
+    # stream that started a few groups late still leaves those frames out
+    # rather than shifting all of them -- both pair the same number there.
+    # shortcut: untested on a real non-zeroed scan; replace with the
+    # recorded start if the IOC ever saves one.
+    first = ordered[ordered >= FIRST_TRIGGER]
+    if first.size and first[0] != FIRST_TRIGGER:
+        shifted_ok, shifted_pos = match(int(first[0]))
+        if shifted_ok.sum() > ok.sum():
+            ok, pos = shifted_ok, shifted_pos
     return frames[ok], order[pos[ok]]
 
 

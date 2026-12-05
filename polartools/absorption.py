@@ -25,8 +25,8 @@ Functions to load and process x-ray absorption data.
 from pathlib import Path
 
 from .load_data import HDF_DEFAULT_FNAME_FORMAT, load_table, is_Bluesky_specfile
-from .master_file import read_scan_info
-from .scan_analysis import mean_and_error, raw_absorption
+from .master_file import stream_fields
+from .scan_analysis import mean_and_error, raw_absorption, reduce_defaults
 import numpy as np
 from scipy.interpolate import interp1d
 from spec2nexus.spec import SpecDataFile, SpecDataFileNotFound, NotASpecDataFile
@@ -115,27 +115,37 @@ def _mean_over_scans(values):
     return mean_and_error(values)
 
 
-def _hinted_names(scan, folder="", fname_format=HDF_DEFAULT_FNAME_FORMAT, **_):
-    """Bluesky defaults, with the detector and monitor a master file hints.
+def _hinted_names(
+    scan,
+    folder="",
+    fname_format=HDF_DEFAULT_FNAME_FORMAT,
+    transmission=True,
+    **_,
+):
+    """Bluesky defaults, with the detector and monitor the scan viewer opens on.
 
     The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names
-    miss on current files; the hints say what each scan counted against.
+    miss on current files. The hints say what each scan counted against, but
+    often name a channel that is dead or unrecorded, so the pair comes from
+    :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it
+    gives a finite absorption, else the first live pair -- the same channels
+    the viewer picks for the same scan.
     """
     names = dict(_bluesky_default_cols)
+    path = Path(folder) / fname_format.format(scan)
     try:
-        hints = read_scan_info(Path(folder) / fname_format.format(scan))[
-            "hints"
-        ]
+        detector, monitor = reduce_defaults(
+            path, stream_fields(path, "primary"), transmission
+        )
     except (OSError, KeyError, ValueError):
         return names
-    if hints["detectors"]:
-        names["detector"] = hints["detectors"][0]
-    if hints["monitor"]:
-        names["monitor"] = hints["monitor"]
+    # reduce_defaults answers one channel twice when it has nothing to go on.
+    if detector and detector != monitor:
+        names["detector"], names["monitor"] = detector, monitor
     return names
 
 
-def _select_default_names(source, scan=None, **kwargs):
+def _select_default_names(source, scan=None, transmission=True, **kwargs):
     # Select default parameters
     if isinstance(source, (str, SpecDataFile)) and source not in (
         "csv",
@@ -151,7 +161,7 @@ def _select_default_names(source, scan=None, **kwargs):
             _defaults = _bluesky_default_cols
     elif isinstance(source, str) and source != "csv" and scan is not None:
         # h5/hdf5/hdf: the master file's hints name the chambers.
-        _defaults = _hinted_names(scan, **kwargs)
+        _defaults = _hinted_names(scan, transmission=transmission, **kwargs)
     else:
         # csv or databroker — Bluesky column names.
         _defaults = _bluesky_default_cols
@@ -213,7 +223,7 @@ def load_absorption(
     :func:`polartools.load_data.load_table`
     """
 
-    _defaults = _select_default_names(source, scan, **kwargs)
+    _defaults = _select_default_names(source, scan, transmission, **kwargs)
 
     if not positioner:
         positioner = _defaults["positioner"]
@@ -1363,7 +1373,7 @@ def process_xmcd(
     load_parameters=dict(),
     normalization_parameters=dict(),
     normalization_parameters_minus=None,
-    lockin_factor=87.0,
+    lockin_factor=None,
 ):
     """
     Process the XMCD scans of +/- magnetic fields.
@@ -1395,7 +1405,8 @@ def process_xmcd(
     lockin_factor : float, optional
         Conversion factor of the lock-in XMCD signal: for
         ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for
-        "dichro". Defaults to 87.
+        "dichro". Defaults to 87, as the XMCD GUI uses; lock-in calls that
+        leave it out warn, because earlier versions did not divide at all.
 
     Returns
     -------
@@ -1436,6 +1447,19 @@ def process_xmcd(
         else normalization_parameters_minus
     )
 
+    if lockin_factor is None:
+        if xmcd_kind == "lockin":
+            # A notebook written before the factor existed now gets 1/87 of
+            # its old numbers; say so rather than change them silently.
+            warn(
+                "process_xmcd now divides lock-in XMCD by lockin_factor=87 "
+                "by default (it used to divide by nothing). Pass "
+                "lockin_factor explicitly -- 1.0 for the old numbers -- to "
+                "silence this warning.",
+                UserWarning,
+                stacklevel=2,
+            )
+        lockin_factor = 87.0
     factor = lockin_factor if xmcd_kind == "lockin" else 1.0
     results = []
     for scans, parameters in (
