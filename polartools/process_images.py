@@ -7,16 +7,38 @@ Functions to process image files.
    ~get_curvature
    ~get_spectrum
    ~get_spectra
+   ~process_rxes
+   ~process_rxes_mcd
 """
 
+import logging
+from pathlib import Path
+from warnings import warn
+
 import dask.array as da
+import h5py
+import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs (bitshuffle, ...)
 import numpy as np
+from .master_file import (
+    IMAGE_DATA_PATH,
+    PRIMARY_STREAM,
+    read_stream,
+    recorded_detector_file,
+    stream_fields,
+)
 from ._pyrixs import (
+    bin_edges_centers,
     image_to_photon_events,
     plot_curvature,
     fit_curvature,
     extract,
 )
+
+logger = logging.getLogger(__name__)
+
+#: polartools.load_data.HDF_DEFAULT_FNAME_FORMAT, which this module does not
+#: import: load_data pulls in pyplot, and process_images must not.
+MASTER_FNAME_FORMAT = "scan_{:06d}_master.hdf"
 
 
 def clean_threshold(images, threshold):
@@ -84,7 +106,13 @@ def _cleanup_images(images, parameters):
 
 
 def load_images(
-    scans, cat, detector_key, cleanup=None, normalize=None, positioner=None
+    scans,
+    cat,
+    detector_key,
+    cleanup=None,
+    normalize=None,
+    positioner=None,
+    **kwargs,
 ):
     """
     Load scans with 2D images.
@@ -102,10 +130,13 @@ def load_images(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
 
@@ -124,6 +155,9 @@ def load_images(
         Name of detector that will be used to normalize data. Default is None.
     positioner : string, optional
         Name of positioner to be read. Defaults to None.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
 
     Returns
     -------
@@ -133,10 +167,60 @@ def load_images(
         Values of the positioner. It is only returned if positioner is not None.
     """
 
+    stack, data = _load_stack(
+        scans, cat, detector_key, cleanup, normalize, **kwargs
+    )
+    if positioner is None:
+        return np.nanmean(stack, axis=(0, 1, 2))
+    else:
+        return np.nanmean(stack, axis=(0, 2)), np.asarray(data[positioner])
+
+
+def _master_images(master, detector_key):
+    """The image stack of *detector_key* from the file *master* records."""
+    master = Path(master)
+    if not master.is_file():
+        raise FileNotFoundError(f"No master file {master}.")
+    recorded = recorded_detector_file(master, detector_key)
+    if not recorded:
+        raise ValueError(
+            f"{master.name} records no file for detector {detector_key!r}."
+        )
+    recorded = Path(recorded)
+    # An absolute path would escape the master's directory, so a copied data
+    # set would read the originals (see master_file.image_path_for_master).
+    if recorded.is_absolute():
+        recorded = Path(recorded.name)
+    with h5py.File(master.parent / recorded, "r") as f:
+        return f[IMAGE_DATA_PATH][()].astype(np.float64)
+
+
+def _load_stack(
+    scans, cat, detector_key, cleanup=None, normalize=None, **kwargs
+):
+    """Cleaned, normalized images of every scan, unaveraged.
+
+    Returns ``(stack, data)``: *stack* has shape ``(scans, points, frames,
+    rows, cols)`` and *data* is the last scan's table, for reading a
+    positioner from.
+    """
+    from_hdf5 = isinstance(cat, str) and cat in ("hdf5", "h5", "hdf")
+    if from_hdf5:
+        folder = kwargs.pop("folder", "")
+        fname_format = kwargs.pop("fname_format", MASTER_FNAME_FORMAT)
+    if kwargs:
+        raise TypeError(f"Unexpected keyword arguments: {sorted(kwargs)}")
+
     output = []
     for scan in scans:
-        data = cat[scan].primary.to_dask()
-        images = da.array(data[detector_key]).compute().astype(np.float64)
+        if from_hdf5:
+            master = Path(folder) / fname_format.format(scan)
+            # One frame per point, as the databroker layout has.
+            images = _master_images(master, detector_key)[:, np.newaxis]
+            data = read_stream(master, stream_fields(master, PRIMARY_STREAM))
+        else:
+            data = cat[scan].primary.to_dask()
+            images = da.array(data[detector_key]).compute().astype(np.float64)
 
         if cleanup is not None:
             if not isinstance(cleanup, dict):
@@ -148,17 +232,15 @@ def load_images(
             images = _cleanup_images(images, cleanup)
 
         if normalize is not None:
-            images[:] /= data[normalize].broadcast_like(data[detector_key])
+            if from_hdf5:
+                monitor = np.asarray(data[normalize], dtype=np.float64)
+                images /= monitor[:, np.newaxis, np.newaxis, np.newaxis]
+            else:
+                images[:] /= data[normalize].broadcast_like(data[detector_key])
 
         output.append(images)
 
-    if positioner is None:
-        return np.nanmean(da.stack(output), axis=(0, 1, 2))
-    else:
-        return (
-            np.nanmean(da.stack(output), axis=(0, 2)),
-            data[positioner].values,
-        )
+    return da.stack(output), data
 
 
 def _cleanup_photon_events(photon_events):
@@ -188,7 +270,9 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
     image : numpy.array or dask.array
         Image to be used.
     binx : integer, optional
-        Bin size in the horizontal direction in pixels. Defaults to 10.
+        Bin size, in pixels, along the image's first axis (the one the
+        curvature runs along). Defaults to 10. It must leave at least three
+        bins to fit.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
     constant_offset : integer
@@ -200,29 +284,38 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
 
     Returns
     -------
-    curvature : list
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+    curvature : numpy.array
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``.
+        ``c`` is *constant_offset*.
 
     See also
     --------
     :func:`pyrixs.fit_curvature`
     :func:`pyrixs.get_curvature_offsets`
     """
-    import matplotlib.pyplot as plt
-
-    im = image.compute()
+    im = image.compute() if isinstance(image, da.core.Array) else image
+    im = np.asarray(im)
     ph = _cleanup_photon_events(image_to_photon_events(im.transpose()))
+    if ph.shape[0] == 0:
+        raise ValueError("The image has no finite pixels to fit.")
+    _, centers = bin_edges_centers(ph[:, 0].min(), ph[:, 0].max(), binx)
+    if centers.size < 3:
+        raise ValueError(
+            f"binx={binx} leaves {centers.size} bin(s) across the image's "
+            f"{im.shape[0]} rows; the curvature fit needs at least 3."
+        )
     if constant_offset is None:
         constant_offset = _get_constant_offset(im)
     curvature = fit_curvature(
         ph, binx=binx, biny=biny, CONSTANT_OFFSET=constant_offset
     )
     if plot:
+        import matplotlib.pyplot as plt
+
         vmax = np.nanpercentile(im, 99.99)
         _, ax = plt.subplots()
         plt.pcolor(
-            image.transpose(),
+            im.transpose(),
             vmin=0,
             vmax=vmax if vmax > 0 else np.nanmax(im),
             cmap="plasma",
@@ -230,12 +323,12 @@ def get_curvature(image, binx=10, biny=1, constant_offset=None, plot=False):
         plt.colorbar()
         plot_curvature(ax, curvature, ph)
 
-    print(f"curvature = {curvature}")
+    logger.info("curvature = %s", curvature)
 
     return curvature
 
 
-def get_spectrum(image, curvature, biny=1):
+def get_spectrum(image, curvature=None, biny=1):
     """
     Extract the spectrum of a single image.
 
@@ -249,9 +342,11 @@ def get_spectrum(image, curvature, biny=1):
     ----------
     image : numpy.array or dask.array
         Image to be processed.
-    curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+    curvature : iterable, optional
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used. Defaults to
+        None, which skips the curvature correction and simply integrates
+        along the vertical direction.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
 
@@ -264,13 +359,15 @@ def get_spectrum(image, curvature, biny=1):
     --------
     :func:`pyrixs.extract`
     """
+    if curvature is None:
+        curvature = (0.0, 0.0, 0.0)
     if isinstance(image, da.core.Array):
         image = image.compute()
     ph = _cleanup_photon_events(image_to_photon_events(image.transpose()))
     return extract(ph, curvature, biny=biny)
 
 
-def get_spectra(images, curvature, biny=1):
+def get_spectra(images, curvature=None, biny=1):
     """
     Extract several spectrum.
 
@@ -284,9 +381,11 @@ def get_spectra(images, curvature, biny=1):
     ----------
     images : iterable of numpy.array or dask.array
         Images to be processed.
-    curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+    curvature : iterable, optional
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used. Defaults to
+        None, which skips the curvature correction and simply integrates
+        along the vertical direction.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
 
@@ -312,11 +411,12 @@ def process_rxes(
     scans,
     cat,
     detector_key,
-    curvature,
+    curvature=None,
     cleanup=None,
     normalize=None,
     positioner=None,
     biny=1,
+    **kwargs,
 ):
     """
     Wrapper with typical RXES data processing.
@@ -325,13 +425,18 @@ def process_rxes(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
-    curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
+    curvature : iterable, optional
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used. Defaults to
+        None, which skips the curvature correction and simply integrates
+        along the vertical direction.
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
 
@@ -352,6 +457,9 @@ def process_rxes(
         Name of positioner to be read. Defaults to None.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
 
     Returns
     -------
@@ -369,6 +477,7 @@ def process_rxes(
         cleanup=cleanup,
         normalize=normalize,
         positioner=positioner,
+        **kwargs,
     )
 
     if positioner is None:  # "Count" scans
@@ -381,11 +490,12 @@ def process_rxes_mcd(
     scans,
     cat,
     detector_key,
-    curvature,
+    curvature=None,
     cleanup=None,
     normalize=None,
     positioner=None,
     biny=1,
+    **kwargs,
 ):
     """
     Wrapper with typical RXES-MCD data processing.
@@ -394,13 +504,18 @@ def process_rxes_mcd(
     ----------
     scans : iterable
         List of scan_id or uids.
-    cat : databroker catalog
-        Catalog.
+    cat : databroker catalog, or "hdf5"
+        Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
+        files instead. Each master records its detectors' files, and the
+        images are read from the one *detector_key* names.
     detector_key : string
-        Name of item that holds the images
-    curvature : iterable
-        List of polynomial coefficients [c0, c1, c2] where:
-        y = c0 + c1.x + c2.x^2.
+        Name of item that holds the images. For master files, the detector's
+        label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
+    curvature : iterable, optional
+        Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
+        returned by :func:`get_curvature`. ``c`` is not used. Defaults to
+        None, which skips the curvature correction and simply integrates
+        along the vertical direction.
     cleanup : dictionary, optional
         Clean up functions and arguments. Available functions:
         - {'threshold': threshold_value}
@@ -417,6 +532,10 @@ def process_rxes_mcd(
         Name of positioner to be read. Defaults to None.
     biny : integer, optional
         Bin size in the vertical direction in pixels. Defaults to 1.
+    kwargs :
+        For master files: ``folder`` (default ``""``) and ``fname_format``
+        (default :data:`MASTER_FNAME_FORMAT`).
+
     Returns
     -------
     rxes : array
@@ -429,18 +548,21 @@ def process_rxes_mcd(
         Values of the positioner. It is only returned if positioner is not None.
     """
 
-    # Need to get all images...
-    if positioner is None:
-        positioner = "Time"
-
-    images, positions = load_images(
-        scans,
-        cat,
-        detector_key,
-        cleanup=cleanup,
-        normalize=normalize,
-        positioner=positioner,
+    # Every image is needed, so no positioner column has to exist to get them.
+    stack, data = _load_stack(
+        scans, cat, detector_key, cleanup, normalize, **kwargs
     )
+    images = np.nanmean(stack, axis=(0, 2))
+
+    # Each point is a +--+ cycle of 4 images; an aborted scan can stop
+    # mid-cycle, so drop the incomplete tail rather than fail to reshape.
+    n = images.shape[0] // 4 * 4
+    if n != images.shape[0]:
+        warn(
+            f"Dropping the last {images.shape[0] - n} image(s), which do not "
+            "complete a 4-image dichro cycle."
+        )
+        images = images[:n]
 
     ims = images.reshape((-1, 4, images.shape[1], images.shape[2]))
     ims_plus = ims[:, [0, 3], :, :].mean(axis=1)
@@ -453,7 +575,7 @@ def process_rxes_mcd(
     mcd = specs_plus.copy()
     mcd[:, :, 1] -= specs_minus[:, :, 1]
 
-    if positioner == "Time":
+    if positioner is None:
         return rxes.mean(axis=0), mcd.mean(axis=0)
-    else:
-        return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)
+    positions = np.asarray(data[positioner])[:n]
+    return rxes, mcd, positions.reshape(-1, 4).mean(axis=1)

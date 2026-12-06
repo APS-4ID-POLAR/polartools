@@ -71,8 +71,6 @@ Not covered, for want of a data file:
 
 - `EigerHandler` — needs an Eiger-format HDF5 file (`entry/data/data`)
 - `SPEHandler` — needs a Princeton Instruments SPE file
-- `process_rxes_mcd` — needs a scan whose image count is divisible by 4
-  (lambda250k has 50, which is not)
 - every GUI module except `gui/xmcd` and `gui/xanes` — all are in the
   coverage `omit` list. Their Qt-free code is in `master_file`,
   `scan_analysis`, `mca` and `image_stack`, which are covered only in part

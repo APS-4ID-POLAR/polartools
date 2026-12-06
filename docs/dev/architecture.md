@@ -126,5 +126,5 @@ Detection is `_is_tiled(obj)`, which checks `"tiled" in type(obj).__module__`.
 Both backends support `cat[scan_id]` integer indexing and
 `run.metadata["start"]`.
 
-`manage_database.py` and `process_images.py` are databroker-only and do not yet
-support tiled.
+`manage_database.py` is databroker-only, and `process_images.py` reads
+databroker catalogs or NeXus master files; neither supports tiled yet.

@@ -46,8 +46,8 @@ _spec_default_cols = dict(
 
 _bluesky_default_cols = dict(
     positioner="energy",
-    detector="4idhI0",
-    monitor="4idhI",
+    detector="hI1",
+    monitor="hI0",
     dc_col="LockDC",
     ac_col="LockAC",
     acoff_col="LockACoff",
@@ -160,8 +160,9 @@ def _hinted_names(
 ):
     """Bluesky defaults, with the detector and monitor the scan viewer opens on.
 
-    The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names
-    miss on current files. The hints say what each scan counted against, but
+    Fixed names miss whenever a scan counted other channels, and the ion
+    chambers have been renamed before (``4idhI0`` became ``hI0``). The hints
+    say what each scan counted against, but
     often name a channel that is dead or unrecorded, so the pair comes from
     :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it
     gives a finite absorption, else the first live pair -- the same channels
