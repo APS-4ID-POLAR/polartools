@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=2af906cd"></script>
+    <script src="../../_static/documentation_options.js?v=22a4798a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post49+gd74541607" />
+  <meta name="docsearch:version" content="0.7.0.post56+g6e107d8c9" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -603,8 +603,8 @@
 
 <span class="n">_bluesky_default_cols</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">positioner</span><span class="o">=</span><span class="s2">"energy"</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"4idhI0"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"4idhI"</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="s2">"hI1"</span><span class="p">,</span>
+    <span class="n">monitor</span><span class="o">=</span><span class="s2">"hI0"</span><span class="p">,</span>
     <span class="n">dc_col</span><span class="o">=</span><span class="s2">"LockDC"</span><span class="p">,</span>
     <span class="n">ac_col</span><span class="o">=</span><span class="s2">"LockAC"</span><span class="p">,</span>
     <span class="n">acoff_col</span><span class="o">=</span><span class="s2">"LockACoff"</span><span class="p">,</span>
@@ -684,8 +684,9 @@
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Bluesky defaults, with the detector and monitor the scan viewer opens on.</span>
 
-<span class="sd">    The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names</span>
-<span class="sd">    miss on current files. The hints say what each scan counted against, but</span>
+<span class="sd">    Fixed names miss whenever a scan counted other channels, and the ion</span>
+<span class="sd">    chambers have been renamed before (``4idhI0`` became ``hI0``). The hints</span>
+<span class="sd">    say what each scan counted against, but</span>
 <span class="sd">    often name a channel that is dead or unrecorded, so the pair comes from</span>
 <span class="sd">    :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it</span>
 <span class="sd">    gives a finite absorption, else the first live pair -- the same channels</span>
