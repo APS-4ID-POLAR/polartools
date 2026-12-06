@@ -47,9 +47,10 @@ from matplotlib.patches import Rectangle
 
 from ..process_flyscan import (
     process_images,
-    process_position_stream,
     process_vortex,
+    reduce_position_stream,
 )
+from ..dichro_maps import frame_positions
 from ..dichro_maps import interior_columns
 from ..process_flyscan import _get_frame_count
 from ..process_flyscan import _offset_scan_spec
@@ -1583,13 +1584,10 @@ class MainWindow(QtWidgets.QMainWindow):
         # Per-polarization caches keyed by 'cr' and 'cl'. Each polarization
         # may aggregate several scan numbers (summed for better statistics).
         self._scans = {k: [] for k in POL_KEYS}  # list[int] per key
-        self._xs = {
-            k: None for k in POL_KEYS
-        }  # per-image mean x (summed positions averaged)
-        self._ys = {k: None for k in POL_KEYS}  # per-image mean y
-        self._i0s = {
-            k: None for k in POL_KEYS
-        }  # per-image I0 summed across scans
+        # Per-frame values, NaN where a frame has no position group.
+        self._xs = {k: None for k in POL_KEYS}  # mean x, averaged over scans
+        self._ys = {k: None for k in POL_KEYS}  # mean y, averaged over scans
+        self._i0s = {k: None for k in POL_KEYS}  # I0, summed over scans
         self._eiger_z = {
             k: None for k in POL_KEYS
         }  # per-image ROI sum summed across scans
@@ -2133,11 +2131,14 @@ class MainWindow(QtWidgets.QMainWindow):
                     )
                     continue
                 try:
-                    i0s, xs, ys, _dx, _dy = process_position_stream(
-                        s,
-                        self._folder,
-                        fname_format=pf,
+                    groups = reduce_position_stream(
+                        s, self._folder, fname_format=pf
                     )
+                    n_frames = max(
+                        _get_frame_count(self._folder, d, s)
+                        for d in ("eiger", "vortex")
+                    )
+                    i0s, xs, ys = frame_positions(groups, n_frames or None)
                 except Exception as e:
                     self.status.showMessage(
                         f"{POL_LABEL[k]}: pos_stream {s} failed: {e!r} (skipped)"

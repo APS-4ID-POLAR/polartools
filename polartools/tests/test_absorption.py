@@ -36,6 +36,39 @@ def test_load_multi_xas_skips_non_finite(monkeypatch):
     assert np.isnan(xas_std[1])
 
 
+def test_load_multi_single_scan_error_is_nan(monkeypatch):
+    # One scan has no spread to estimate an error from; 0 would read as a
+    # perfectly known point.
+    energy = np.linspace(7.0, 7.1, 3)
+    xanes, xmcd = np.array([1.0, 2.0, 3.0]), np.array([0.1, 0.2, 0.3])
+    monkeypatch.setattr(
+        absorption,
+        "load_dichro",
+        lambda scan, *args, **kwargs: (energy, xanes, xmcd),
+    )
+    _, x, z, x_err, z_err = absorption.load_multi_dichro([1], "fake.dat")
+    assert allclose(x, xanes) and allclose(z, xmcd)
+    assert np.isnan(x_err).all() and np.isnan(z_err).all()
+
+
+def test_load_dichro_drops_incomplete_cycle(monkeypatch):
+    # An aborted scan: two full +--+ cycles and 2 points of a third.
+    x = np.repeat([7.0, 7.1, 7.2], 4)[:10]
+    y = np.array([1.0, 2.0, 2.0, 1.0, 3.0, 5.0, 5.0, 3.0, 9.0, 9.0])
+    monkeypatch.setattr(
+        absorption, "load_absorption", lambda *args, **kwargs: (x, y)
+    )
+    energy, xanes, xmcd = absorption.load_dichro(1, "csv")
+    assert allclose(energy, [7.0, 7.1])
+    assert allclose(xanes, [1.5, 4.0])
+    assert allclose(xmcd, [-1.0, -2.0])
+
+
+def test_load_multi_empty_scan_list():
+    with pytest.raises(ValueError, match="No scans"):
+        absorption.load_multi_xas([], "fake.dat")
+
+
 def test_load_multi_dichro():
     path = join("polartools", "tests", "data_for_test")
     scans = [39, 40, 41]

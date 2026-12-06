@@ -115,6 +115,42 @@ def _mean_over_scans(values):
     return mean_and_error(values)
 
 
+def _load_multi(scans, return_mean, load_one):
+    """
+    Load several scans onto the first scan's energies, optionally averaged.
+
+    ``load_one(scan)`` returns ``(energy, signal, ...)``. Each scan is sorted
+    and de-duplicated in energy, and every scan after the first is linearly
+    interpolated onto the first scan's energies (NaN outside its range).
+
+    Returns ``(energy, *signals)``, each signal stacked to shape
+    ``(len(scans), len(energy))`` (1-D for a single scan). With
+    ``return_mean`` the signals are averaged over scans and their errors are
+    appended: ``(energy, *means, *errors)``.
+    """
+    energy, stacks = None, None
+    for scan in scans:
+        e, *ys = _sort_and_deduplicate(*load_one(scan))
+        if energy is None:
+            energy, stacks = e, [[y] for y in ys]
+            continue
+        for stack, y in zip(stacks, ys):
+            stack.append(
+                interp1d(
+                    e, y, kind="linear", fill_value=np.nan, bounds_error=False
+                )(energy)
+            )
+    if energy is None:
+        raise ValueError("No scans to load.")
+    stacks = [np.vstack(s) if len(s) > 1 else s[0] for s in stacks]
+
+    if not return_mean:
+        return (energy, *stacks)
+    # One scan goes through the same average, so its error is NaN, not 0.
+    means, errors = zip(*(_mean_over_scans(np.atleast_2d(s)) for s in stacks))
+    return (energy, *means, *errors)
+
+
 def _hinted_names(
     scan,
     folder="",
@@ -471,62 +507,33 @@ def load_multi_xas(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_absorption`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes = load_absorption(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy, xanes = _sort_and_deduplicate(energy, xanes)
-        else:
-            energy_tmp, xanes_tmp = load_absorption(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy_tmp, xanes_tmp = _sort_and_deduplicate(energy_tmp, xanes_tmp)
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            return energy, xanes, xanes_std
-        else:
-            return energy, xanes, np.zeros((xanes.size))
-    else:
-        return energy, xanes
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_absorption(
+            scan,
+            source,
+            positioner,
+            detector,
+            monitor,
+            transmission,
+            **kwargs,
+        ),
+    )
 
 
 def load_multi_dichro(
@@ -581,88 +588,40 @@ def load_multi_dichro(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xmcd : numpy.array
         X-ray magnetic dichroism. It has the same shape as the xanes.
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_dichro`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes, xmcd = load_dichro(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy, xanes, xmcd = _sort_and_deduplicate(energy, xanes, xmcd)
-        else:
-            energy_tmp, xanes_tmp, xmcd_tmp = load_dichro(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy_tmp, xanes_tmp, xmcd_tmp = _sort_and_deduplicate(
-                energy_tmp, xanes_tmp, xmcd_tmp
-            )
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-            xmcd = np.vstack(
-                (
-                    xmcd,
-                    interp1d(
-                        energy_tmp,
-                        xmcd_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            xmcd, xmcd_std = _mean_over_scans(xmcd)
-            return energy, xanes, xmcd, xanes_std, xmcd_std
-        else:
-            return (
-                energy,
-                xanes,
-                xmcd,
-                np.zeros((xanes.size)),
-                np.zeros((xanes.size)),
-            )
-    else:
-        return energy, xanes, xmcd
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_dichro(
+            scan,
+            source,
+            positioner,
+            detector,
+            monitor,
+            transmission,
+            **kwargs,
+        ),
+    )
 
 
 def load_multi_lockin(
@@ -715,76 +674,34 @@ def load_multi_lockin(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xmcd : numpy.array
         X-ray magnetic dichroism. It has the same shape as the xanes.
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_lockin`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes, xmcd = load_lockin(
-                scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
-            )
-            energy, xanes, xmcd = _sort_and_deduplicate(energy, xanes, xmcd)
-        else:
-            energy_tmp, xanes_tmp, xmcd_tmp = load_lockin(
-                scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
-            )
-            energy_tmp, xanes_tmp, xmcd_tmp = _sort_and_deduplicate(
-                energy_tmp, xanes_tmp, xmcd_tmp
-            )
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-            xmcd = np.vstack(
-                (
-                    xmcd,
-                    interp1d(
-                        energy_tmp,
-                        xmcd_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            xmcd, xmcd_std = _mean_over_scans(xmcd)
-            return energy, xanes, xmcd, xanes_std, xmcd_std
-        else:
-            return (
-                energy,
-                xanes,
-                xmcd,
-                np.zeros((xanes.size)),
-                np.zeros((xanes.size)),
-            )
-    else:
-        return energy, xanes, xmcd
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_lockin(
+            scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
+        ),
+    )
 
 
 def normalize_absorption(

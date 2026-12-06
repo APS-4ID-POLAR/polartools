@@ -36,6 +36,29 @@ def test_load_hdf5_data():
     assert table2.shape == (2, 9)
 
 
+def test_load_table_used_kwargs_do_not_warn():
+    import warnings
+
+    path = join("polartools", "tests", "data_for_test")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        load_data.load_table(
+            1049,
+            "csv",
+            folder=join(path, "csv"),
+            name_format="scan_{}_primary.csv",
+        )
+        load_data.load_table(
+            25,
+            "hdf",
+            folder=path,
+            fname_format=load_data.HDF_DEFAULT_FNAME_FORMAT,
+            h5_location=load_data.BLUESKY_DEFAULT_LOCATION,
+        )
+    with pytest.warns(UserWarning, match="not used"):
+        load_data.load_table(1049, "csv", folder=join(path, "csv"), bogus=1)
+
+
 def test_load_databroker(db):
     table = load_data.load_table(1049, db, use_db_v1=False)
     assert table.shape == (4, 19)
@@ -83,6 +106,10 @@ def test_db_query(db):
     query = dict(since="2020-12-18", until="2020-12-19")
     search = load_data.db_query(db, query)
     assert len(list(search)) == 0
+    # The caller's dict is reused (e.g. inspect, then export) and must keep
+    # its time range.
+    assert query == dict(since="2020-12-18", until="2020-12-19")
+    assert len(list(load_data.db_query(db, query))) == 0
 
 
 def test_show_meta(capsys, db):
@@ -195,6 +222,24 @@ def test_load_catalog_tiled():
     mock_fp.assert_called_once_with("test_profile")
     assert result is mock_cat
     mock_cat.register_handler.assert_not_called()
+
+
+def test_load_catalog_unknown_name():
+    from unittest.mock import patch
+    from tiled.profiles import ProfileNotFound
+
+    with (
+        patch(
+            "polartools.load_data.getDatabase",
+            side_effect=KeyError("not found"),
+        ),
+        patch(
+            "polartools.load_data.from_profile",
+            side_effect=ProfileNotFound("nope"),
+        ),
+        pytest.raises(ValueError, match="nope_db"),
+    ):
+        load_data.load_catalog(name="nope_db")
 
 
 def test_load_databroker_tiled():

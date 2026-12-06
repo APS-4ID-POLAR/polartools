@@ -24,7 +24,6 @@ from pandas import read_csv, DataFrame
 from os.path import join
 from spec2nexus.spec import SpecDataFile
 from warnings import warn
-import copy
 from datetime import datetime
 from collections import OrderedDict
 from pyRestTable import Table
@@ -71,9 +70,12 @@ def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
     try:
         cat = getDatabase(catalog_name=name)
     except KeyError:
-        cat = from_profile(name)[tiled_path]
-    except ProfileNotFound:
-        raise ValueError(f"No database {name} was not found!")
+        try:
+            cat = from_profile(name)[tiled_path]
+        except ProfileNotFound:
+            raise ValueError(
+                f"No databroker catalog or tiled profile named {name!r}."
+            ) from None
 
     if query is not None:
         cat = db_query(cat, query)
@@ -363,7 +365,7 @@ def load_table(scan, source=None, **kwargs):
     :func:`polartools.load_data.load_spec`
     """
 
-    _kwargs = copy.deepcopy(kwargs)
+    _kwargs = dict(kwargs)
     folder = _kwargs.pop("folder", "")
     if source == "csv":
         name_format = _kwargs.pop("name_format", "scan_{}_primary.csv")
@@ -444,6 +446,7 @@ def db_query(db, query):
     :func:`databroker.catalog.search`
     """
 
+    query = dict(query)  # callers reuse their dict; don't strip since/until
     since = query.pop("since", None)
     until = query.pop("until", None)
 

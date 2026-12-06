@@ -178,7 +178,6 @@ omit = [
     "polartools/gui/image_viewer.py",
     "polartools/gui/flyscan_dichro.py",
     "polartools/dichro_maps.py",
-    "polartools/process_flyscan.py",
 ]
 
 [tool.coverage.report]

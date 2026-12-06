@@ -1330,22 +1330,44 @@ def _is_i0_usable(i0):
     return bool(np.any(np.isfinite(i0)) and np.nanmax(np.abs(i0)) > 0)
 
 
-def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
-    """Trim per-image arrays for interpolation.
+def frame_positions(groups, n_frames=None):
+    """Per-frame ``(i0s, xs, ys)`` from one scan's position groups.
 
-    Drops the first position sample (skipped trigger), the next
-    ``n_skip`` aligned points (edge artifacts), and truncates to a common
-    length in case image and position counts differ by more than one.
+    *groups* is a :class:`~polartools.process_flyscan.PositionGroups`.
+    Frames are matched to groups by trigger value
+    (:func:`~polartools.process_flyscan.groups_for_frames`), so a frame whose
+    group is missing gets NaN -- and drops out of the maps -- instead of every
+    later frame shifting onto its neighbour's position. *n_frames* is the
+    detector's frame count; without it the arrays are as long as the group
+    count, which holds every frame unless groups are missing.
+    """
+    n = len(groups.trigs) if n_frames is None else int(n_frames)
+    frames, gi = groups_for_frames(groups.trigs, n)
+    out = []
+    for values in (groups.i0s, groups.xs, groups.ys):
+        a = np.full(n, np.nan)
+        a[frames] = np.asarray(values, dtype=np.float64)[gi]
+        out.append(a)
+    return tuple(out)
+
+
+def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
+    """Trim per-frame arrays for interpolation.
+
+    All four are indexed by detector frame (see :func:`frame_positions`).
+    Drops the first ``n_skip`` frames (edge artifacts) and truncates to a
+    common length in case frame and position counts differ. Frames without
+    a position are NaN here and are dropped by the caller.
     Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,
     or ``(None, None, None)`` if there are too few samples left.
     """
-    n = min(xs.size - 1, ys.size - 1, sums.size, i0s.size - 1) - n_skip
+    n = min(xs.size, ys.size, sums.size, i0s.size) - n_skip
     if n <= 0:
         return None, None, None
-    s = 1 + n_skip
+    s = n_skip
     xi = np.asarray(xs[s : s + n])
     yi = np.asarray(ys[s : s + n])
-    zi = np.asarray(sums[n_skip : n_skip + n], dtype=np.float64).copy()
+    zi = np.asarray(sums[s : s + n], dtype=np.float64).copy()
     if normalize:
         i0i = np.asarray(i0s[s : s + n], dtype=np.float64)
         with np.errstate(divide="ignore", invalid="ignore"):
