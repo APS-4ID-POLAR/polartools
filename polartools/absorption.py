@@ -22,15 +22,18 @@ Functions to load and process x-ray absorption data.
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
-from .load_data import load_table, is_Bluesky_specfile
+from pathlib import Path
+
+from .load_data import HDF_DEFAULT_FNAME_FORMAT, load_table, is_Bluesky_specfile
+from .master_file import stream_fields
+from .scan_analysis import mean_and_error, raw_absorption, reduce_defaults
 import numpy as np
 from scipy.interpolate import interp1d
 from spec2nexus.spec import SpecDataFile, SpecDataFileNotFound, NotASpecDataFile
 from ._larch import finde0, index_nearest
 from xraydb import xray_line, xray_edge, material_mu
 from lmfit.models import PolynomialModel
-from warnings import warn, catch_warnings, simplefilter
-import matplotlib.pyplot as plt
+from warnings import warn
 
 _spec_default_cols = dict(
     positioner="Energy",
@@ -43,8 +46,8 @@ _spec_default_cols = dict(
 
 _bluesky_default_cols = dict(
     positioner="energy",
-    detector="4idhI0",
-    monitor="4idhI",
+    detector="hI1",
+    monitor="hI0",
     dc_col="LockDC",
     ac_col="LockAC",
     acoff_col="LockACoff",
@@ -57,6 +60,41 @@ def _sort_and_deduplicate(x, *ys):
     return (x[idx],) + tuple(y[idx] for y in ys)
 
 
+def drop_nonfinite(x, *ys):
+    """
+    Drop the points where any column is NaN or infinite, then sort by *x*.
+
+    The ``load_multi_*`` loaders average repeated scans with ``nanmean``, so a
+    point that is bad in every scan (or in the only scan) is still NaN, and
+    the lmfit fits in :func:`normalize_absorption` refuse NaN.
+
+    Parameters
+    ----------
+    x : iterable
+        Column to sort by, usually the energy.
+    *ys : iterable
+        Columns of the same length, kept in step with *x*.
+
+    Returns
+    -------
+    x, *ys : numpy.ndarray
+        The finite points, sorted by *x*.
+    dropped : int
+        How many points were dropped.
+    """
+    x = np.asarray(x, dtype=float)
+    ys = [np.asarray(y, dtype=float) for y in ys]
+    good = np.isfinite(x)
+    for y in ys:
+        good &= np.isfinite(y)
+    order = np.argsort(x[good])
+    return (
+        x[good][order],
+        *(y[good][order] for y in ys),
+        int((~good).sum()),
+    )
+
+
 def _mean_over_scans(values):
     """
     Average stacked scans (axis 0), skipping non-finite points.
@@ -67,21 +105,84 @@ def _mean_over_scans(values):
     interpolation onto the common grid) are skipped the same way. A point with
     no finite value in any scan stays NaN.
 
-    Returns the mean and the error of the mean. The error is NaN where fewer
-    than two scans are finite: one value carries no spread to estimate it
-    from, and a zero there would read as a perfectly known point.
+    Returns the mean and the standard error of the mean (sample standard
+    deviation, ``ddof=1``). The error is NaN where fewer than two scans are
+    finite: one value carries no spread to estimate it from, and a zero there
+    would read as a perfectly known point. The arithmetic is
+    :func:`polartools.scan_analysis.mean_and_error`, which the scan viewer
+    averages with too.
     """
-    values = np.where(np.isfinite(values), values, np.nan)
-    count = np.sum(np.isfinite(values), axis=0)
-    with catch_warnings():
-        simplefilter("ignore", RuntimeWarning)  # all-NaN columns
-        mean = np.nanmean(values, axis=0)
-        error = np.nanstd(values, axis=0) / np.sqrt(count)
-    error = np.where(count >= 2, error, np.nan)
-    return mean, error
+    return mean_and_error(values)
 
 
-def _select_default_names(source, **kwargs):
+def _load_multi(scans, return_mean, load_one):
+    """
+    Load several scans onto the first scan's energies, optionally averaged.
+
+    ``load_one(scan)`` returns ``(energy, signal, ...)``. Each scan is sorted
+    and de-duplicated in energy, and every scan after the first is linearly
+    interpolated onto the first scan's energies (NaN outside its range).
+
+    Returns ``(energy, *signals)``, each signal stacked to shape
+    ``(len(scans), len(energy))`` (1-D for a single scan). With
+    ``return_mean`` the signals are averaged over scans and their errors are
+    appended: ``(energy, *means, *errors)``.
+    """
+    energy, stacks = None, None
+    for scan in scans:
+        e, *ys = _sort_and_deduplicate(*load_one(scan))
+        if energy is None:
+            energy, stacks = e, [[y] for y in ys]
+            continue
+        for stack, y in zip(stacks, ys):
+            stack.append(
+                interp1d(
+                    e, y, kind="linear", fill_value=np.nan, bounds_error=False
+                )(energy)
+            )
+    if energy is None:
+        raise ValueError("No scans to load.")
+    stacks = [np.vstack(s) if len(s) > 1 else s[0] for s in stacks]
+
+    if not return_mean:
+        return (energy, *stacks)
+    # One scan goes through the same average, so its error is NaN, not 0.
+    means, errors = zip(*(_mean_over_scans(np.atleast_2d(s)) for s in stacks))
+    return (energy, *means, *errors)
+
+
+def _hinted_names(
+    scan,
+    folder="",
+    fname_format=HDF_DEFAULT_FNAME_FORMAT,
+    transmission=True,
+    **_,
+):
+    """Bluesky defaults, with the detector and monitor the scan viewer opens on.
+
+    Fixed names miss whenever a scan counted other channels, and the ion
+    chambers have been renamed before (``4idhI0`` became ``hI0``). The hints
+    say what each scan counted against, but
+    often name a channel that is dead or unrecorded, so the pair comes from
+    :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it
+    gives a finite absorption, else the first live pair -- the same channels
+    the viewer picks for the same scan.
+    """
+    names = dict(_bluesky_default_cols)
+    path = Path(folder) / fname_format.format(scan)
+    try:
+        detector, monitor = reduce_defaults(
+            path, stream_fields(path, "primary"), transmission
+        )
+    except (OSError, KeyError, ValueError):
+        return names
+    # reduce_defaults answers one channel twice when it has nothing to go on.
+    if detector and detector != monitor:
+        names["detector"], names["monitor"] = detector, monitor
+    return names
+
+
+def _select_default_names(source, scan=None, transmission=True, **kwargs):
     # Select default parameters
     if isinstance(source, (str, SpecDataFile)) and source not in (
         "csv",
@@ -95,8 +196,11 @@ def _select_default_names(source, **kwargs):
             _defaults = _bluesky_default_cols if check else _spec_default_cols
         except (NotASpecDataFile, SpecDataFileNotFound):
             _defaults = _bluesky_default_cols
+    elif isinstance(source, str) and source != "csv" and scan is not None:
+        # h5/hdf5/hdf: the master file's hints name the chambers.
+        _defaults = _hinted_names(scan, transmission=transmission, **kwargs)
     else:
-        # csv, h5/hdf5/hdf, or databroker — all use Bluesky column names.
+        # csv or databroker — Bluesky column names.
         _defaults = _bluesky_default_cols
     return _defaults
 
@@ -125,10 +229,11 @@ def load_absorption(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission : bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor
@@ -155,7 +260,7 @@ def load_absorption(
     :func:`polartools.load_data.load_table`
     """
 
-    _defaults = _select_default_names(source, **kwargs)
+    _defaults = _select_default_names(source, scan, transmission, **kwargs)
 
     if not positioner:
         positioner = _defaults["positioner"]
@@ -167,16 +272,9 @@ def load_absorption(
     # Load data
     table = load_table(scan, source, **kwargs)
 
-    if transmission:
-        return (
-            table[positioner].values,
-            np.log(table[monitor] / table[detector]).values,
-        )
-    else:
-        return (
-            table[positioner].values,
-            (table[detector] / table[monitor]).values,
-        )
+    return table[positioner].values, raw_absorption(
+        table[detector].values, table[monitor].values, transmission
+    )
 
 
 def load_lockin(
@@ -235,7 +333,7 @@ def load_lockin(
     :func:`polartools.load_data.load_table`
     """
 
-    _defaults = _select_default_names(source, **kwargs)
+    _defaults = _select_default_names(source, scan, **kwargs)
 
     if not positioner:
         positioner = _defaults["positioner"]
@@ -281,9 +379,11 @@ def load_dichro(
         Bluesky. Defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. Defaults to the ion chamber 5.
+        as in Bluesky. Defaults to the ion chamber 5 (for
+        HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
-        Name of the monitor detector. Defaults to the ion chamber 4.
+        Name of the monitor detector. Defaults to the ion chamber 4 (for HDF5
+        master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor.
@@ -333,21 +433,21 @@ def load_dichro(
         monm = table[monitor + "(-)"].values
         detm = table[detector + "(-)"].values
 
-        if transmission:
-            xanes = (np.log(monp / detp) + np.log(monm / detm)) / 2.0
-            xmcd = np.log(monp / detp) - np.log(monm / detm)
-        else:
-            xanes = (detp / monp + detm / monm) / 2.0
-            xmcd = detp / monp - detm / monm
+        mup = raw_absorption(detp, monp, transmission)
+        mum = raw_absorption(detm, monm, transmission)
+        xanes = (mup + mum) / 2.0
+        xmcd = mup - mum
 
     else:
         x0, y0 = load_absorption(
             scan, source, positioner, detector, monitor, transmission, **kwargs
         )
+        # A scan stopped part way through a +--+ quadruplet leaves up to three
+        # rows over; they hold no complete XMCD point, so they are dropped.
         size = x0.size // 4
 
-        x0 = x0.reshape(size, 4)
-        y0 = y0.reshape(size, 4)
+        x0 = x0[: size * 4].reshape(size, 4)
+        y0 = y0[: size * 4].reshape(size, 4)
 
         x = x0.mean(axis=1)
         xanes = y0.mean(axis=1)
@@ -384,10 +484,11 @@ def load_multi_xas(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor
@@ -407,62 +508,33 @@ def load_multi_xas(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_absorption`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes = load_absorption(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy, xanes = _sort_and_deduplicate(energy, xanes)
-        else:
-            energy_tmp, xanes_tmp = load_absorption(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy_tmp, xanes_tmp = _sort_and_deduplicate(energy_tmp, xanes_tmp)
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            return energy, xanes, xanes_std
-        else:
-            return energy, xanes, np.zeros((xanes.size))
-    else:
-        return energy, xanes
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_absorption(
+            scan,
+            source,
+            positioner,
+            detector,
+            monitor,
+            transmission,
+            **kwargs,
+        ),
+    )
 
 
 def load_multi_dichro(
@@ -493,10 +565,11 @@ def load_multi_dichro(
         Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.
     detector : string, optional
         Detector to be read from this scan, again it needs to be the same name
-        as in Bluesky. If None is passed, it defaults to the ion chamber 5.
+        as in Bluesky. If None is passed, it defaults to the ion chamber 5
+        (for HDF5 master files, the detector the scan's hints name).
     monitor : string, optional
         Name of the monitor detector. If None is passed, it defaults to the ion
-        chamber 4.
+        chamber 4 (for HDF5 master files, the monitor the scan's hints name).
     transmission: bool, optional
         Flag to select between transmission mode -> ln(monitor/detector)
         or fluorescence mode -> detector/monitor
@@ -516,88 +589,40 @@ def load_multi_dichro(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xmcd : numpy.array
         X-ray magnetic dichroism. It has the same shape as the xanes.
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_dichro`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes, xmcd = load_dichro(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy, xanes, xmcd = _sort_and_deduplicate(energy, xanes, xmcd)
-        else:
-            energy_tmp, xanes_tmp, xmcd_tmp = load_dichro(
-                scan,
-                source,
-                positioner,
-                detector,
-                monitor,
-                transmission,
-                **kwargs,
-            )
-            energy_tmp, xanes_tmp, xmcd_tmp = _sort_and_deduplicate(
-                energy_tmp, xanes_tmp, xmcd_tmp
-            )
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-            xmcd = np.vstack(
-                (
-                    xmcd,
-                    interp1d(
-                        energy_tmp,
-                        xmcd_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            xmcd, xmcd_std = _mean_over_scans(xmcd)
-            return energy, xanes, xmcd, xanes_std, xmcd_std
-        else:
-            return (
-                energy,
-                xanes,
-                xmcd,
-                np.zeros((xanes.size)),
-                np.zeros((xanes.size)),
-            )
-    else:
-        return energy, xanes, xmcd
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_dichro(
+            scan,
+            source,
+            positioner,
+            detector,
+            monitor,
+            transmission,
+            **kwargs,
+        ),
+    )
 
 
 def load_multi_lockin(
@@ -650,76 +675,34 @@ def load_multi_lockin(
     energy : numpy.array
         X-ray energy.
     xanes : numpy.array
-        X-ray absorption. If return_mean = True:
-        xanes.shape = (len(scans), len(energy)), otherwise:
+        X-ray absorption. If return_mean = False and several scans are
+        loaded: xanes.shape = (len(scans), len(energy)), otherwise:
         xanes.shape = (len(energy))
     xmcd : numpy.array
         X-ray magnetic dichroism. It has the same shape as the xanes.
     xanes_std : numpy.array, optional
         Error of the mean of x-ray absorption. This will only be returned if
         return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
     xmcd_std : numpy.array, optional
         Error of the mean of x-ray magnetic dichroism. This will only be
         returned if return_mean = True.
+        NaN where fewer than two scans cover a point, so always NaN for one
+        scan.
 
     See also
     --------
     :func:`polartools.load_data.load_lockin`
     """
 
-    for scan in scans:
-        if "energy" not in locals():
-            energy, xanes, xmcd = load_lockin(
-                scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
-            )
-            energy, xanes, xmcd = _sort_and_deduplicate(energy, xanes, xmcd)
-        else:
-            energy_tmp, xanes_tmp, xmcd_tmp = load_lockin(
-                scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
-            )
-            energy_tmp, xanes_tmp, xmcd_tmp = _sort_and_deduplicate(
-                energy_tmp, xanes_tmp, xmcd_tmp
-            )
-            xanes = np.vstack(
-                (
-                    xanes,
-                    interp1d(
-                        energy_tmp,
-                        xanes_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-            xmcd = np.vstack(
-                (
-                    xmcd,
-                    interp1d(
-                        energy_tmp,
-                        xmcd_tmp,
-                        kind="linear",
-                        fill_value=np.nan,
-                        bounds_error=False,
-                    )(energy),
-                )
-            )
-
-    if return_mean:
-        if len(xanes.shape) == 2:
-            xanes, xanes_std = _mean_over_scans(xanes)
-            xmcd, xmcd_std = _mean_over_scans(xmcd)
-            return energy, xanes, xmcd, xanes_std, xmcd_std
-        else:
-            return (
-                energy,
-                xanes,
-                xmcd,
-                np.zeros((xanes.size)),
-                np.zeros((xanes.size)),
-            )
-    else:
-        return energy, xanes, xmcd
+    return _load_multi(
+        scans,
+        return_mean,
+        lambda scan: load_lockin(
+            scan, source, positioner, dc_col, ac_col, acoff_col, **kwargs
+        ),
+    )
 
 
 def normalize_absorption(
@@ -1308,6 +1291,7 @@ def process_xmcd(
     load_parameters=dict(),
     normalization_parameters=dict(),
     normalization_parameters_minus=None,
+    lockin_factor=None,
 ):
     """
     Process the XMCD scans of +/- magnetic fields.
@@ -1336,6 +1320,11 @@ def process_xmcd(
         If provided, used to normalize the "minus" data independently. When
         None (default), the "minus" data is normalized with the same
         parameters as the "plus" data.
+    lockin_factor : float, optional
+        Conversion factor of the lock-in XMCD signal: for
+        ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for
+        "dichro". Defaults to 87, as the XMCD GUI uses; lock-in calls that
+        leave it out warn, because earlier versions did not divide at all.
 
     Returns
     -------
@@ -1351,6 +1340,13 @@ def process_xmcd(
     :func:`polartools.absorption.load_multi_dichro`
     :func:`polartools.absorption.load_multi_lockin`
     :func:`polartools.absorption.normalize_absorption`
+    :func:`polartools.absorption.normalize_xmcd`
+    :func:`polartools.absorption.xmcd_average`
+
+    Notes
+    -----
+    Points that are not finite in the averaged scans are dropped before the
+    normalization (see :func:`drop_nonfinite`).
     """
 
     if xmcd_kind == "dichro":
@@ -1369,15 +1365,99 @@ def process_xmcd(
         else normalization_parameters_minus
     )
 
-    x, y, z, _, _ = _load_func(scans_plus, source, **load_parameters)
-    plus = normalize_absorption(x * 1000, y, **normalization_parameters)
-    plus["xmcd"] = z[np.argsort(x)] / plus["edge_step"]
+    if lockin_factor is None:
+        if xmcd_kind == "lockin":
+            # A notebook written before the factor existed now gets 1/87 of
+            # its old numbers; say so rather than change them silently.
+            warn(
+                "process_xmcd now divides lock-in XMCD by lockin_factor=87 "
+                "by default (it used to divide by nothing). Pass "
+                "lockin_factor explicitly -- 1.0 for the old numbers -- to "
+                "silence this warning.",
+                UserWarning,
+                stacklevel=2,
+            )
+        lockin_factor = 87.0
+    factor = lockin_factor if xmcd_kind == "lockin" else 1.0
+    results = []
+    for scans, parameters in (
+        (scans_plus, normalization_parameters),
+        (scans_minus, minus_parameters),
+    ):
+        x, y, z, _, _ = _load_func(scans, source, **load_parameters)
+        x, y, z, _ = drop_nonfinite(x, y, z)
+        results.append(
+            normalize_xmcd(x * 1000, y, z, factor=factor, **parameters)
+        )
+    return tuple(results)
 
-    x, y, z, _, _ = _load_func(scans_minus, source, **load_parameters)
-    minus = normalize_absorption(x * 1000, y, **minus_parameters)
-    minus["xmcd"] = z[np.argsort(x)] / minus["edge_step"]
 
-    return plus, minus
+def normalize_xmcd(energy, mu, xmcd, *, factor=1.0, **normalization_parameters):
+    """
+    Normalize the XANES and XMCD of one magnetic field direction.
+
+    The XANES is normalized by :func:`normalize_absorption`, and the XMCD is
+    divided by the edge step found there (and by *factor*), so both are on the
+    scale of a unit edge jump.
+
+    Parameters
+    ----------
+    energy, mu, xmcd : iterable
+        Incident energy (eV), raw XANES and raw XMCD, one value per point.
+    factor : float, optional
+        Extra divisor of the XMCD, e.g. the lock-in conversion factor.
+        Defaults to 1.
+    **normalization_parameters
+        Passed to :func:`normalize_absorption`.
+
+    Returns
+    -------
+    results : dict
+        Output of :func:`normalize_absorption`, with "xmcd" added.
+    """
+    results = normalize_absorption(energy, mu, **normalization_parameters)
+    results["xmcd"] = (
+        np.asarray(xmcd)[np.argsort(energy)] / results["edge_step"] / factor
+    )
+    return results
+
+
+def xmcd_average(plus, minus):
+    """
+    Combine the two magnetic field directions on the "plus" energy grid.
+
+    The "minus" data is linearly interpolated onto ``plus["energy"]`` (NaN
+    outside its range), so the two need not share an energy grid.
+
+    Parameters
+    ----------
+    plus, minus : dict
+        Each needs "energy", "norm" and "xmcd", as returned by
+        :func:`process_xmcd` or :func:`normalize_xmcd`.
+
+    Returns
+    -------
+    results : dict
+        "energy" (the plus grid), "xanes" (mean of the normalized XANES),
+        "xmcd" (half the plus - minus difference) and "artifact" (half the
+        plus + minus sum, which should be zero).
+    """
+    energy = np.asarray(plus["energy"])
+    if np.array_equal(energy, minus["energy"]):
+        norm, xmcd = np.asarray(minus["norm"]), np.asarray(minus["xmcd"])
+    else:
+        norm, xmcd = (
+            np.interp(
+                energy, minus["energy"], minus[key], left=np.nan, right=np.nan
+            )
+            for key in ("norm", "xmcd")
+        )
+    return {
+        "energy": energy,
+        "xanes": (plus["norm"] + norm) / 2,
+        "xmcd": (plus["xmcd"] - xmcd) / 2,
+        "artifact": (plus["xmcd"] + xmcd) / 2,
+    }
 
 
 def plot_xmcd(plus, minus):
@@ -1405,6 +1485,7 @@ def plot_xmcd(plus, minus):
     :func:`polartools.absorption.process_xmcd`
     :func:`polartools.absorption.normalize_absorption`
     """
+    import matplotlib.pyplot as plt
 
     fig, ((ax1, ax2), (ax3, ax4), (ax5, ax6)) = plt.subplots(
         3, 2, figsize=(8, 9)
@@ -1573,7 +1654,9 @@ def save_xmcd(plus, minus, file_name, header="XMCD\n", fmt="%0.5e"):
         keys: "energy", "norm", and "xmcd".
     minus : dictionary
         XMCD taken using the "minus" magnetic field. It needs at least three
-        keys: "energy", "norm", and "xmcd".
+        keys: "energy", "norm", and "xmcd". It may be on a different energy
+        grid; it is interpolated onto the "plus" one (see
+        :func:`xmcd_average`).
     file_name : string
         File name (including folder if not current).
     header : string, optional
@@ -1588,13 +1671,9 @@ def save_xmcd(plus, minus, file_name, header="XMCD\n", fmt="%0.5e"):
     :func:`polartools.absorption.normalize_absorption`
     """
 
+    average = xmcd_average(plus, minus)
     combined = np.vstack(
-        (
-            plus["energy"],
-            (plus["norm"] + minus["norm"]) / 2,
-            (plus["xmcd"] - minus["xmcd"]) / 2,
-            (plus["xmcd"] + minus["xmcd"]) / 2,
-        )
+        [average[key] for key in ("energy", "xanes", "xmcd", "artifact")]
     ).transpose()
 
     header += "Energy\tXANES\tXMCD\tArtifact"

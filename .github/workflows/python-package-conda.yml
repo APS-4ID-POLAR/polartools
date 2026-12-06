@@ -59,7 +59,7 @@ jobs:
 
       - name: Install Qt system dependencies
         shell: bash
-        run: sudo apt-get install -y libegl1 libgl1
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
 
       - name: Run pytest
         env:
@@ -94,7 +94,7 @@ jobs:
           cache: pip
 
       - name: Install Qt system dependencies
-        run: sudo apt-get install -y libegl1 libgl1
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
 
       - name: Install package + dev extras
         run: |

@@ -19,25 +19,25 @@ to the right backend.
 from polartools.load_data import load_table
 
 # SPEC file
-df = load_table(scan_id=10, source="myfile.dat", folder="/data/2024-1")
+df = load_table(scan=10, source="myfile.dat", folder="/data/2024-1")
 
 # HDF5 master file
-df = load_table(scan_id=25, source="hdf", folder="/data/run3")
+df = load_table(scan=25, source="hdf", folder="/data/run3")
 
 # CSV folder
-df = load_table(scan_id=1049, source="csv", folder="/data/csv_export")
+df = load_table(scan=1049, source="csv", folder="/data/csv_export")
 
 # Databroker (legacy)
 from databroker import catalog
 
 db = catalog["my_catalog"]
-df = load_table(scan_id=1049, source=db)
+df = load_table(scan=1049, source=db)
 
 # Tiled (new)
 from tiled.client import from_profile
 
 cat = from_profile("polar")["raw"]
-df = load_table(scan_id=2025, source=cat)
+df = load_table(scan=2025, source=cat)
 ```
 
 ## Choosing a backend explicitly

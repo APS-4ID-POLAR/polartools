@@ -13,7 +13,7 @@ and a databroker-aware `dbplot` shortcut.
 from polartools.diffraction import fit_peak, Model
 from polartools.load_data import load_table
 
-df = load_table(scan_id=42, source="myfile.dat", folder="/data/2024-1")
+df = load_table(scan=42, source="myfile.dat", folder="/data/2024-1")
 
 result = fit_peak(
     xdata=df["th"],
@@ -25,22 +25,65 @@ print(result.fit_report())
 result.plot()
 ```
 
-`Model` is an enum: `Model.Gaussian`, `Model.Lorentzian`, `Model.PseudoVoigt`.
-The result is an `lmfit.model.ModelResult`.
+`Model` is an enum: `Model.Gaussian`, `Model.Lorentzian`, `Model.PseudoVoigt`,
+`Model.Lorentzian2` (a squared Lorentzian, with `amplitude` its area as for
+the others). The peak sits on a sloping line. The result is an
+`lmfit.model.ModelResult`; its parameters include `center`, `fwhm`, `height`,
+`amplitude` (the area) and, for the pseudo-Voigt, `fraction` (the Lorentzian
+share of the area), each with a standard error in `.stderr`:
+
+```python
+p = result.params
+print(f"{p['center'].value:.4f} ± {p['center'].stderr:.4f}")
+```
+
+Points where `xdata` or `ydata` is NaN are left out. A few optional keywords
+change how the fit starts:
+
+- `signed=True` seeds from the point furthest from the straight line through
+  the two end points and lets the height go negative, so a dip fits as
+  readily as a peak (by default lmfit guesses and the amplitude is held
+  non-negative).
+- `fwhm=` gives a starting width.
+- `fraction=` holds a pseudo-Voigt's Lorentzian fraction fixed.
+
+```python
+dip = fit_peak(df["th"], df["apd"] / df["I0"], signed=True, fwhm=0.05)
+```
+
+Several peaks over one shared line are fitted by `fit_peaks`, from given
+starting heights, centres and widths; with more than one peak the parameters
+are prefixed `p1_`, `p2_`, …:
+
+```python
+from polartools.peak_models import fit_peaks
+
+result = fit_peaks(
+    df["th"],
+    df["apd"],
+    seeds=[(1000, 10.2, 0.05), (400, 10.4, 0.05)],
+    model=Model.Gaussian,
+)
+print(result.params["p2_center"].value)
+```
+
+These live in `polartools.peak_models` (imported by `diffraction` and by the
+scan viewer's fits) and work the same from either.
 
 ## Loading scan metadata
 
 ```python
 from polartools.diffraction import load_info, get_type
 
-info = load_info(
-    scan_id=42,
-    info=["sample", "T", "B"],
-    source="myfile.dat",
-    folder="/data/2024-1",
+# SPEC: a #U user value (here element 1 of KepkoI), a #P motor position, ...
+field = load_info(
+    42, ["#U", "KepkoI", 1], source="myfile.dat", folder="/data/2024-1"
 )
-scan_type = get_type(scan_id=42, source="myfile.dat", folder="/data/2024-1")
+scan_range = get_type(42, source="myfile.dat", folder="/data/2024-1")
 ```
+
+`get_type` returns the scan type and its parameters (for a mesh: the motors,
+`x0`/`x1`/`xint`, `y0`/`y1`/`yint`), which `load_mesh` needs.
 
 ## Fitting a series of scans
 
@@ -48,80 +91,85 @@ scan_type = get_type(scan_id=42, source="myfile.dat", folder="/data/2024-1")
 temperature or field series) and returns a DataFrame of fit parameters:
 
 ```python
-from polartools.diffraction import fit_series
+from polartools.diffraction import fit_series, Model
 
 # scan_series: [start1, end1, step1, start2, end2, step2, ...]
 fits = fit_series(
-    scan_series=[100, 119, 1],
+    [100, 119, 1],
     source="myfile.dat",
-    folder="/data/2024-1",
-    x="th",
-    y="apd",
+    positioner="th",
+    detector="apd",
     monitor="I0",
+    normalize=True,
+    var_series="SampK",  # x of the series; omit to number the scans
     model=Model.PseudoVoigt,
+    folder="/data/2024-1",
 )
 
-# fits is a DataFrame indexed by scan_id with columns:
-#   center, sigma, amplitude, height, fwhm, ...
-fits.plot(y="center", marker="o")
+# Columns: Scan #, Index, Std Index, Intensity, Std I, Position, Std P,
+# Width, Std W
+fits.plot(x="Index", y="Position", marker="o")
 ```
 
-`load_series` returns the raw concatenated data without fitting if you want
-to plot or process the series differently.
+`plot_fit` runs the same fits and plots intensity, position and width against
+the series variable. `load_series` returns the scans stacked for a 2D plot,
+without fitting.
 
 ## Mesh scans (2D maps)
 
-For mesh scans (typically motor1 × motor2 with intensity at each grid point):
+`plot_2d` plots a mesh scan (SPEC `mesh`/`dichromesh`/`hklmesh`, Bluesky
+`grid_scan`/`rel_grid_scan`) given its scan number, or a series of 1D scans
+against a variable given a scan list:
 
 ```python
-from polartools.diffraction import load_mesh, plot_2d
+from polartools.diffraction import get_type, load_mesh, plot_2d
 
-mesh = load_mesh(
-    scan_id=200,
-    source="myfile.dat",
-    folder="/data/2024-1",
-    x="h",
-    y="k",
-    intensity="apd",
-    monitor="I0",
+plot_2d(200, source="myfile.dat", folder="/data/2024-1", log=True)
+
+# The arrays behind it, for your own plotting
+scan_range = get_type(200, source="myfile.dat", folder="/data/2024-1")
+xi, yi, zi, x_label, y_label, z_label = load_mesh(
+    200, scan_range, source="myfile.dat", folder="/data/2024-1"
 )
-
-plot_2d(mesh)  # heatmap with axis labels
 ```
 
-For paired ±-field mesh scans:
+A cell measured more than once is averaged. `mrange="full"` pads a mesh that
+was stopped early with NaN out to the rows it never reached.
+
+For a mesh taken at two retarder settings per point, `load_dichromesh`
+returns one map per setting (the lower setting first); `plot_2d` draws both
+and their difference:
 
 ```python
 from polartools.diffraction import load_dichromesh
-mesh_plus, mesh_minus, dichro = load_dichromesh(scan_plus=200, scan_minus=201, ...)
+
+scan_range = get_type(201, source="myfile.dat", folder="/data/2024-1")
+xi, yi, z_low, z_high, x_label, y_label, z_label = load_dichromesh(
+    201, scan_range, source="myfile.dat", folder="/data/2024-1"
+)
 ```
 
 ## Quick plotting
 
-`load_axes` infers sensible defaults for the x/y/monitor axes from the scan
-metadata; `plot_data` and `plot_fit` give one-line plots. `dbplot` is the
-databroker shortcut:
+`load_axes` infers sensible defaults for the positioner/detector/monitor
+from the scan metadata; `plot_data` gives a one-line plot of one or several
+scans, fitted with `fit=True`. `dbplot` is the same for a databroker
+catalog:
 
 ```python
-from polartools.diffraction import plot_data, plot_fit, dbplot
+from polartools.diffraction import plot_data, dbplot
 
-plot_data(scan_id=42, source="myfile.dat", folder="/data/2024-1")
-plot_fit(
-    scan_id=42,
-    source="myfile.dat",
-    folder="/data/2024-1",
-    model=Model.PseudoVoigt,
-)
+plot_data([42, 44, 1], source="myfile.dat", fit=True, folder="/data/2024-1")
 
 # straight from a databroker catalog
-dbplot(db, scan_id=42)
+dbplot(42, source=db)
 ```
 
 ## Notes
 
-- Peak fitting expects a single peak per scan. For multi-peak fits, build the
-  composite model directly with `lmfit`.
-- `monitor` should be a column name; the monitor is divided into the
-  intensity column before fitting/plotting.
-- `fit_series` accepts the SPEC-style `[start, end, step]` triplets so you
-  can stitch together discontiguous scan ranges.
+- `fit_series`, `plot_fit` and `plot_data` fit one peak per scan. For several
+  peaks over one line use `fit_peaks` (above).
+- `monitor` is a column name; with `normalize=True` the detector is divided
+  by it before fitting or plotting.
+- The scan-list functions accept SPEC-style `[start, end, step]` triplets, so
+  you can stitch together discontiguous scan ranges.

@@ -76,6 +76,108 @@ def test_fit_peak_pseudovoigt():
     assert abs(result.best_values["center"]) < 0.3
 
 
+def test_fit_peak_default_is_lmfit_guess_unchanged():
+    # The default path is the one fit_peak always had: lmfit's own guess,
+    # amplitude and sigma held non-negative, a plain sum of two models.
+    import lmfit
+
+    x, y = _make_gaussian()
+    mod = lmfit.models.GaussianModel() + lmfit.models.LinearModel()
+    pars = lmfit.models.LinearModel().make_params(intercept=y.min(), slope=0)
+    pars += lmfit.models.GaussianModel().guess(y, x=x)
+    pars["sigma"].set(min=0)
+    pars["amplitude"].set(min=0)
+    reference = mod.fit(y, pars, x=x)
+    result = fit_peak(x, y)
+    assert result.best_values == reference.best_values
+    assert result.params["amplitude"].min == 0
+    # Lists work too now, not just arrays.
+    listed = fit_peak(list(x), list(y))
+    assert listed.best_values == pytest.approx(reference.best_values)
+
+
+def test_fit_peak_masks_nan():
+    x, y = _make_gaussian()
+    clean = fit_peak(x, y).best_values
+    y = y.copy()
+    y[::7] = np.nan
+    result = fit_peak(x, y)
+    assert result.success
+    assert result.best_values["center"] == pytest.approx(
+        clean["center"], abs=0.05
+    )
+
+
+def test_fit_peak_signed_fits_a_dip():
+    x, y = _make_gaussian()
+    dip = 500.0 - y
+    unsigned = fit_peak(x, dip)
+    assert unsigned.params["height"].value >= 0  # cannot go negative
+    result = fit_peak(x, dip, signed=True)
+    assert result.success
+    assert result.params["height"].value == pytest.approx(-100, rel=0.03)
+    assert result.params["amplitude"].value < 0
+    assert result.params["center"].value == pytest.approx(0, abs=0.05)
+    assert result.params["fwhm"].value == pytest.approx(2.3548, rel=0.03)
+    for name in ("center", "fwhm", "height", "amplitude"):
+        assert 0 < result.params[name].stderr < 1
+
+
+def test_fit_peak_fwhm_and_fraction_keywords():
+    x, y = _make_gaussian()
+    seeded = fit_peak(x, y, model=Model.PseudoVoigt, fwhm=2.0, fraction=0.0)
+    assert seeded.params["fraction"].value == 0
+    assert not seeded.params["fraction"].vary
+    assert seeded.params["fwhm"].value == pytest.approx(2.3548, rel=0.03)
+    signed = fit_peak(x, y, model=Model.PseudoVoigt, signed=True)
+    assert 0 <= signed.params["fraction"].value < 0.1  # it is a Gaussian
+
+
+def test_fit_peak_lorentzian2():
+    # Squared Lorentzian of height 50, FWHM 1.5 at 0.2, on a line.
+    x = np.linspace(-6, 6, 241)
+    sigma = 1.5 / (2 * np.sqrt(np.sqrt(2) - 1))
+    y = 50 / (1 + ((x - 0.2) / sigma) ** 2) ** 2 + 3 + 0.1 * x
+    y += np.random.default_rng(3).normal(0, 0.2, x.size)
+    for signed in (False, True):
+        p = fit_peak(x, y, model=Model.Lorentzian2, signed=signed).params
+        assert p["center"].value == pytest.approx(0.2, abs=0.01)
+        assert p["fwhm"].value == pytest.approx(1.5, rel=0.01)
+        assert p["height"].value == pytest.approx(50, rel=0.01)
+        # Area is height x FWHM x the shape's own integral.
+        area = 50 * 1.5 * np.pi / (4 * np.sqrt(np.sqrt(2) - 1))
+        assert p["amplitude"].value == pytest.approx(area, rel=0.02)
+
+
+def test_lorentzian2_area_is_amplitude():
+    from polartools.peak_models import lorentzian2
+
+    x = np.linspace(-2000, 2000, 4000001)
+    assert np.trapezoid(lorentzian2(x, 3.0, 0.5, 0.7), x) == pytest.approx(
+        3.0, rel=1e-6
+    )
+
+
+def test_fit_peaks_two_peaks_prefixed():
+    from polartools.peak_models import fit_peaks
+
+    x = np.linspace(-5, 5, 201)
+    y = (
+        10 * np.exp(-4 * np.log(2) * ((x + 2) / 1.0) ** 2)
+        - 6 * np.exp(-4 * np.log(2) * ((x - 2) / 1.2) ** 2)
+        + 1.0
+    )
+    result = fit_peaks(
+        x, y, [(8, -1.5, 1.5), (-4, 1.5, 1.5)], Model.Gaussian, intercept=1
+    )
+    p = result.params
+    assert p["p1_center"].value == pytest.approx(-2, abs=1e-6)
+    assert p["p2_center"].value == pytest.approx(2, abs=1e-6)
+    assert p["p1_height"].value == pytest.approx(10, abs=1e-6)
+    assert p["p2_height"].value == pytest.approx(-6, abs=1e-6)
+    assert p["p2_fwhm"].value == pytest.approx(1.2, abs=1e-6)
+
+
 # ---------------------------------------------------------------------------
 # get_type
 # ---------------------------------------------------------------------------
@@ -282,6 +384,46 @@ def test_plot_data_log_replaces_zeros():
     plt.close("all")
 
 
+@pytest.fixture
+def nan_in_detector(monkeypatch):
+    # A hole in the data, as a zero monitor or a repeated position leaves.
+    from polartools import diffraction
+
+    real = diffraction.load_table
+
+    def load_table(*args, **kwargs):
+        table = real(*args, **kwargs)
+        table.loc[table.index[len(table) // 3], DETECTOR] = np.nan
+        return table
+
+    monkeypatch.setattr(diffraction, "load_table", load_table)
+
+
+def test_fit_series_output_plots_a_fit_with_nan(nan_in_detector):
+    result = fit_series(
+        [SCAN, SCAN, 1],
+        source=SPEC_FILE,
+        positioner=POSITIONER,
+        detector=DETECTOR,
+        output=True,
+        folder=PATH,
+    )
+    assert np.isfinite(result["Position"].iloc[0])
+    plt.close("all")
+
+
+def test_plot_data_fit_with_nan(nan_in_detector):
+    plot_data(
+        [SCAN, SCAN, 1],
+        source=SPEC_FILE,
+        positioner=POSITIONER,
+        detector=DETECTOR,
+        fit=True,
+        folder=PATH,
+    )
+    plt.close("all")
+
+
 def test_plot_data_invalid_length():
     with pytest.raises(ValueError):
         plot_data(
@@ -327,3 +469,97 @@ def test_load_mesh_log_replaces_zeros():
     measured = measured[~np.isnan(measured)]  # padding, where mrange trims
     assert measured.size > 0
     assert np.isfinite(measured).all()
+
+
+# ---------------------------------------------------------------------------
+# Synthetic grid scans (no real mesh fixture in the repo)
+# ---------------------------------------------------------------------------
+
+
+def _grid_range(**extra):
+    return {
+        "plan_name": "grid_scan",
+        "motor0": "sx",
+        "motor1": "sy",
+        "detector": "det",
+        "xint": 2,
+        "yint": 2,
+        "y0": 0.0,
+        "y1": 1.0,
+        **extra,
+    }
+
+
+def test_load_mesh_averages_a_cell_measured_twice(monkeypatch):
+    import pandas as pd
+    from polartools import diffraction
+
+    table = pd.DataFrame(
+        {
+            "sx": [0.0, 0.0, 1.0, 1.0, 1.0],
+            "sy": [0.0, 1.0, 0.0, 1.0, 1.0],  # (1, 1) visited twice
+            "det": [1.0, 2.0, 3.0, 4.0, 6.0],
+        }
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    xi, yi, zi, *_ = load_mesh(1, _grid_range())
+    assert zi[1, 1] == 5.0  # mean of 4 and 6, not 10
+
+
+def test_load_mesh_log_applies_to_the_grid(monkeypatch):
+    import pandas as pd
+    from polartools import diffraction
+
+    table = pd.DataFrame(
+        {"sx": [0.0, 0.0, 1, 1], "sy": [0.0, 1, 0, 1], "det": [1.0, 10, 100, 0]}
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    _, _, zi, *_ = load_mesh(1, _grid_range(), log=True)
+    np.testing.assert_allclose(zi, [[0.0, 2.0], [1.0, 0.0]])
+
+
+def test_load_mesh_full_range_pads_a_stopped_spec_mesh():
+    scan_range = get_type(MESH_SCAN, source=SPEC_FILE, folder=PATH)
+    xi, yi, zi, *_ = load_mesh(
+        MESH_SCAN, scan_range, source=SPEC_FILE, mrange="full", folder=PATH
+    )
+    assert zi.shape == (yi.size, xi.size)
+    assert np.isnan(zi[-1]).all() and np.isfinite(zi[0]).all()
+    # Every row the mesh was set to scan, the last one included.
+    assert yi.size == int(scan_range["yint"]) + 1
+    assert yi[-1] == pytest.approx(float(scan_range["y1"]))
+
+
+def test_load_dichromesh_keeps_detector_fourth():
+    # Added after it, so a positional detector still binds to detector.
+    import inspect
+
+    from polartools.diffraction import load_dichromesh
+
+    names = list(inspect.signature(load_dichromesh).parameters)
+    assert names[:4] == ["scan", "scan_range", "source", "detector"]
+
+
+@pytest.mark.parametrize("pr_name", ["pr2_pzt_localdc", "pr2_pzt_localDC"])
+def test_load_dichromesh_grid_scan(monkeypatch, pr_name):
+    import pandas as pd
+    from polartools import diffraction
+    from polartools.diffraction import load_dichromesh
+
+    # Two cells, each visited at both retarder settings, readbacks jittered,
+    # and the stage readback wandering so the setpoint must be used.
+    table = pd.DataFrame(
+        {
+            "sx": [0.0001, 0.0002, 1.0001, 0.9998, 0.0003],
+            "sx_user_setpoint": [0.0, 0.0, 1.0, 1.0, 0.0],
+            "sy": [0.0, 0.0, 0.0, 0.0, 0.0],
+            pr_name: [10.17, 19.59, 10.18, 19.60, 19.58],
+            "det": [1.0, 3.0, 5.0, 7.0, 5.0],
+        }
+    )
+    monkeypatch.setattr(diffraction, "load_table", lambda *a, **k: table)
+    xi, yi, zl, zr, x_label, *_ = load_dichromesh(1, _grid_range(yint=1))
+    assert x_label == "sx_user_setpoint"
+    np.testing.assert_allclose(xi, [0.0, 1.0])
+    np.testing.assert_allclose(zl, [[1.0, 5.0]])  # lower retarder setting
+    np.testing.assert_allclose(zr, [[4.0, 7.0]])  # (3 + 5) / 2 at x = 0

@@ -5,7 +5,8 @@ directory: a scan browser, a fluorescence-spectrum viewer, and an image-stack
 viewer. They were developed at the beamline as standalone scripts and are now
 part of the package, so they install and update with everything else.
 
-Only the browser has a console script; it opens the other two itself.
+The browser opens the other two itself; each also has its own console script
+(`spectrum-viewer`, `image-viewer`).
 
 ```bash
 scan-viewer [directory]
@@ -39,18 +40,28 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
 - **Statistics, Integrate, Fit** — max, min, half-max centre and FWHM per
   curve; trapezoidal and background-subtracted areas; and peak fitting
   (Gauss, Lorentzian, Lorentzian², pseudo-Voigt) over a sloping line, with
-  centre, FWHM, height, area and R² reported per curve. **Multi** fits several
-  peaks at once over one shared line.
+  centre, FWHM, height, area and R² reported per curve. The fits are lmfit's,
+  and every fitted value but R² comes with its one-sigma uncertainty — shown
+  as `value ± error` in the table, written beside each value in the export,
+  and drawn as error bars on the trend plot. A pseudo-Voigt also reports its
+  *eta*, the Lorentzian share of the area (lmfit's `fraction`). **Multi** fits
+  several peaks at once over one shared line, each peak with its own errors.
 - **Show dY/dX** — overlays each curve's derivative and moves the fit onto it,
   which is how a knife edge or an absorption edge becomes measurable.
 - **Log X / Log Y** — beside the plot toolbar, put either axis on a log
   scale (the right-hand Y axes too). Points at or below zero are left out.
 - **XMCD panels** — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
   against energy, grouping each energy's points into the four
-  (polarization, field) quadrants.
+  (polarization, field) quadrants. Lock-in XMCD and XNCD are half the
+  difference and sum of the two fields' AC signals, so they mean what the
+  dichro panels and `polartools.absorption.xmcd_average` mean.
+- **Average scans** — replaces repeats of one measurement with their mean,
+  row by row, drawn with error bars (the standard error over the repeats,
+  `ddof=1`) and exported as an `err[...]` column beside the mean.
 - **Remove spikes** — drops points taken while the beam was gone, judged by
   the monitor against its own scan's median. Only lone points go; a stretch of
-  dead points is a beam-down run and is left visible.
+  dead points is a beam-down run and is left visible. A dead first or last
+  point counts as lone.
 - **Two-motor grid scans** are drawn as colour maps instead, one per ticked Y
   field, with **Clip map scale** for the odd wild cell and **Center on 0** for
   signed channels in a diverging colormap. Selected grid scans over the same
@@ -90,7 +101,7 @@ holding `entry/data/data` shaped `(frames, elements, bins)`. The browser's
 directly:
 
 ```bash
-python -m polartools.spectrum_viewer path/to/scan_000055_master.hdf
+spectrum-viewer path/to/scan_000055_master.hdf
 ```
 
 Both the master file and the spectrum file itself are accepted — the master is
@@ -105,7 +116,13 @@ raw curves in a window meant for comparing elements state a wrong conclusion
 about the hardware rather confidently. The checkbox turns it off.
 
 The **Combine** box handles scans that took more than one frame per point, and
-`vortex_total_el1` / `vortex_total_el7` are offered as monitors. The spectra
+`vortex_total_el1` / `vortex_total_el7` are offered as monitors. On softglue
+scans `sgz_vortex_histdma_hist` is offered as well: the softglue's own I0 for
+each state, so odd (plus) frames are divided by its column 0 and even (minus)
+frames by its column 1. With that monitor the window reduces exactly as the
+beamline's `process_vortex_xmcd` does: summed elements become their mean,
+**Sum** is the mean of the plus and minus ratios (the XAS), and **Odd − even**
+is the XMCD. The spectra
 can be divided by the monitor too: the **/ monitor** tick beside Log Y uses the
 monitor picked for the ROI trend. Each spectrum is divided by the monitor
 summed over the same frames, and under a contrast each half by its own.
@@ -145,7 +162,7 @@ in `detectors_file_relative_path`). The viewer resolves either, and falls back
 to deriving `pva_<stem>.h5` when the master records neither.
 
 ```bash
-python -m polartools.image_viewer path/to/pva_tise2_2_00006.h5 [more.h5 ...]
+image-viewer path/to/pva_tise2_2_00006.h5 [more.h5 ...]
 ```
 
 Built on pyqtgraph: pan/zoom, level and colormap control, rectangular ROIs
@@ -156,6 +173,28 @@ shared between the panels.
 
 Compressed frames (LZ4, bitshuffle) need `hdf5plugin`, which is a dependency
 of the package and imported for its codec registration.
+
+## From a notebook
+
+The reading and reduction behind the three windows are ordinary library
+modules, importable without Qt:
+
+| Module | What the viewers use it for |
+| --- | --- |
+| {mod}`polartools.master_file` | listing, `read_scan_info`, `read_stream`, baseline and metadata, finding the `Img`/`Spc` files |
+| {mod}`polartools.scan_analysis` | mesh grids, dichro and lock-in contrasts, averaging repeats, peak statistics and fits |
+| {mod}`polartools.peak_models` | the lmfit peak models and fits under those (`fit_peak`, `fit_peaks`) |
+| {mod}`polartools.mca` | `SpectrumData` and the spectrum viewer's trend |
+| {mod}`polartools.image_stack` | `ImageData` and box-ROI metrics |
+
+```python
+from polartools import master_file
+
+info = master_file.read_scan_info("scan_000025_master.hdf")
+columns = master_file.read_stream("scan_000025_master.hdf", ["preamp1_count"])
+```
+
+These are the functions the windows call, so a notebook gets the same numbers.
 
 ## Troubleshooting
 

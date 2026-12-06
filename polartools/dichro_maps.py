@@ -15,8 +15,9 @@ from pathlib import Path
 import h5py
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy.interpolate import RegularGridInterpolator, griddata
+from scipy.ndimage import gaussian_filter
+from scipy.ndimage import median_filter
 from scipy.signal import savgol_filter
 
 from .process_flyscan import (
@@ -36,6 +37,13 @@ def baseline_value(scan, key, folder):
     ``diffractometers`` metadata blob also carries a mono energy, but it can be
     stale -- it read 6.200 keV for a whole energy series -- so labels must not
     come from there.
+
+    The reading taken *before* the scan, unlike
+    :func:`polartools.master_file.baseline_values`, which means the before and
+    after readings. Scan pairing needs the setting the scan ran at: a
+    retarder moved during scan 189 (20.0 to 27.648) means 23.8, which is
+    neither setting. It also reads one field, not the whole baseline, which
+    keeps pairing hundreds of scans fast.
     """
     path = Path(folder) / f"scan_{scan:06d}_master.hdf"
     if not path.exists():
@@ -157,6 +165,11 @@ def dichroic_ratio(diff, mean, floor_frac=0.1):
 
     Being a ratio of absorbances it divides out the sample thickness, so it
     measures the magnetisation itself rather than magnetisation x path length.
+
+    The flyscan viewer's ``asymmetry`` is this ratio and its ``norm_mean`` is
+    twice it. The viewer computes them on transmission ``I/I0``, where a small
+    sum means a thick sample -- the signal, not open beam -- so pass
+    ``floor_frac=0`` there to mask only an exactly zero sum, as it does.
     """
     total = 2.0 * np.asarray(mean, dtype=float)
     scale = np.nanpercentile(np.abs(total), 99)
@@ -171,7 +184,13 @@ def dichroic_ratio(diff, mean, floor_frac=0.1):
 
 
 def pair_difference(
-    scan_a, scan_b, roi, folder, grid_n=200, quantity="transmission"
+    scan_a,
+    scan_b,
+    roi,
+    folder,
+    grid_n=200,
+    quantity="transmission",
+    interp_method="linear",
 ):
     """Regrid both scans of a pair and return ``(XG, YG, difference, mean)``.
 
@@ -182,7 +201,9 @@ def pair_difference(
     ``quantity`` selects what is differenced: ``"transmission"`` gives
     ``I/I0``, ``"absorbance"`` gives ``mu*t = ln(I0/I)``. The transform is
     applied per point *before* interpolating, because a log of an interpolated
-    value is not the interpolation of the logs.
+    value is not the interpolation of the logs. ``interp_method`` is passed to
+    :func:`scipy.interpolate.griddata` (``"linear"``, ``"cubic"`` or
+    ``"nearest"``), as the flyscan viewer offers.
     """
     reader = absorbance_map if quantity == "absorbance" else normalised_map
     xa, ya, za = reader(scan_a, roi, folder)
@@ -190,12 +211,12 @@ def pair_difference(
     xg = np.linspace(max(xa.min(), xb.min()), min(xa.max(), xb.max()), grid_n)
     yg = np.linspace(max(ya.min(), yb.min()), min(ya.max(), yb.max()), grid_n)
     XG, YG = np.meshgrid(xg, yg)
-    ga = griddata((xa, ya), za, (XG, YG), method="linear")
-    gb = griddata((xb, yb), zb, (XG, YG), method="linear")
+    ga = griddata((xa, ya), za, (XG, YG), method=interp_method)
+    gb = griddata((xb, yb), zb, (XG, YG), method=interp_method)
     return XG, YG, gb - ga, (ga + gb) / 2
 
 
-def average_pairs(pairs, roi, folder, grid_n=200):
+def average_pairs(pairs, roi, folder, grid_n=200, interp_method="linear"):
     """Average several dichro pairs measured at the same position.
 
     ``pairs`` is ``[(scan_a, scan_b), ...]``. Every pair is put on one common
@@ -206,7 +227,8 @@ def average_pairs(pairs, roi, folder, grid_n=200):
 
     Returns ``(XG, YG, mean_difference, mean_transmission, stack)``, where
     ``stack`` holds the individual offset-removed differences so the caller can
-    see how far the repeats agree.
+    see how far the repeats agree. ``interp_method`` is as for
+    :func:`pair_difference`.
     """
     loaded = []
     for scan_a, scan_b in pairs:
@@ -224,8 +246,8 @@ def average_pairs(pairs, roi, folder, grid_n=200):
 
     diffs, means = [], []
     for xa, ya, za, xb, yb, zb in loaded:
-        ga = griddata((xa, ya), za, (XG, YG), method="linear")
-        gb = griddata((xb, yb), zb, (XG, YG), method="linear")
+        ga = griddata((xa, ya), za, (XG, YG), method=interp_method)
+        gb = griddata((xb, yb), zb, (XG, YG), method=interp_method)
         d = gb - ga
         diffs.append(d - np.nanmedian(d))
         means.append((ga + gb) / 2)
@@ -342,6 +364,8 @@ def plot_difference_series(
     the sample: shared limits would then span the whole excursion and squash
     every map into a sliver.
     """
+    import matplotlib.pyplot as plt
+
     nrow = int(np.ceil(len(series) / ncol))
     deviation = np.concatenate(
         [(s["diff"] - s["offset"]).ravel() for s in series]
@@ -410,6 +434,8 @@ def plot_stitched(
     structure carries. It saturates harder at the ends, which also makes
     per-scan artefact bands obvious.
     """
+    import matplotlib.pyplot as plt
+
     deviation = np.concatenate(
         [(s["diff"] - s["offset"]).ravel() for s in series]
     )
@@ -486,6 +512,8 @@ def write_gif(
 
     Returns the path written.
     """
+    import matplotlib.pyplot as plt
+
     from matplotlib.animation import PillowWriter
 
     # One scale for the whole animation, but chosen so no single frame blows
@@ -620,6 +648,12 @@ def peak_fwhm(x, y, k):
     Walks out to each side until the curve falls through half the peak height
     and interpolates the crossing. Returns ``(fwhm, x_lo, x_hi)``, with NaNs if
     the peak does not come back down inside the cut.
+
+    Half maximum is measured from zero and the peak may be of either sign --
+    right for a derivative or difference line cut that sits about zero.
+    :func:`polartools.scan_analysis.curve_stats` measures from the midpoint of
+    the curve's own range instead, which suits a scan peak on a background;
+    on a peak over a background of 1 the two differ several-fold.
     """
     half = y[k] / 2.0
     sign = np.sign(y[k]) or 1.0
@@ -649,6 +683,8 @@ def plot_line_cut(
     extrema locate the walls and their width sets an upper bound on the probe
     size convolved with the true wall width.
     """
+    import matplotlib.pyplot as plt
+
     y_at, x, _i_a, _i_b, _mean, diff, kept = line_cut(entry, y0)
     fig, ax = plt.subplots(
         1, 3, figsize=figsize, gridspec_kw=dict(width_ratios=[1, 1.35, 1.35])
@@ -1270,3 +1306,148 @@ def common_y_range(first_scans, folder, group=4):
     if not seen or not np.isfinite(lo) or not np.isfinite(hi) or hi <= lo:
         return None
     return lo, hi
+
+
+def _sum_scan_arrays(arrays):
+    """Truncate a list of 1-D arrays to the shortest length and sum them."""
+    n = min(a.size for a in arrays)
+    return np.sum(
+        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
+    )
+
+
+def _mean_scan_arrays(arrays):
+    """Truncate a list of 1-D arrays to the shortest length and average them."""
+    n = min(a.size for a in arrays)
+    return np.mean(
+        np.stack([np.asarray(a[:n], dtype=np.float64) for a in arrays]), axis=0
+    )
+
+
+def _is_i0_usable(i0):
+    if i0 is None or i0.size == 0:
+        return False
+    return bool(np.any(np.isfinite(i0)) and np.nanmax(np.abs(i0)) > 0)
+
+
+def frame_positions(groups, n_frames=None):
+    """Per-frame ``(i0s, xs, ys)`` from one scan's position groups.
+
+    *groups* is a :class:`~polartools.process_flyscan.PositionGroups`.
+    Frames are matched to groups by trigger value
+    (:func:`~polartools.process_flyscan.groups_for_frames`), so a frame whose
+    group is missing gets NaN -- and drops out of the maps -- instead of every
+    later frame shifting onto its neighbour's position. *n_frames* is the
+    detector's frame count; without it the arrays are as long as the group
+    count, which holds every frame unless groups are missing.
+    """
+    n = len(groups.trigs) if n_frames is None else int(n_frames)
+    frames, gi = groups_for_frames(groups.trigs, n)
+    out = []
+    for values in (groups.i0s, groups.xs, groups.ys):
+        a = np.full(n, np.nan)
+        a[frames] = np.asarray(values, dtype=np.float64)[gi]
+        out.append(a)
+    return tuple(out)
+
+
+def _trim_for_grid(xs, ys, sums, i0s, n_skip=3, normalize=True):
+    """Trim per-frame arrays for interpolation.
+
+    All four are indexed by detector frame (see :func:`frame_positions`).
+    Drops the first ``n_skip`` frames (edge artifacts) and truncates to a
+    common length in case frame and position counts differ. Frames without
+    a position are NaN here and are dropped by the caller.
+    Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,
+    or ``(None, None, None)`` if there are too few samples left.
+    """
+    n = min(xs.size, ys.size, sums.size, i0s.size) - n_skip
+    if n <= 0:
+        return None, None, None
+    s = n_skip
+    xi = np.asarray(xs[s : s + n])
+    yi = np.asarray(ys[s : s + n])
+    zi = np.asarray(sums[s : s + n], dtype=np.float64).copy()
+    if normalize:
+        i0i = np.asarray(i0s[s : s + n], dtype=np.float64)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            zi = zi / np.where(i0i != 0, i0i, np.nan)
+    return xi, yi, zi
+
+
+def _combine_diff(zcr_g, zcl_g, diff_mode):
+    """Combine gridded CR/CL according to ``diff_mode``."""
+    if diff_mode == "norm_mean":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            summed = zcl_g + zcr_g
+            return np.where(summed != 0, 2.0 * (zcl_g - zcr_g) / summed, np.nan)
+    if diff_mode == "asymmetry":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            summed = zcl_g + zcr_g
+            return np.where(summed != 0, (zcl_g - zcr_g) / summed, np.nan)
+    return zcl_g - zcr_g
+
+
+def smooth_map(diff, smooth_mode, smooth_param):
+    """Filter a difference map, giving NaN cells no weight.
+
+    ``smooth_mode`` is ``"gaussian"`` (``smooth_param`` is sigma in grid
+    cells, at least 0.1; NaN cells are excluded from the weights), ``"median"``
+    (``smooth_param`` is the window, forced odd and at least 3) or anything
+    else for no filtering. The flyscan viewer's smoothing.
+    """
+    if smooth_mode == "gaussian":
+        sigma = max(0.1, float(smooth_param))
+        mask = (~np.isnan(diff)).astype(np.float64)
+        filled = np.where(np.isnan(diff), 0.0, diff)
+        num = gaussian_filter(filled, sigma=sigma, mode="nearest")
+        denom = gaussian_filter(mask, sigma=sigma, mode="nearest")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            out = np.where(denom > 1e-6, num / denom, np.nan)
+        return out
+    if smooth_mode == "median":
+        # Force odd, >= 3
+        k = max(3, int(round(smooth_param)))
+        if k % 2 == 0:
+            k += 1
+        return median_filter(diff, size=k, mode="nearest")
+    return diff
+
+
+def grid_difference(
+    trimmed,
+    grid_n,
+    interp_method="linear",
+    diff_mode="sub",
+    smooth_mode="none",
+    smooth_param=1.5,
+):
+    """Grid a CR/CL pair on their overlap and combine them.
+
+    *trimmed* maps ``"cr"`` and ``"cl"`` to ``(x, y, z)`` from
+    :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a
+    ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by
+    :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by
+    :func:`smooth_map`.
+
+    Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed
+    ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.
+    """
+    xi_cr, yi_cr, zi_cr = trimmed["cr"]
+    xi_cl, yi_cl, zi_cl = trimmed["cl"]
+    xlo = max(xi_cr.min(), xi_cl.min())
+    xhi = min(xi_cr.max(), xi_cl.max())
+    ylo = max(yi_cr.min(), yi_cl.min())
+    yhi = min(yi_cr.max(), yi_cl.max())
+    if not (xhi > xlo and yhi > ylo):
+        return None
+    xg = np.linspace(xlo, xhi, grid_n)
+    yg = np.linspace(ylo, yhi, grid_n)
+    XG, YG = np.meshgrid(xg, yg)
+    zcr_g = griddata((xi_cr, yi_cr), zi_cr, (XG, YG), method=interp_method)
+    zcl_g = griddata((xi_cl, yi_cl), zi_cl, (XG, YG), method=interp_method)
+    diff = _combine_diff(zcr_g, zcl_g, diff_mode)
+    mean = 0.5 * (zcr_g + zcl_g)
+    if smooth_mode != "none":
+        diff = smooth_map(diff, smooth_mode, smooth_param)
+    return XG, YG, diff, mean
