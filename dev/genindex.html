@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=22a4798a"></script>
+    <script src="_static/documentation_options.js?v=b0bc84c8"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post56+g6e107d8c9" />
+  <meta name="docsearch:version" content="0.7.0.post59+gf908d9225" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1063,6 +1063,8 @@
 </li>
       <li><a href="api/polartools/mca/index.html#polartools.mca.frame_pairs">frame_pairs() (in module polartools.mca)</a>
 </li>
+      <li><a href="api/polartools/dichro_maps/index.html#polartools.dichro_maps.frame_positions">frame_positions() (in module polartools.dichro_maps)</a>
+</li>
       <li><a href="api/polartools/gui/flyscan_dichro/index.html#polartools.gui.flyscan_dichro.EigerTab.frame_requested">frame_requested (polartools.gui.flyscan_dichro.EigerTab attribute)</a>
 
       <ul>
@@ -1307,8 +1309,6 @@
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.LOCKIN_HINT">LOCKIN_HINT (in module polartools.master_file)</a>
 </li>
-      <li><a href="api/polartools/process_images/index.html#polartools.process_images.logger">logger (in module polartools.process_images)</a>
-</li>
       <li><a href="api/polartools/scan_analysis/index.html#polartools.scan_analysis.lone_dropouts">lone_dropouts() (in module polartools.scan_analysis)</a>
 </li>
       <li><a href="api/polartools/load_data/index.html#polartools.load_data.lookup_position">lookup_position() (in module polartools.load_data)</a>
@@ -1363,8 +1363,6 @@
       </ul></li>
       <li><a href="api/polartools/mca/index.html#polartools.mca.SpectrumData.master">master (polartools.mca.SpectrumData attribute)</a>
 </li>
-      <li><a href="api/polartools/process_images/index.html#polartools.process_images.MASTER_FNAME_FORMAT">MASTER_FNAME_FORMAT (in module polartools.process_images)</a>
-</li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.master_path_for_image">master_path_for_image() (in module polartools.master_file)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.master_path_for_spectrum">master_path_for_spectrum() (in module polartools.master_file)</a>
@@ -1409,10 +1407,10 @@
 </li>
       <li><a href="api/polartools/spectrum_fit/index.html#polartools.spectrum_fit.MIN_RELATIVE_WIDTH">MIN_RELATIVE_WIDTH (in module polartools.spectrum_fit)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/spectrum_fit/index.html#polartools.spectrum_fit.MIN_SIGMA_BINS">MIN_SIGMA_BINS (in module polartools.spectrum_fit)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.MODE_DICHRO">MODE_DICHRO (in module polartools.master_file)</a>
 </li>
       <li><a href="api/polartools/master_file/index.html#polartools.master_file.MODE_LOCKIN_POL">MODE_LOCKIN_POL (in module polartools.master_file)</a>
@@ -1629,11 +1627,7 @@
       <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.plot_2d">plot_2d() (in module polartools.diffraction)</a>
 </li>
       <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.plot_data">plot_data() (in module polartools.diffraction)</a>
-
-      <ul>
-        <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.plot_data">(in module polartools.process_flyscan)</a>
 </li>
-      </ul></li>
       <li><a href="api/polartools/dichro_maps/index.html#polartools.dichro_maps.plot_difference_series">plot_difference_series() (in module polartools.dichro_maps)</a>
 </li>
       <li><a href="api/polartools/diffraction/index.html#polartools.diffraction.plot_fit">plot_fit() (in module polartools.diffraction)</a>
@@ -1731,6 +1725,8 @@
         <li><a href="api/polartools/gui/flyscan_dichro/index.html#module-polartools.gui.flyscan_dichro">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     polartools.gui.image_viewer
 
@@ -1738,8 +1734,6 @@
         <li><a href="api/polartools/gui/image_viewer/index.html#module-polartools.gui.image_viewer">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     polartools.gui.scan_viewer
 
@@ -1894,10 +1888,6 @@
 </li>
       </ul></li>
       <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.process_images">process_images() (in module polartools.process_flyscan)</a>
-</li>
-      <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.process_images_v0">process_images_v0() (in module polartools.process_flyscan)</a>
-</li>
-      <li><a href="api/polartools/process_flyscan/index.html#polartools.process_flyscan.process_position_stream">process_position_stream() (in module polartools.process_flyscan)</a>
 </li>
       <li><a href="api/polartools/gui/flyscan_dichro/index.html#polartools.gui.flyscan_dichro.EigerTab.process_requested">process_requested (polartools.gui.flyscan_dichro.EigerTab attribute)</a>
 

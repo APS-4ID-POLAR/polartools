@@ -58,6 +58,7 @@ Functions
    polartools.dichro_maps.realign_pair
    polartools.dichro_maps.tile_pairs
    polartools.dichro_maps.common_y_range
+   polartools.dichro_maps.frame_positions
    polartools.dichro_maps.smooth_map
    polartools.dichro_maps.grid_difference
 
@@ -883,6 +884,36 @@ Module Contents
    Reads position streams only, never detector frames, so it is cheap. Pass
    the *first* scan of each group; ``group`` scans are examined from each.
    Returns ``(lo, hi)``, or ``None`` if no scan could be read.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: frame_positions(groups, n_frames=None)
+
+   
+   Per-frame ``(i0s, xs, ys)`` from one scan's position groups.
+
+   *groups* is a :class:`~polartools.process_flyscan.PositionGroups`.
+   Frames are matched to groups by trigger value
+   (:func:`~polartools.process_flyscan.groups_for_frames`), so a frame whose
+   group is missing gets NaN -- and drops out of the maps -- instead of every
+   later frame shifting onto its neighbour's position. *n_frames* is the
+   detector's frame count; without it the arrays are as long as the group
+   count, which holds every frame unless groups are missing.
 
 
 

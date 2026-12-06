@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=22a4798a"></script>
+    <script src="../../_static/documentation_options.js?v=b0bc84c8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post56+g6e107d8c9" />
+  <meta name="docsearch:version" content="0.7.0.post59+gf908d9225" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -603,8 +603,8 @@
 
 <span class="n">_bluesky_default_cols</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">positioner</span><span class="o">=</span><span class="s2">"energy"</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"hI1"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"hI0"</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="s2">"4idhI0"</span><span class="p">,</span>
+    <span class="n">monitor</span><span class="o">=</span><span class="s2">"4idhI"</span><span class="p">,</span>
     <span class="n">dc_col</span><span class="o">=</span><span class="s2">"LockDC"</span><span class="p">,</span>
     <span class="n">ac_col</span><span class="o">=</span><span class="s2">"LockAC"</span><span class="p">,</span>
     <span class="n">acoff_col</span><span class="o">=</span><span class="s2">"LockACoff"</span><span class="p">,</span>
@@ -675,6 +675,42 @@
     <span class="k">return</span> <span class="n">mean_and_error</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_multi</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="n">return_mean</span><span class="p">,</span> <span class="n">load_one</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Load several scans onto the first scan's energies, optionally averaged.</span>
+
+<span class="sd">    ``load_one(scan)`` returns ``(energy, signal, ...)``. Each scan is sorted</span>
+<span class="sd">    and de-duplicated in energy, and every scan after the first is linearly</span>
+<span class="sd">    interpolated onto the first scan's energies (NaN outside its range).</span>
+
+<span class="sd">    Returns ``(energy, *signals)``, each signal stacked to shape</span>
+<span class="sd">    ``(len(scans), len(energy))`` (1-D for a single scan). With</span>
+<span class="sd">    ``return_mean`` the signals are averaged over scans and their errors are</span>
+<span class="sd">    appended: ``(energy, *means, *errors)``.</span>
+<span class="sd">    """</span>
+    <span class="n">energy</span><span class="p">,</span> <span class="n">stacks</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
+        <span class="n">e</span><span class="p">,</span> <span class="o">*</span><span class="n">ys</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="o">*</span><span class="n">load_one</span><span class="p">(</span><span class="n">scan</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">energy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">energy</span><span class="p">,</span> <span class="n">stacks</span> <span class="o">=</span> <span class="n">e</span><span class="p">,</span> <span class="p">[[</span><span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">]</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">stack</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">stacks</span><span class="p">,</span> <span class="n">ys</span><span class="p">):</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">interp1d</span><span class="p">(</span>
+                    <span class="n">e</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span>
+                <span class="p">)(</span><span class="n">energy</span><span class="p">)</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">energy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No scans to load."</span><span class="p">)</span>
+    <span class="n">stacks</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">stacks</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">return_mean</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="o">*</span><span class="n">stacks</span><span class="p">)</span>
+    <span class="c1"># One scan goes through the same average, so its error is NaN, not 0.</span>
+    <span class="n">means</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">stacks</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="o">*</span><span class="n">means</span><span class="p">,</span> <span class="o">*</span><span class="n">errors</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_hinted_names</span><span class="p">(</span>
     <span class="n">scan</span><span class="p">,</span>
     <span class="n">folder</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
@@ -684,9 +720,8 @@
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Bluesky defaults, with the detector and monitor the scan viewer opens on.</span>
 
-<span class="sd">    Fixed names miss whenever a scan counted other channels, and the ion</span>
-<span class="sd">    chambers have been renamed before (``4idhI0`` became ``hI0``). The hints</span>
-<span class="sd">    say what each scan counted against, but</span>
+<span class="sd">    The ion chambers were renamed (``4idhI0`` became ``hI0``), so fixed names</span>
+<span class="sd">    miss on current files. The hints say what each scan counted against, but</span>
 <span class="sd">    often name a channel that is dead or unrecorded, so the pair comes from</span>
 <span class="sd">    :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it</span>
 <span class="sd">    gives a finite absorption, else the first live pair -- the same channels</span>
@@ -1043,62 +1078,33 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_absorption`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_absorption</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span>
+            <span class="n">source</span><span class="p">,</span>
+            <span class="n">positioner</span><span class="p">,</span>
+            <span class="n">detector</span><span class="p">,</span>
+            <span class="n">monitor</span><span class="p">,</span>
+            <span class="n">transmission</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1156,88 +1162,40 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xmcd : numpy.array</span>
 <span class="sd">        X-ray magnetic dichroism. It has the same shape as the xanes.</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 <span class="sd">    xmcd_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray magnetic dichroism. This will only be</span>
 <span class="sd">        returned if return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_dichro`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span>
-                <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span>
-            <span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xmcd</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xmcd_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="n">xmcd</span><span class="p">,</span> <span class="n">xmcd_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="n">xanes_std</span><span class="p">,</span> <span class="n">xmcd_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="n">energy</span><span class="p">,</span>
-                <span class="n">xanes</span><span class="p">,</span>
-                <span class="n">xmcd</span><span class="p">,</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-            <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_dichro</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span>
+            <span class="n">source</span><span class="p">,</span>
+            <span class="n">positioner</span><span class="p">,</span>
+            <span class="n">detector</span><span class="p">,</span>
+            <span class="n">monitor</span><span class="p">,</span>
+            <span class="n">transmission</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1293,76 +1251,34 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xmcd : numpy.array</span>
 <span class="sd">        X-ray magnetic dichroism. It has the same shape as the xanes.</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 <span class="sd">    xmcd_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray magnetic dichroism. This will only be</span>
 <span class="sd">        returned if return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_lockin`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span>
-                <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span>
-            <span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xmcd</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xmcd_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="n">xmcd</span><span class="p">,</span> <span class="n">xmcd_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="n">xanes_std</span><span class="p">,</span> <span class="n">xmcd_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="n">energy</span><span class="p">,</span>
-                <span class="n">xanes</span><span class="p">,</span>
-                <span class="n">xmcd</span><span class="p">,</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-            <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_lockin</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 

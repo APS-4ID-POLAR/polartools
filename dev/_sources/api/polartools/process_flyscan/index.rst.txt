@@ -36,12 +36,9 @@ Functions
    polartools.process_flyscan.groups_for_frames
    polartools.process_flyscan.group_for_frame
    polartools.process_flyscan.reduce_position_stream
-   polartools.process_flyscan.process_position_stream
    polartools.process_flyscan.read_scan_geometry
-   polartools.process_flyscan.process_images_v0
    polartools.process_flyscan.process_images
    polartools.process_flyscan.process_vortex
-   polartools.process_flyscan.plot_data
 
 
 Module Contents
@@ -440,32 +437,6 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_position_stream(scan_number, folder, fname_format=FNAME_FORMAT)
-
-   
-   ``(i0s, xs, ys, dxs, dys)`` from :func:`reduce_position_stream`.
-
-   Kept for callers that predate :class:`PositionGroups`; new code should
-   use :func:`reduce_position_stream` so it also gets the trigger values
-   and the partial-group flags.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
 .. py:class:: ScanGeometry
 
    
@@ -566,46 +537,6 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_images_v0(scan_number, folder, fname_format=FNAME_FORMAT)
-
-   
-   Sum a fixed ROI across all Eiger images in a scan (eager version).
-
-   Loads the entire image stack into memory before slicing. Kept as a
-   reference implementation; use :func:`process_images` for large scans
-   to avoid running out of memory.
-
-   :Parameters:
-
-       **scan_number** : int
-           Scan number used to build the HDF5 file name.
-
-       **folder** : str
-           Root folder containing the ``eiger`` subfolder.
-
-       **fname_format** : str, optional
-           Format string for the HDF5 path. Defaults to :data:`FNAME_FORMAT`.
-
-
-
-   :Returns:
-
-       **sums** : ndarray, shape (n_images,)
-           ROI intensity sum for each image.
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
 .. py:function:: process_images(scan_number, folder, roi=((678, 888), (333, 480)), batch=100, fname_format=FNAME_FORMAT)
 
    
@@ -691,63 +622,6 @@ Module Contents
 
        **sums** : ndarray, shape (n_spectra,)
            Integrated counts in the energy window for each spectrum.
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: plot_data(x, y, z, i0=None, scatter=False, **kwargs)
-
-   
-   Plot a scalar field ``z(x, y)`` from a flyscan as scatter or contour.
-
-   Drops the first sample and, if needed, the last ``z`` value so the
-   three arrays align. Optionally normalizes by an incident-intensity
-   monitor ``i0``.
-
-   :Parameters:
-
-       **x, y** : array_like
-           Per-image x and y positions, typically the means returned by
-           :func:`process_position_stream`.
-
-       **z** : array_like
-           Per-image scalar values (e.g. ROI sum from :func:`process_images`).
-           May be one shorter than ``x``/``y`` when image triggers and
-           position samples differ by one; in that case it is used as-is.
-
-       **i0** : array_like or None, optional
-           Per-image incident intensity. When provided, ``z`` is divided by
-           ``i0`` element-wise before plotting.
-
-       **scatter** : bool, optional
-           If True, use ``plt.scatter`` with one marker per point. If False
-           (default), use ``plt.tricontourf`` for a filled contour plot.
-
-       **\*\*kwargs**
-           Forwarded to the underlying matplotlib call.
-
-
-
-   :Returns:
-
-       **fig** : matplotlib.figure.Figure
-           ..
-
-       **ax** : matplotlib.axes.Axes
-           ..
-
-       **cbar** : matplotlib.colorbar.Colorbar
-           ..
 
 
 

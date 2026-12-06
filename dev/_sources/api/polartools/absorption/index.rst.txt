@@ -372,13 +372,15 @@ Module Contents
            X-ray energy.
 
        **xanes** : numpy.array
-           X-ray absorption. If return_mean = True:
-           xanes.shape = (len(scans), len(energy)), otherwise:
+           X-ray absorption. If return_mean = False and several scans are
+           loaded: xanes.shape = (len(scans), len(energy)), otherwise:
            xanes.shape = (len(energy))
 
        **xanes_std** : numpy.array, optional
            Error of the mean of x-ray absorption. This will only be returned if
            return_mean = True.
+           NaN where fewer than two scans cover a point, so always NaN for one
+           scan.
 
 
 
@@ -453,8 +455,8 @@ Module Contents
            X-ray energy.
 
        **xanes** : numpy.array
-           X-ray absorption. If return_mean = True:
-           xanes.shape = (len(scans), len(energy)), otherwise:
+           X-ray absorption. If return_mean = False and several scans are
+           loaded: xanes.shape = (len(scans), len(energy)), otherwise:
            xanes.shape = (len(energy))
 
        **xmcd** : numpy.array
@@ -463,10 +465,14 @@ Module Contents
        **xanes_std** : numpy.array, optional
            Error of the mean of x-ray absorption. This will only be returned if
            return_mean = True.
+           NaN where fewer than two scans cover a point, so always NaN for one
+           scan.
 
        **xmcd_std** : numpy.array, optional
            Error of the mean of x-ray magnetic dichroism. This will only be
            returned if return_mean = True.
+           NaN where fewer than two scans cover a point, so always NaN for one
+           scan.
 
 
 
@@ -539,8 +545,8 @@ Module Contents
            X-ray energy.
 
        **xanes** : numpy.array
-           X-ray absorption. If return_mean = True:
-           xanes.shape = (len(scans), len(energy)), otherwise:
+           X-ray absorption. If return_mean = False and several scans are
+           loaded: xanes.shape = (len(scans), len(energy)), otherwise:
            xanes.shape = (len(energy))
 
        **xmcd** : numpy.array
@@ -549,10 +555,14 @@ Module Contents
        **xanes_std** : numpy.array, optional
            Error of the mean of x-ray absorption. This will only be returned if
            return_mean = True.
+           NaN where fewer than two scans cover a point, so always NaN for one
+           scan.
 
        **xmcd_std** : numpy.array, optional
            Error of the mean of x-ray magnetic dichroism. This will only be
            returned if return_mean = True.
+           NaN where fewer than two scans cover a point, so always NaN for one
+           scan.
 
 
 

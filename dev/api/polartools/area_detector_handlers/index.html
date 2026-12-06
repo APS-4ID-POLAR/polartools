@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=22a4798a"></script>
+    <script src="../../../_static/documentation_options.js?v=b0bc84c8"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post56+g6e107d8c9" />
+  <meta name="docsearch:version" content="0.7.0.post59+gf908d9225" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -615,13 +615,13 @@
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.LambdaHDF5Handler" title="polartools.area_detector_handlers.LambdaHDF5Handler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LambdaHDF5Handler</span></code></a>(fpath, template, filename)</p></td>
-<td><p></p></td>
+<td><p>Handler for the Lambda detector HDF5 files.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.EigerHandler" title="polartools.area_detector_handlers.EigerHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EigerHandler</span></code></a>(fpath[, images_per_file, ...])</p></td>
 <td><p>Modified Eiger handler -&gt; APS seems to use a different file naming.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.SPEHandler" title="polartools.area_detector_handlers.SPEHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPEHandler</span></code></a>(fpath, template, filename[, ...])</p></td>
-<td><p></p></td>
+<td><p>Handler for the Princeton detector SPE files.</p></td>
 </tr>
 </tbody>
 </table>
@@ -631,10 +631,10 @@
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.SPEHandler" title="polartools.area_detector_handlers.SPEHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPEHandler</span></code></a></p></td>
-<td><p>Base-class for Handlers to provide the boiler plate to</p></td>
+<td><p>Handler for the Princeton detector SPE files.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.LambdaHDF5Handler" title="polartools.area_detector_handlers.LambdaHDF5Handler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LambdaHDF5Handler</span></code></a></p></td>
-<td><p>Handler for hdf5 data stored 1 image per file by areadetector</p></td>
+<td><p>Handler for the Lambda detector HDF5 files.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.area_detector_handlers.EigerHandler" title="polartools.area_detector_handlers.EigerHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EigerHandler</span></code></a></p></td>
 <td><p>Modified Eiger handler -&gt; APS seems to use a different file naming.</p></td>
@@ -649,14 +649,11 @@
 <dt class="sig sig-object py" id="polartools.area_detector_handlers.SPEHandler">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.area_detector_handlers.</span></span><span class="sig-name descname"><span class="pre">SPEHandler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fpath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_per_point</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/area_detector_handlers.html#SPEHandler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.area_detector_handlers.SPEHandler" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">area_detector_handlers.HandlerBase</span></code></p>
-<p>Base-class for Handlers to provide the boiler plate to
-make them usable in context managers by provding stubs of
-<code class="docutils literal notranslate"><span class="pre">__enter__</span></code>, <code class="docutils literal notranslate"><span class="pre">__exit__</span></code> and <code class="docutils literal notranslate"><span class="pre">close</span></code></p>
+<p>Handler for the Princeton detector SPE files.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="polartools.area_detector_handlers.SPEHandler.specs">
 <span class="sig-name descname"><span class="pre">specs</span></span><a class="headerlink" href="#polartools.area_detector_handlers.SPEHandler.specs" title="Link to this definition">#</a></dt>
-<dd><p>Handler for the Princeton detector SPE files.</p>
-</dd></dl>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="polartools.area_detector_handlers.SPEHandler.get_file_list">
@@ -669,26 +666,11 @@ make them usable in context managers by provding stubs of
 <dt class="sig sig-object py" id="polartools.area_detector_handlers.LambdaHDF5Handler">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.area_detector_handlers.</span></span><span class="sig-name descname"><span class="pre">LambdaHDF5Handler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fpath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_per_point</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/area_detector_handlers.html#LambdaHDF5Handler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.area_detector_handlers.LambdaHDF5Handler" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">area_detector_handlers.handlers.AreaDetectorHDF5SingleHandler</span></code></p>
-<p>Handler for hdf5 data stored 1 image per file by areadetector</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>fpath</strong><span class="classifier">string</span></dt><dd><p>filepath</p>
-</dd>
-<dt><strong>template</strong><span class="classifier">string</span></dt><dd><p>filename template string.</p>
-</dd>
-<dt><strong>filename</strong><span class="classifier">string</span></dt><dd><p>filename</p>
-</dd>
-<dt><strong>frame_per_point</strong><span class="classifier">float</span></dt><dd><p>the number of frames per point.</p>
-</dd>
-</dl>
-</dd>
-</dl>
+<p>Handler for the Lambda detector HDF5 files.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="polartools.area_detector_handlers.LambdaHDF5Handler.specs">
 <span class="sig-name descname"><span class="pre">specs</span></span><a class="headerlink" href="#polartools.area_detector_handlers.LambdaHDF5Handler.specs" title="Link to this definition">#</a></dt>
-<dd><p>Handler for the Lambda detector HDF5 files.</p>
-</dd></dl>
+<dd></dd></dl>
 
 </dd></dl>
 

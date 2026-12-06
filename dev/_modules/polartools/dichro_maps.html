@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=22a4798a"></script>
+    <script src="../../_static/documentation_options.js?v=b0bc84c8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post56+g6e107d8c9" />
+  <meta name="docsearch:version" content="0.7.0.post59+gf908d9225" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1965,22 +1965,47 @@
     <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">i0</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">i0</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_trim_for_grid</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">sums</span><span class="p">,</span> <span class="n">i0s</span><span class="p">,</span> <span class="n">n_skip</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Trim per-image arrays for interpolation.</span>
+<div class="viewcode-block" id="frame_positions">
+<a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.frame_positions">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">frame_positions</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">n_frames</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-frame ``(i0s, xs, ys)`` from one scan's position groups.</span>
 
-<span class="sd">    Drops the first position sample (skipped trigger), the next</span>
-<span class="sd">    ``n_skip`` aligned points (edge artifacts), and truncates to a common</span>
-<span class="sd">    length in case image and position counts differ by more than one.</span>
+<span class="sd">    *groups* is a :class:`~polartools.process_flyscan.PositionGroups`.</span>
+<span class="sd">    Frames are matched to groups by trigger value</span>
+<span class="sd">    (:func:`~polartools.process_flyscan.groups_for_frames`), so a frame whose</span>
+<span class="sd">    group is missing gets NaN -- and drops out of the maps -- instead of every</span>
+<span class="sd">    later frame shifting onto its neighbour's position. *n_frames* is the</span>
+<span class="sd">    detector's frame count; without it the arrays are as long as the group</span>
+<span class="sd">    count, which holds every frame unless groups are missing.</span>
+<span class="sd">    """</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">trigs</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_frames</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_frames</span><span class="p">)</span>
+    <span class="n">frames</span><span class="p">,</span> <span class="n">gi</span> <span class="o">=</span> <span class="n">groups_for_frames</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">trigs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">i0s</span><span class="p">,</span> <span class="n">groups</span><span class="o">.</span><span class="n">xs</span><span class="p">,</span> <span class="n">groups</span><span class="o">.</span><span class="n">ys</span><span class="p">):</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">a</span><span class="p">[</span><span class="n">frames</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)[</span><span class="n">gi</span><span class="p">]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_trim_for_grid</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">sums</span><span class="p">,</span> <span class="n">i0s</span><span class="p">,</span> <span class="n">n_skip</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Trim per-frame arrays for interpolation.</span>
+
+<span class="sd">    All four are indexed by detector frame (see :func:`frame_positions`).</span>
+<span class="sd">    Drops the first ``n_skip`` frames (edge artifacts) and truncates to a</span>
+<span class="sd">    common length in case frame and position counts differ. Frames without</span>
+<span class="sd">    a position are NaN here and are dropped by the caller.</span>
 <span class="sd">    Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,</span>
 <span class="sd">    or ``(None, None, None)`` if there are too few samples left.</span>
 <span class="sd">    """</span>
-    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">xs</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ys</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">sums</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">i0s</span><span class="o">.</span><span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">n_skip</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">xs</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">ys</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">sums</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">i0s</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">-</span> <span class="n">n_skip</span>
     <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-    <span class="n">s</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">n_skip</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">n_skip</span>
     <span class="n">xi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">])</span>
     <span class="n">yi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ys</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">])</span>
-    <span class="n">zi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sums</span><span class="p">[</span><span class="n">n_skip</span> <span class="p">:</span> <span class="n">n_skip</span> <span class="o">+</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">zi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sums</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">normalize</span><span class="p">:</span>
         <span class="n">i0i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">i0s</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
         <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>

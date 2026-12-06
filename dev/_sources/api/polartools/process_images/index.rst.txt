@@ -13,20 +13,9 @@ polartools.process_images
       ~get_curvature
       ~get_spectrum
       ~get_spectra
-      ~process_rxes
-      ~process_rxes_mcd
 
    ..
        !! processed by numpydoc !!
-
-
-Attributes
-----------
-
-.. autoapisummary::
-
-   polartools.process_images.logger
-   polartools.process_images.MASTER_FNAME_FORMAT
 
 
 Functions
@@ -45,12 +34,6 @@ Functions
 
 Module Contents
 ---------------
-
-.. py:data:: logger
-
-.. py:data:: MASTER_FNAME_FORMAT
-   :value: 'scan_{:06d}_master.hdf'
-
 
 .. py:function:: clean_threshold(images, threshold)
 
@@ -87,7 +70,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: load_images(scans, cat, detector_key, cleanup=None, normalize=None, positioner=None, **kwargs)
+.. py:function:: load_images(scans, cat, detector_key, cleanup=None, normalize=None, positioner=None)
 
    
    Load scans with 2D images.
@@ -103,14 +86,11 @@ Module Contents
        **scans** : iterable
            List of scan_id or uids.
 
-       **cat** : databroker catalog, or "hdf5"
-           Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
-           files instead. Each master records its detectors' files, and the
-           images are read from the one *detector_key* names.
+       **cat** : databroker catalog
+           Catalog.
 
        **detector_key** : string
-           Name of item that holds the images. For master files, the detector's
-           label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
+           Name of item that holds the images
 
        **cleanup** : dictionary, optional
            Clean up functions and arguments. Available functions:
@@ -126,10 +106,6 @@ Module Contents
 
        **positioner** : string, optional
            Name of positioner to be read. Defaults to None.
-
-       **kwargs**
-           For master files: ``folder`` (default ``""``) and ``fname_format``
-           (default :data:`MASTER_FNAME_FORMAT`).
 
 
 
@@ -171,9 +147,7 @@ Module Contents
            Image to be used.
 
        **binx** : integer, optional
-           Bin size, in pixels, along the image's first axis (the one the
-           curvature runs along). Defaults to 10. It must leave at least three
-           bins to fit.
+           Bin size in the horizontal direction in pixels. Defaults to 10.
 
        **biny** : integer, optional
            Bin size in the vertical direction in pixels. Defaults to 1.
@@ -190,9 +164,9 @@ Module Contents
 
    :Returns:
 
-       **curvature** : numpy.array
-           Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``.
-           ``c`` is *constant_offset*.
+       **curvature** : list
+           List of polynomial coefficients [c0, c1, c2] where:
+           y = c0 + c1.x + c2.x^2.
 
 
 
@@ -214,7 +188,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: get_spectrum(image, curvature=None, biny=1)
+.. py:function:: get_spectrum(image, curvature, biny=1)
 
    
    Extract the spectrum of a single image.
@@ -228,11 +202,9 @@ Module Contents
        **image** : numpy.array or dask.array
            Image to be processed.
 
-       **curvature** : iterable, optional
-           Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
-           returned by :func:`get_curvature`. ``c`` is not used. Defaults to
-           None, which skips the curvature correction and simply integrates
-           along the vertical direction.
+       **curvature** : iterable
+           List of polynomial coefficients [c0, c1, c2] where:
+           y = c0 + c1.x + c2.x^2.
 
        **biny** : integer, optional
            Bin size in the vertical direction in pixels. Defaults to 1.
@@ -262,7 +234,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: get_spectra(images, curvature=None, biny=1)
+.. py:function:: get_spectra(images, curvature, biny=1)
 
    
    Extract several spectrum.
@@ -276,11 +248,9 @@ Module Contents
        **images** : iterable of numpy.array or dask.array
            Images to be processed.
 
-       **curvature** : iterable, optional
-           Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
-           returned by :func:`get_curvature`. ``c`` is not used. Defaults to
-           None, which skips the curvature correction and simply integrates
-           along the vertical direction.
+       **curvature** : iterable
+           List of polynomial coefficients [c0, c1, c2] where:
+           y = c0 + c1.x + c2.x^2.
 
        **biny** : integer, optional
            Bin size in the vertical direction in pixels. Defaults to 1.
@@ -312,7 +282,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_rxes(scans, cat, detector_key, curvature=None, cleanup=None, normalize=None, positioner=None, biny=1, **kwargs)
+.. py:function:: process_rxes(scans, cat, detector_key, curvature, cleanup=None, normalize=None, positioner=None, biny=1)
 
    
    Wrapper with typical RXES data processing.
@@ -323,20 +293,15 @@ Module Contents
        **scans** : iterable
            List of scan_id or uids.
 
-       **cat** : databroker catalog, or "hdf5"
-           Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
-           files instead. Each master records its detectors' files, and the
-           images are read from the one *detector_key* names.
+       **cat** : databroker catalog
+           Catalog.
 
        **detector_key** : string
-           Name of item that holds the images. For master files, the detector's
-           label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
+           Name of item that holds the images
 
-       **curvature** : iterable, optional
-           Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
-           returned by :func:`get_curvature`. ``c`` is not used. Defaults to
-           None, which skips the curvature correction and simply integrates
-           along the vertical direction.
+       **curvature** : iterable
+           List of polynomial coefficients [c0, c1, c2] where:
+           y = c0 + c1.x + c2.x^2.
 
        **cleanup** : dictionary, optional
            Clean up functions and arguments. Available functions:
@@ -355,10 +320,6 @@ Module Contents
 
        **biny** : integer, optional
            Bin size in the vertical direction in pixels. Defaults to 1.
-
-       **kwargs**
-           For master files: ``folder`` (default ``""``) and ``fname_format``
-           (default :data:`MASTER_FNAME_FORMAT`).
 
 
 
@@ -384,7 +345,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: process_rxes_mcd(scans, cat, detector_key, curvature=None, cleanup=None, normalize=None, positioner=None, biny=1, **kwargs)
+.. py:function:: process_rxes_mcd(scans, cat, detector_key, curvature, cleanup=None, normalize=None, positioner=None, biny=1)
 
    
    Wrapper with typical RXES-MCD data processing.
@@ -395,20 +356,15 @@ Module Contents
        **scans** : iterable
            List of scan_id or uids.
 
-       **cat** : databroker catalog, or "hdf5"
-           Catalog, or ``"hdf5"`` (also ``"h5"``/``"hdf"``) to read NeXus master
-           files instead. Each master records its detectors' files, and the
-           images are read from the one *detector_key* names.
+       **cat** : databroker catalog
+           Catalog.
 
        **detector_key** : string
-           Name of item that holds the images. For master files, the detector's
-           label in the master's ``detectors_file_relative_path`` (e.g. ``"lamb"``).
+           Name of item that holds the images
 
-       **curvature** : iterable, optional
-           Polynomial coefficients ``[a, b, c]`` of ``y = a.x^2 + b.x + c``, as
-           returned by :func:`get_curvature`. ``c`` is not used. Defaults to
-           None, which skips the curvature correction and simply integrates
-           along the vertical direction.
+       **curvature** : iterable
+           List of polynomial coefficients [c0, c1, c2] where:
+           y = c0 + c1.x + c2.x^2.
 
        **cleanup** : dictionary, optional
            Clean up functions and arguments. Available functions:
@@ -425,13 +381,11 @@ Module Contents
        **biny** : integer, optional
            Bin size in the vertical direction in pixels. Defaults to 1.
 
-       **kwargs**
-           For master files: ``folder`` (default ``""``) and ``fname_format``
-           (default :data:`MASTER_FNAME_FORMAT`).
+       **Returns**
+           ..
 
-
-
-   :Returns:
+       **-------**
+           ..
 
        **rxes** : array
            Processed x-ray emission spectrum(if positioner is None) or spectra
@@ -443,6 +397,9 @@ Module Contents
 
        **positioner_values** : numpy ndarray, optional
            Values of the positioner. It is only returned if positioner is not None.
+
+
+
 
 
 
