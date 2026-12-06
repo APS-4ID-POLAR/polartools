@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=b0bc84c8"></script>
+    <script src="../_static/documentation_options.js?v=42efdc3b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post59+gf908d9225" />
+  <meta name="docsearch:version" content="0.7.0.post68+g2ffb6c4cc" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -575,104 +575,104 @@
                   
   <section id="image-processing">
 <h1>Image processing<a class="headerlink" href="#image-processing" title="Link to this heading">#</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">polartools.process_images</span></code> module handles area-detector images
-(Lambda, Eiger, Princeton SPE) and reduces them to spectra. It uses
-<a class="reference external" href="https://docs.dask.org/">dask</a> for lazy/parallel loading so you can work with large image
-stacks without loading them all into memory.</p>
-<section id="loading-a-stack-of-images">
-<h2>Loading a stack of images<a class="headerlink" href="#loading-a-stack-of-images" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_images</span>
+<p>The <code class="docutils literal notranslate"><span class="pre">polartools.process_images</span></code> module reduces area-detector images (Lambda,
+Eiger, Princeton SPE) to emission spectra: it loads and cleans the images,
+fits the curvature of the spectrometer’s iso-energy line, and integrates
+along it.</p>
+<section id="loading-images">
+<h2>Loading images<a class="headerlink" href="#loading-images" title="Link to this heading">#</a></h2>
+<p>From a databroker catalog:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_catalog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_images</span>
 
-<span class="n">images</span> <span class="o">=</span> <span class="n">load_images</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">276</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">,</span>  <span class="c1"># databroker catalog</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"lambda250k"</span><span class="p">,</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">load_catalog</span><span class="p">(</span><span class="s2">"lambda250k"</span><span class="p">)</span>
+
+<span class="c1"># Every image of the scan(s), averaged into one.</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">load_images</span><span class="p">([</span><span class="mi">276</span><span class="p">],</span> <span class="n">cat</span><span class="p">,</span> <span class="s2">"lambda250k_image"</span><span class="p">)</span>
+
+<span class="c1"># One image per point, with the positioner's values.</span>
+<span class="n">images</span><span class="p">,</span> <span class="n">arot</span> <span class="o">=</span> <span class="n">load_images</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">276</span><span class="p">],</span> <span class="n">cat</span><span class="p">,</span> <span class="s2">"lambda250k_image"</span><span class="p">,</span> <span class="n">positioner</span><span class="o">=</span><span class="s2">"rxes_motors_arot"</span>
 <span class="p">)</span>
-<span class="c1"># images is a dask.array — operations are lazy</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">images</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">images</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>For large scans (thousands of frames), all subsequent operations are chunked
-and parallelized.</p>
-</section>
-<section id="cleaning-images-thresholding">
-<h2>Cleaning images: thresholding<a class="headerlink" href="#cleaning-images-thresholding" title="Link to this heading">#</a></h2>
-<p>Most analysis starts with cleaning out cosmic rays, hot pixels, or below-noise
-counts:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">clean_threshold</span>
-
-<span class="n">clean</span> <span class="o">=</span> <span class="n">clean_threshold</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>  <span class="c1"># zero out anything &lt;= 20 counts</span>
+<p>Or from NeXus master files on disk. Each master records the file each
+detector wrote (<code class="docutils literal notranslate"><span class="pre">lamb:</span> <span class="pre">lamb/scan_000322.h5</span></code>), and the images are read from
+the one the detector key names:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">image</span> <span class="o">=</span> <span class="n">load_images</span><span class="p">([</span><span class="mi">322</span><span class="p">],</span> <span class="s2">"hdf5"</span><span class="p">,</span> <span class="s2">"lamb"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2026-3/sample"</span><span class="p">)</span>
 </pre></div>
 </div>
-</section>
-<section id="photon-event-extraction-rixs">
-<h2>Photon-event extraction (RIXS)<a class="headerlink" href="#photon-event-extraction-rixs" title="Link to this heading">#</a></h2>
-<p>For low-flux RIXS, you typically want to centroid each photon event. The
-internal <code class="docutils literal notranslate"><span class="pre">_cleanup_photon_events</span></code> and <code class="docutils literal notranslate"><span class="pre">_cleanup_images</span></code> helpers do this; the
-public entry points fold it in.</p>
+<p>Several scans are averaged together. <code class="docutils literal notranslate"><span class="pre">cleanup</span></code> removes bad pixels before
+<code class="docutils literal notranslate"><span class="pre">normalize</span></code> divides each image by a monitor:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">image</span> <span class="o">=</span> <span class="n">load_images</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">276</span><span class="p">],</span>
+    <span class="n">cat</span><span class="p">,</span>
+    <span class="s2">"lambda250k_image"</span><span class="p">,</span>
+    <span class="n">cleanup</span><span class="o">=</span><span class="p">{</span><span class="s2">"threshold"</span><span class="p">:</span> <span class="p">(</span><span class="mi">100</span><span class="p">,)},</span>  <span class="c1"># pixels above 100 counts become NaN</span>
+    <span class="n">normalize</span><span class="o">=</span><span class="s2">"Ion Ch 4"</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cleanup</span></code> can also run a custom function, <code class="docutils literal notranslate"><span class="pre">{&quot;function&quot;:</span> <span class="pre">(myfunc,</span> <span class="pre">(arg1,))}</span></code>,
+called as <code class="docutils literal notranslate"><span class="pre">myfunc(images,</span> <span class="pre">arg1)</span></code>. <code class="docutils literal notranslate"><span class="pre">clean_threshold(images,</span> <span class="pre">100)</span></code> is the
+threshold on its own.</p>
 </section>
 <section id="curvature-fitting">
 <h2>Curvature fitting<a class="headerlink" href="#curvature-fitting" title="Link to this heading">#</a></h2>
-<p>RIXS spectrometers usually project a curved energy-dispersive line onto the
-detector. <code class="docutils literal notranslate"><span class="pre">get_curvature</span></code> fits the centroid line as a polynomial of column
-position so subsequent integration follows the actual energy axis:</p>
+<p>The spectrometer projects each emission energy onto a curved line on the
+detector. <code class="docutils literal notranslate"><span class="pre">get_curvature</span></code> fits it as <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">a·x²</span> <span class="pre">+</span> <span class="pre">b·x</span> <span class="pre">+</span> <span class="pre">c</span></code> and returns
+<code class="docutils literal notranslate"><span class="pre">[a,</span> <span class="pre">b,</span> <span class="pre">c]</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_curvature</span>
 
-<span class="c1"># Fit on a single integrated image</span>
-<span class="n">sum_image</span> <span class="o">=</span> <span class="n">images</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">compute</span><span class="p">()</span>
-<span class="n">curvature</span> <span class="o">=</span> <span class="n">get_curvature</span><span class="p">(</span><span class="n">sum_image</span><span class="p">,</span> <span class="n">binx</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">biny</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="c1"># curvature is a numpy.poly1d that maps column → row offset</span>
+<span class="n">curvature</span> <span class="o">=</span> <span class="n">get_curvature</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">binx</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">binx</span></code> / <code class="docutils literal notranslate"><span class="pre">biny</span></code> control the binning before the centroid fit; <code class="docutils literal notranslate"><span class="pre">plot=True</span></code>
-shows the fit overlaid on the image (useful for tuning).</p>
+<p>It takes a NumPy or dask image. <code class="docutils literal notranslate"><span class="pre">binx</span></code> is the bin size along the curve, and
+must leave at least three bins; <code class="docutils literal notranslate"><span class="pre">plot=True</span></code> draws the fit over the image. <code class="docutils literal notranslate"><span class="pre">c</span></code>
+only positions that line on the plot; extraction ignores it.</p>
 </section>
 <section id="image-spectrum">
 <h2>Image → spectrum<a class="headerlink" href="#image-spectrum" title="Link to this heading">#</a></h2>
-<p>Once you have a curvature, integrate along the dispersive direction:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_spectrum</span><span class="p">,</span> <span class="n">get_spectra</span>
 
-<span class="c1"># Single-image reduction</span>
-<span class="n">spectrum</span> <span class="o">=</span> <span class="n">get_spectrum</span><span class="p">(</span><span class="n">sum_image</span><span class="p">,</span> <span class="n">curvature</span><span class="o">=</span><span class="n">curvature</span><span class="p">,</span> <span class="n">biny</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-
-<span class="c1"># Stack reduction (returns one row per input image)</span>
-<span class="n">all_spectra</span> <span class="o">=</span> <span class="n">get_spectra</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">curvature</span><span class="o">=</span><span class="n">curvature</span><span class="p">,</span> <span class="n">biny</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">get_spectrum</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">curvature</span><span class="p">,</span> <span class="n">biny</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># (pixels, 2)</span>
+<span class="n">spectra</span> <span class="o">=</span> <span class="n">get_spectra</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">curvature</span><span class="p">,</span> <span class="n">biny</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># one per image</span>
 </pre></div>
 </div>
+<p>If there’s no clean line to fit a curvature against, leave <code class="docutils literal notranslate"><span class="pre">curvature</span></code> out
+(it defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code>): the images are then integrated straight along the
+vertical direction.</p>
 </section>
-<section id="resonant-inelastic-x-ray-scattering-rixs-workflows">
-<h2>Resonant inelastic X-ray scattering (RIXS) workflows<a class="headerlink" href="#resonant-inelastic-x-ray-scattering-rixs-workflows" title="Link to this heading">#</a></h2>
-<p>For an energy-loss × incident-energy 2D map (RXES):</p>
+<section id="rxes-and-rxes-mcd">
+<h2>RXES and RXES-MCD<a class="headerlink" href="#rxes-and-rxes-mcd" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">process_rxes</span></code> loads, cleans and extracts in one call:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_rxes</span>
 
-<span class="n">energy_in</span><span class="p">,</span> <span class="n">energy_loss</span><span class="p">,</span> <span class="n">intensity</span> <span class="o">=</span> <span class="n">process_rxes</span><span class="p">(</span>
-    <span class="n">scan_ids</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">),</span>
-    <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"lambda250k"</span><span class="p">,</span>
-    <span class="n">curvature</span><span class="o">=</span><span class="n">curvature</span><span class="p">,</span>
-    <span class="n">threshold</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">process_rxes</span><span class="p">([</span><span class="mi">276</span><span class="p">],</span> <span class="n">cat</span><span class="p">,</span> <span class="s2">"lambda250k_image"</span><span class="p">,</span> <span class="n">curvature</span><span class="p">)</span>
+<span class="n">spectra</span><span class="p">,</span> <span class="n">arot</span> <span class="o">=</span> <span class="n">process_rxes</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">276</span><span class="p">],</span>
+    <span class="n">cat</span><span class="p">,</span>
+    <span class="s2">"lambda250k_image"</span><span class="p">,</span>
+    <span class="n">curvature</span><span class="p">,</span>
+    <span class="n">cleanup</span><span class="o">=</span><span class="p">{</span><span class="s2">"threshold"</span><span class="p">:</span> <span class="p">(</span><span class="mi">100</span><span class="p">,)},</span>
+    <span class="n">positioner</span><span class="o">=</span><span class="s2">"rxes_motors_arot"</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>For a magnetic-circular-dichroism RXES (RXES-MCD), where each “frame” comes
-in groups of 4 polarization states:</p>
+<p>For dichroism, each point is a cycle of 4 images in +−−+ helicity order.
+<code class="docutils literal notranslate"><span class="pre">process_rxes_mcd</span></code> returns the average RXES and the difference between
+helicities:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.process_images</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_rxes_mcd</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">process_rxes_mcd</span><span class="p">(</span>
-    <span class="n">scan_ids</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">),</span>
-    <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"lambda250k"</span><span class="p">,</span>
-    <span class="n">curvature</span><span class="o">=</span><span class="n">curvature</span><span class="p">,</span>
-    <span class="n">threshold</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+<span class="n">rxes</span><span class="p">,</span> <span class="n">mcd</span> <span class="o">=</span> <span class="n">process_rxes_mcd</span><span class="p">([</span><span class="mi">276</span><span class="p">],</span> <span class="n">cat</span><span class="p">,</span> <span class="s2">"lambda250k_image"</span><span class="p">,</span> <span class="n">curvature</span><span class="p">)</span>
+<span class="n">rxes</span><span class="p">,</span> <span class="n">mcd</span><span class="p">,</span> <span class="n">arot</span> <span class="o">=</span> <span class="n">process_rxes_mcd</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">276</span><span class="p">],</span> <span class="n">cat</span><span class="p">,</span> <span class="s2">"lambda250k_image"</span><span class="p">,</span> <span class="n">curvature</span><span class="p">,</span> <span class="n">positioner</span><span class="o">=</span><span class="s2">"rxes_motors_arot"</span>
 <span class="p">)</span>
 </pre></div>
 </div>
-<blockquote>
-<div><p><strong>Note:</strong> <code class="docutils literal notranslate"><span class="pre">process_rxes_mcd</span></code> requires the per-scan image count to be a
-multiple of 4. The bundled <code class="docutils literal notranslate"><span class="pre">lambda250k</span></code> test scan has 50 images so this
-path isn’t currently covered by tests (issue <a class="reference external" href="https://github.com/APS-4ID-POLAR/polartools/issues/27">#27</a>).</p>
-</div></blockquote>
+<p>An aborted scan can stop part way through a 4-image cycle; the incomplete
+cycle is dropped with a warning. Both functions read master files the same
+way <code class="docutils literal notranslate"><span class="pre">load_images</span></code> does: pass <code class="docutils literal notranslate"><span class="pre">&quot;hdf5&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">folder=...</span></code>.</p>
 </section>
 <section id="detector-handlers">
 <h2>Detector handlers<a class="headerlink" href="#detector-handlers" title="Link to this heading">#</a></h2>
@@ -685,17 +685,6 @@ module defines:</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">SPEHandler</span></code> — Princeton SPE files</p></li>
 </ul>
 <p>You generally don’t need to interact with these directly.</p>
-</section>
-<section id="performance-tips">
-<h2>Performance tips<a class="headerlink" href="#performance-tips" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p>Use <code class="docutils literal notranslate"><span class="pre">images</span> <span class="pre">=</span> <span class="pre">load_images(...)</span></code> and operate on the dask array. Only
-<code class="docutils literal notranslate"><span class="pre">.compute()</span></code> when you need the result in memory.</p></li>
-<li><p>For curvature fitting, <code class="docutils literal notranslate"><span class="pre">binx</span> <span class="pre">&gt;=</span> <span class="pre">10</span></code> is much faster and rarely changes the
-fit by more than the pixel size.</p></li>
-<li><p>If you’re hitting memory limits, smaller dask chunks (<code class="docutils literal notranslate"><span class="pre">images.rechunk(...)</span></code>)
-often help more than smaller datasets.</p></li>
-</ul>
 </section>
 <section id="see-also">
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
@@ -752,14 +741,11 @@ often help more than smaller datasets.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-a-stack-of-images">Loading a stack of images</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cleaning-images-thresholding">Cleaning images: thresholding</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#photon-event-extraction-rixs">Photon-event extraction (RIXS)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-images">Loading images</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#curvature-fitting">Curvature fitting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#image-spectrum">Image → spectrum</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resonant-inelastic-x-ray-scattering-rixs-workflows">Resonant inelastic X-ray scattering (RIXS) workflows</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rxes-and-rxes-mcd">RXES and RXES-MCD</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#detector-handlers">Detector handlers</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#performance-tips">Performance tips</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
 </ul>
   </nav></div>
