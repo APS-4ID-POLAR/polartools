@@ -344,7 +344,7 @@ def _beam_from_master(path):
             # A SafeLoader subclass; Bandit only sees yaml.load.
             doc = yaml.load(doc, Loader=_MetadataLoader)  # nosec B506
         except yaml.YAMLError:
-            pass
+            pass  # Not YAML: the regex fallback below reads the scalars.
     if isinstance(doc, dict):
         for entry in doc.values():
             beam = entry.get("beam") if isinstance(entry, dict) else None

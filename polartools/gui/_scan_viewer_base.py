@@ -4324,7 +4324,8 @@ class HdfViewer(QtWidgets.QMainWindow):
                     + ", ".join(tag for tag, _r, _m in plotted["reports"]),
                     "source = reduce_lockin_columns of xmucd_reduce.py,"
                     " except that XNCD and XMCD are halved to match the"
-                    " dichro panels, so they read half of that script's",
+                    " dichro panels, so they read half of that script's"
+                    " values",
                 ]
             else:
                 lines += [
