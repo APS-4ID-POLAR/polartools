@@ -50,6 +50,9 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   which is how a knife edge or an absorption edge becomes measurable.
 - **Log X / Log Y** — beside the plot toolbar, put either axis on a log
   scale (the right-hand Y axes too). Points at or below zero are left out.
+  On a colour map (grid scans, Plot 2D) Log Y puts the colour scale on a
+  log scale instead — symmetric for signed maps such as XMCD — and Log X
+  is switched off.
 - **XMCD panels** — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
   against energy, grouping each energy's points into the four
   (polarization, field) quadrants. Lock-in XMCD and XNCD are half the

@@ -375,6 +375,10 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   outside its own range. The Scans box keeps what was plotted, newest
   first, in QSettings (``series/scans``); ``series/parameters`` remembers
   which parameters were used, to prefer them where they vary again,
+- on a colour map -- a grid scan or a Plot 2D series -- Log Y as a
+  logarithmic colour scale (:func:`log_color_norm`; symmetric for a signed
+  map such as XMCD) rather than a log axis, the map's axes being positions;
+  Log X is off while a map is shown,
 - Ctrl+= (or Ctrl++) and Ctrl+- to make all the text larger or smaller --
   widgets, table rows and plots together, in steps from 80% to 250%, the
   window growing or shrinking with it in both directions -- and
@@ -459,10 +463,14 @@ from PyQt6 import QtGui
 from PyQt6 import QtWidgets
 
 from matplotlib import rcParams
+from matplotlib.colors import LogNorm
+from matplotlib.colors import SymLogNorm
+from matplotlib.collections import QuadMesh
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import NullLocator
 from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox
 
@@ -707,6 +715,42 @@ SPECTRUM_COLUMN = FILE_COLUMNS.index("Spc")
 HAS_FILE, NO_FILE = "✓", "–"
 FIELD_COLUMNS = ["Field", "X", "Y", "Norm"]
 FIELD_X, FIELD_Y, FIELD_NORM = 1, 2, 3
+
+
+# How far either side of zero a signed map's log colour scale stays linear,
+# as a fraction of its largest magnitude. A symmetric log scale needs some
+# linear stretch through zero, where a pure log has no value to give.
+SYMLOG_LINEAR_FRACTION = 1e-2
+
+
+def log_color_norm(z, low, high, signed: bool):
+    """A logarithmic colour scale for map *z* between *low* and *high*.
+
+    For Log Y on a colour map, where the axes stay linear and the colours
+    take the log instead. A map in a diverging colour map (*signed*, XMCD)
+    gets a symmetric log, both signs kept and zero in the middle; any other
+    a plain log, its cells at or below zero left blank. ``None`` when there
+    is nothing to scale: no positive cell on a plain map, or nothing but
+    zeros on a signed one.
+    """
+    values = np.asarray(z, dtype=float)
+    values = values[np.isfinite(values)]
+    if signed:
+        largest = float(np.max(np.abs(values))) if values.size else 0.0
+        if largest <= 0.0:
+            return None
+        return SymLogNorm(
+            linthresh=SYMLOG_LINEAR_FRACTION * largest,
+            vmin=low if low is not None else -largest,
+            vmax=high if high is not None else largest,
+            base=10,
+        )
+    positive = values[values > 0]
+    if not positive.size:
+        return None
+    vmin = low if low is not None and low > 0 else float(positive.min())
+    vmax = high if high is not None and high > vmin else float(positive.max())
+    return LogNorm(vmin=vmin, vmax=max(vmax, vmin * (1 + 1e-9)))
 
 
 def axis_edges(values: np.ndarray) -> np.ndarray:
@@ -1636,13 +1680,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.log_x_btn = QtWidgets.QPushButton("Log X")
         self.log_x_btn.setCheckable(True)
         self.log_x_btn.setToolTip(
-            "Logarithmic X axis (points at or below zero hidden)."
+            "Logarithmic X axis (points at or below zero hidden).\n"
+            "Off while a colour map is shown."
         )
         self.log_x_btn.toggled.connect(self._toggle_log_scales)
         self.log_y_btn = QtWidgets.QPushButton("Log Y")
         self.log_y_btn.setCheckable(True)
         self.log_y_btn.setToolTip(
-            "Logarithmic Y axes (points at or below zero hidden)."
+            "Logarithmic Y axes (points at or below zero hidden).\n"
+            "On a colour map: a logarithmic colour scale (symmetric for\n"
+            "signed maps such as XMCD)."
         )
         self.log_y_btn.toggled.connect(self._toggle_log_scales)
 
@@ -3086,6 +3133,13 @@ class HdfViewer(QtWidgets.QMainWindow):
         log_x = self.log_x_btn.isChecked()
         log_y = self.log_y_btn.isChecked()
         for main, *twins in self._panels:
+            if any(isinstance(c, QuadMesh) for c in main.collections):
+                # A colour map: its axes are positions, linear either way.
+                # Log Y is taken by its colour scale instead (_plot_grids),
+                # and Log X is switched off while one is shown.
+                main.set_xscale("linear")
+                main.set_yscale("linear")
+                continue
             if autoscale:
                 for axes in (main, *twins):
                     # A toolbar zoom turns autoscale off, and autoscale_view()
@@ -3109,6 +3163,10 @@ class HdfViewer(QtWidgets.QMainWindow):
                 twin.set_xlim(self.ax.get_xlim(), emit=False)
 
     def _toggle_log_scales(self):
+        if self._last_mode == "grid":
+            # A map's log is its colour scale, which is set as it is drawn.
+            self._update_plot()
+            return
         self._apply_log_scales(autoscale=True)
         # The view history holds limits sized for the old scale; Home would
         # go back to them.
@@ -4827,6 +4885,9 @@ class HdfViewer(QtWidgets.QMainWindow):
             self.trend_btn.isEnabled() and self.trend_btn.isChecked()
         )
         self.clip_btn.setEnabled(bool(grids))
+        # A map's axes are positions; Log Y goes to its colour scale and
+        # Log X has nothing to act on. Its tick is kept for the curves.
+        self.log_x_btn.setEnabled(not grids)
         # No amount to set when nothing is being clipped by it.
         self.clip_spin.setEnabled(bool(grids) and self.clip_btn.isChecked())
         self.cmap_combo.setEnabled(bool(grids))
@@ -5920,6 +5981,23 @@ class HdfViewer(QtWidgets.QMainWindow):
                 # The widened scale cuts off less than the clipped one did,
                 # so the arrows have to be asked again rather than carried.
                 extend = scale_extend(grid["z"], low, high)
+            # Log Y on a map is a log colour scale: the axes are positions,
+            # and stay linear -- see _apply_log_scales.
+            norm = (
+                log_color_norm(
+                    grid["z"], low, high, cmap in DIVERGING_COLOR_MAPS
+                )
+                if self.log_y_btn.isChecked()
+                else None
+            )
+            scaling = (
+                {"norm": norm}
+                if norm is not None
+                else {
+                    "vmin": low,
+                    "vmax": high,
+                }
+            )
             meshes.append(
                 (
                     main,
@@ -5930,9 +6008,8 @@ class HdfViewer(QtWidgets.QMainWindow):
                         y_edges,
                         grid["z"],
                         shading="flat",
-                        vmin=low,
-                        vmax=high,
                         cmap=cmap,
+                        **scaling,
                     ),
                 )
             )
@@ -6001,9 +6078,21 @@ class HdfViewer(QtWidgets.QMainWindow):
             # tick labels are wider than the bar's whole strip -- they ran off
             # the edge of the figure. A shared power above the bar keeps them
             # to a couple of characters. Ordinary ranges are untouched.
-            compact = ScalarFormatter(useMathText=True)
-            compact.set_powerlimits((-3, 4))
-            bar.ax.yaxis.set_major_formatter(compact)
+            # A log scale labels itself in powers of ten -- unless it spans
+            # less than one, where every minor tick got a "4.3 x 10^3" of its
+            # own and they ran over the map (scan 218's XAS, 4150..4325).
+            # There a few plain numbers, the colours staying logarithmic.
+            narrow_log = (
+                isinstance(mesh.norm, LogNorm)
+                and mesh.norm.vmax < 10 * mesh.norm.vmin
+            )
+            if narrow_log:
+                bar.ax.yaxis.set_major_locator(MaxNLocator(5))
+                bar.ax.yaxis.set_minor_locator(NullLocator())
+            if narrow_log or not isinstance(mesh.norm, (LogNorm, SymLogNorm)):
+                compact = ScalarFormatter(useMathText=True)
+                compact.set_powerlimits((-3, 4))
+                bar.ax.yaxis.set_major_formatter(compact)
             # A single map is headed by the file, so its bar says which field
             # the colours are. Side by side each map is already titled with
             # its own, and a second copy on every bar only runs into the map

@@ -298,3 +298,43 @@ def test_hkl_line_shows_the_first_scan_only(qapp, make_master, tmp_path):
         window.deleteLater()
         qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
         qapp.processEvents()
+
+
+def test_log_color_norm():
+    from matplotlib.colors import LogNorm, SymLogNorm
+
+    from polartools.gui._scan_viewer_base import log_color_norm
+
+    z = np.array([[0.0, 1.0], [10.0, np.nan]])
+    norm = log_color_norm(z, None, None, signed=False)
+    assert isinstance(norm, LogNorm) and (norm.vmin, norm.vmax) == (1.0, 10.0)
+    # signed (XMCD): both signs kept, zero in the middle
+    norm = log_color_norm(np.array([-2.0, 0.5, 4.0]), -4.0, 4.0, signed=True)
+    assert isinstance(norm, SymLogNorm) and norm.vmin == -4.0
+    # nothing to put on a log scale
+    assert log_color_norm(np.array([-1.0, 0.0]), None, None, False) is None
+    assert log_color_norm(np.zeros(3), None, None, True) is None
+
+
+def test_log_buttons_on_a_map(viewer):
+    from matplotlib.colors import LogNorm, Normalize
+
+    _tick(viewer, "mu", "det")
+    viewer.log_x_btn.setChecked(True)
+    viewer.log_y_btn.setChecked(True)
+    viewer.series_combo.setEditText("1, 4, 1")
+    viewer.parameter_combo.setEditText("temp")
+    viewer._plot_series()
+    (ax,) = _maps(viewer)
+    # the axes are positions and stay linear; Log Y is the colour scale
+    assert (ax.get_xscale(), ax.get_yscale()) == ("linear", "linear")
+    assert isinstance(ax.collections[0].norm, LogNorm)
+    assert not viewer.log_x_btn.isEnabled()
+    viewer.log_y_btn.setChecked(False)  # redraws the map
+    (ax,) = _maps(viewer)
+    norm = ax.collections[0].norm
+    assert isinstance(norm, Normalize) and not isinstance(norm, LogNorm)
+    # back to curves: Log X is live again and still ticked
+    viewer.file_table.selectRow(0)
+    assert viewer.log_x_btn.isEnabled() and viewer.log_x_btn.isChecked()
+    assert viewer.ax.get_xscale() == "log"
