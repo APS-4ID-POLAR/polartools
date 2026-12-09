@@ -53,7 +53,7 @@ def _tick(window, x, y):
 
 def test_plot_series_from_typed_scans(viewer):
     _tick(viewer, "mu", "det")
-    viewer.series_combo.setEditText("1-4")
+    viewer.series_combo.setEditText("1, 4, 1")
     viewer.parameter_combo.setEditText("temp")
     viewer._plot_series()
     figure = viewer._series_window.figure
@@ -62,21 +62,21 @@ def test_plot_series_from_typed_scans(viewer):
     assert maps[0].get_ylabel() == "temp"
     # 30 K was measured twice: three rows, scans 3 and 4 averaged
     assert "3 rows" in viewer.status.currentMessage()
-    assert viewer._history("series/scans") == ["1-4"]
+    assert viewer._history("series/scans") == ["1, 4, 1"]
     assert viewer._history("series/parameters") == ["temp"]
 
 
 def test_history_newest_first_without_repeats(viewer):
     _tick(viewer, "mu", "det")
-    for text in ("1-3", "2-4", "1-3"):
+    for text in ("1, 3, 1", "2, 4, 1", "1, 3, 1"):
         viewer.series_combo.setEditText(text)
         viewer._plot_series()
-    assert viewer._history("series/scans") == ["1-3", "2-4"]
+    assert viewer._history("series/scans") == ["1, 3, 1", "2, 4, 1"]
     items = [
         viewer.series_combo.itemText(i)
         for i in range(viewer.series_combo.count())
     ]
-    assert items == ["1-3", "2-4"]
+    assert items == ["1, 3, 1", "2, 4, 1"]
 
 
 def test_empty_scans_box_uses_the_selection(viewer):
@@ -90,17 +90,17 @@ def test_empty_scans_box_uses_the_selection(viewer):
 
 def test_unlisted_scan_and_bad_text_are_reported(viewer):
     _tick(viewer, "mu", "det")
-    viewer.series_combo.setEditText("1-3, 99")
+    viewer.series_combo.setEditText("1, 3, 1, 99, 99, 1")
     viewer._plot_series()
     assert "99" in viewer.status.currentMessage()
-    viewer.series_combo.setEditText("1-x")
+    viewer.series_combo.setEditText("1, x, 1")
     viewer._plot_series()
     assert "Cannot read" in viewer.status.currentMessage()
     assert viewer._series_window is None
 
 
 def test_parameter_suggestions_list_moving_baseline_fields(viewer):
-    viewer.series_combo.setEditText("1-4")
+    viewer.series_combo.setEditText("1, 4, 1")
     viewer._suggest_parameters()
     items = [
         viewer.parameter_combo.itemText(i)

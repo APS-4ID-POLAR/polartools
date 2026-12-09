@@ -695,19 +695,19 @@ def test_read_contrast_columns_drops_lone_dropouts(make_master):
 
 
 def test_parse_scan_selection():
-    assert sa.parse_scan_selection("69-72, 80 90-98:4") == [
+    # plot_2d's from, to, step triplets
+    assert sa.parse_scan_selection("69, 72, 1, 90, 98, 4") == [
         69,
         70,
         71,
         72,
-        80,
         90,
         94,
         98,
     ]
-    assert sa.parse_scan_selection("5, 3-5") == [5, 3, 4]  # repeats once
+    assert sa.parse_scan_selection("5 5 1  3,5,1") == [5, 3, 4]  # once each
     assert sa.parse_scan_selection("  ") == []
-    for bad in ("69-x", "9-3", "3-9:0"):
+    for bad in ("69, 98", "69, x, 1", "9, 3, 1", "3, 9, 0", "69-98"):
         with pytest.raises(ValueError):
             sa.parse_scan_selection(bad)
 

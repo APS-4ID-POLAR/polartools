@@ -342,10 +342,10 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   :func:`polartools.diffraction.plot_2d` does for a catalog -- read here
   from the master files with :func:`read_series_map`, and with the ticks,
   stream, Norm, log(mon/det) and the 2D maps' colour settings taken from
-  this window when the button is pressed. "Scans" takes numbers and ranges
-  (``69-98, 104-109:5, 120``) or, left empty, the scans selected in the
-  listing; ranges rather than plot_2d's start, stop, step triplets, which
-  read as three scans to anyone who has not met them. "Parameter" is the Y
+  this window when the button is pressed. "Scans" takes plot_2d's own
+  ``from, to, step`` triplets (``69, 98, 1, 104, 109, 5``), so a selection
+  typed there works here too, or, left empty, the scans selected in the
+  listing. "Parameter" is the Y
   axis: a field of the stream, of primary (averaged per point on a reduced
   stream) or of the baseline, or the scan number when empty. Scans at the
   same value are averaged into one row -- GdTiBi 69-98 are 30 dichro scans
@@ -1097,10 +1097,13 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.series_combo.addItems(self._history("series/scans"))
         self.series_combo.setCurrentIndex(-1)
-        self.series_combo.lineEdit().setPlaceholderText("selected scans")
+        self.series_combo.lineEdit().setPlaceholderText(
+            "from, to, step, ... (empty: selected scans)"
+        )
         self.series_combo.setToolTip(
-            "Which scans to stack into the 2D map, one row each: numbers and\n"
-            "ranges such as 69-98, 104-109:5, 120 (a range may take a step).\n"
+            "Which scans to stack into the 2D map, one row each, as in\n"
+            "plot_2d: from, to, step [, from2, to2, step2 ...], e.g.\n"
+            "69, 98, 1  or  69, 80, 1, 85, 98, 2.\n"
             "Empty: the scans selected in the listing.\n"
             "Where several series in the directory share a number, the one\n"
             "the selected scan belongs to is taken.\n"

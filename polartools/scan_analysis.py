@@ -770,32 +770,36 @@ SERIES_SCAN_AXIS = "scan number"
 def parse_scan_selection(text: str) -> list[int]:
     """Scan numbers from a typed selection, in the order given.
 
-    Items are separated by commas or spaces; each is a number (``171``), an
-    inclusive range (``171-177``) or a range with a step (``171-177:2``).
-    ``"69-98, 104-109:5, 120"`` is 69..98, 104, 109 and 120. A number given
-    twice is kept once, at its first place.
-
-    Ranges rather than plot_2d's start, stop, step triplets: ``171, 177, 2``
-    reads as three scans to anyone who has not met that convention, and a
-    typed history is reused by more people than wrote it.
+    The convention of :func:`polartools.diffraction.plot_2d`: ``from, to,
+    step`` triplets, as many as wanted, separated by commas or spaces, each
+    inclusive of both ends. ``"69, 98, 1, 104, 109, 5"`` is 69..98, 104 and
+    109. A number given twice is kept once, at its first place.
     """
+    items = [item for item in re.split(r"[,\s]+", text.strip()) if item]
+    if not items:
+        return []
+    try:
+        values = [int(item) for item in items]
+    except ValueError:
+        raise ValueError(
+            f"Cannot read {text.strip()!r}: give from, to, step [, from2, "
+            "to2, step2 ...] as whole numbers, e.g. 69, 98, 1."
+        ) from None
+    if len(values) % 3:
+        raise ValueError(
+            f"Scans take from, to, step triplets: {len(values)} number(s) "
+            "given, e.g. 69, 98, 1 or 69, 80, 1, 85, 98, 1."
+        )
     numbers: list[int] = []
-    for item in re.split(r"[,\s]+", text.strip()):
-        if not item:
-            continue
-        match = re.fullmatch(r"(\d+)(?:-(\d+)(?::(\d+))?)?", item)
-        if match is None:
-            raise ValueError(
-                f"Cannot read {item!r}: use numbers and ranges such as "
-                "171, 171-177 or 171-177:2."
-            )
-        start = int(match.group(1))
-        stop = int(match.group(2)) if match.group(2) else start
-        step = int(match.group(3)) if match.group(3) else 1
+    for start, stop, step in zip(values[::3], values[1::3], values[2::3]):
         if step < 1:
-            raise ValueError(f"The step in {item!r} must be at least 1.")
+            raise ValueError(
+                f"The step in {start}, {stop}, {step} must be at least 1."
+            )
         if stop < start:
-            raise ValueError(f"The range {item!r} runs backwards.")
+            raise ValueError(
+                f"The triplet {start}, {stop}, {step} runs backwards."
+            )
         numbers.extend(range(start, stop + 1, step))
     return list(dict.fromkeys(numbers))
 
