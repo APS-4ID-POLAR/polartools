@@ -563,3 +563,129 @@ def test_load_dichromesh_grid_scan(monkeypatch, pr_name):
     np.testing.assert_allclose(xi, [0.0, 1.0])
     np.testing.assert_allclose(zl, [[1.0, 5.0]])  # lower retarder setting
     np.testing.assert_allclose(zr, [[4.0, 7.0]])  # (3 + 5) / 2 at x = 0
+
+
+# ---------------------------------------------------------------------------
+# dichro stream series
+# ---------------------------------------------------------------------------
+
+
+def _fake_dichro_catalog(monkeypatch, scans):
+    """Patch load_table/get_type so ``scans`` look like catalog runs.
+
+    ``scans`` maps scan number -> {stream name: DataFrame}.
+    """
+    from polartools import diffraction
+
+    def load_table(scan, source=None, stream="primary", **kwargs):
+        try:
+            return scans[scan][stream]
+        except KeyError:
+            raise ValueError(
+                f"The stream {stream} does not exist in scan {scan}."
+            )
+
+    def get_type(scan_id, source=None, **kwargs):
+        return {"plan_name": "rel_scan", "scan_type": None, "motor0": "mu"}
+
+    monkeypatch.setattr(diffraction, "load_table", load_table)
+    monkeypatch.setattr(diffraction, "get_type", get_type)
+    return object()  # anything that is not a str/SpecDataFile is a catalog
+
+
+def _dichro_scan(n, offset=0.0):
+    import pandas as pd
+
+    x = np.linspace(0.0, 1.0, n)
+    dichro = pd.DataFrame(
+        {
+            "dichro_positioner1": x,
+            "dichro_xas": 1.0 + x + offset,
+            "dichro_xmcd": -x - offset,
+        }
+    )
+    # primary records every point twice, once per helicity
+    primary = pd.DataFrame(
+        {
+            "mu": np.repeat(x, 2),
+            "det": np.arange(2 * n, dtype=float),
+            "temp": np.tile([10.0, 12.0], n) + offset,
+        }
+    )
+    return {"primary": primary, "dichro_monitor": dichro}
+
+
+def test_load_dichro_series_reads_the_dichro_stream(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(5), 2: _dichro_scan(5, offset=1.0)}
+    )
+    x, y, xas, xmcd = load_dichro_series([1, 2, 1], source=cat)
+    assert x.shape == y.shape == xas.shape == xmcd.shape == (2, 5)
+    np.testing.assert_allclose(y[:, 0], [0.0, 1.0])
+    np.testing.assert_allclose(xas[1], 2.0 + np.linspace(0, 1, 5))
+    np.testing.assert_allclose(xmcd[0], -np.linspace(0, 1, 5))
+
+
+def test_load_dichro_series_var_series_from_primary(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(3), 2: _dichro_scan(3, offset=5.0)}
+    )
+    _, y, _, _ = load_dichro_series([1, 2, 1], source=cat, var_series="temp")
+    # primary has two rows per dichro point; they are averaged
+    np.testing.assert_allclose(y, [[11.0] * 3, [16.0] * 3])
+
+
+def test_load_dichro_series_pads_a_short_scan(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(5), 2: _dichro_scan(3)}
+    )
+    x, _, xas, _ = load_dichro_series([1, 2, 1], source=cat)
+    assert xas.shape == (2, 5)
+    assert np.isnan(xas[1, 3:]).all()
+    assert np.isfinite(x).all()  # pcolormesh needs finite coordinates
+
+
+def test_load_dichro_series_rejects_a_scan_without_the_stream(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    scan2 = _dichro_scan(3)
+    del scan2["dichro_monitor"]
+    cat = _fake_dichro_catalog(monkeypatch, {1: _dichro_scan(3), 2: scan2})
+    with pytest.raises(ValueError, match="Scan 2 has no dichro_monitor"):
+        load_dichro_series([1, 2, 1], source=cat)
+
+
+def test_plot_2d_uses_the_dichro_stream_by_default(monkeypatch):
+    from polartools.diffraction import plot_2d
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(5), 2: _dichro_scan(5, offset=1.0)}
+    )
+    plot_2d([1, 2, 1], source=cat, xcut=[0.5], ycut=[1])
+    titles = [a.get_title() for a in plt.gcf().axes if a.get_title()]
+    assert titles == ["XAS, #1-2", "XMCD, #1-2"]
+    plt.close("all")
+
+
+def test_nearest_cut_with_repeated_positions():
+    from xarray import DataArray
+    from polartools.diffraction import _nearest_cut
+
+    # primary of a dichro scan repeats every x, which sel(method="nearest")
+    # cannot index
+    x = np.repeat([0.0, 0.5, 1.0], 2)
+    data = DataArray(
+        np.arange(12.0).reshape(2, 6),
+        dims=("y_label", "x_label"),
+        coords={"x_label": x, "y_label": [0.0, 1.0]},
+    )
+    np.testing.assert_allclose(_nearest_cut(data, "x_label", 0.45), [2.0, 8.0])
+    np.testing.assert_allclose(
+        _nearest_cut(data, "y_label", 0.9), np.arange(6.0, 12.0)
+    )

@@ -6,6 +6,7 @@ Functions to load and process x-ray diffraction data.
     ~load_info
     ~fit_series
     ~load_series
+    ~load_dichro_series
     ~get_type
     ~load_mesh
     ~plot_2d
@@ -28,7 +29,7 @@ from .load_data import (
     collect_meta,
     load_databroker,
 )
-from .master_file import _grid_axis_candidates
+from .master_file import DICHRO_STREAM, _grid_axis_candidates
 from .scan_analysis import PR_ATOL, collect_uniques
 
 # Defined in peak_models, which the scan viewer imports without pyplot, and
@@ -612,6 +613,169 @@ def load_series(
     return datax, datay, dataz, detector, positioner
 
 
+# Fields the beamline writes into the dichro stream (DICHRO_STREAM).
+DICHRO_X_FIELD = "dichro_positioner1"
+DICHRO_XAS_FIELD = "dichro_xas"
+DICHRO_XMCD_FIELD = "dichro_xmcd"
+
+
+def _is_catalog(source):
+    """True for a databroker/tiled source, the only one with named streams."""
+    return not (source is None or isinstance(source, (str, SpecDataFile)))
+
+
+def _load_dichro_table(scan, source=None, **kwargs):
+    """The scan's dichro stream as a table, or None if it has none.
+
+    A dichro scan steps the retarder at every point, so ``primary`` holds
+    each point once per helicity; the beamline reduces those to one XAS and
+    one XMCD value per point and writes them to the dichro stream.
+    """
+    if not _is_catalog(source):
+        return None
+    _kwargs = {k: v for k, v in kwargs.items() if k != "stream"}
+    try:
+        table = load_table(scan, source=source, stream=DICHRO_STREAM, **_kwargs)
+    except (ValueError, KeyError):
+        return None
+    if DICHRO_XAS_FIELD in table and DICHRO_XMCD_FIELD in table:
+        return table
+    return None
+
+
+def _per_point(values, npoints):
+    """Reduce a primary-stream column to one value per dichro point.
+
+    ``primary`` of a dichro scan has a whole number of rows per dichro
+    point (one per helicity); those are averaged. Anything else is
+    reduced to the scan mean.
+    """
+    values = np.asarray(values, dtype=float)
+    if npoints and values.size % npoints == 0:
+        return values.reshape(npoints, -1).mean(axis=1)
+    return np.full(npoints, np.nanmean(values))
+
+
+def _pad_rows(rows, fill):
+    """Stack 1D arrays of unequal length into a 2D array.
+
+    Short rows (an aborted scan) are padded at the end: with NaN where
+    ``fill`` is None, otherwise with their own last value, which keeps
+    pcolormesh coordinates finite while the padded cells stay empty.
+    """
+    width = max(len(r) for r in rows)
+    out = np.empty((len(rows), width))
+    for i, row in enumerate(rows):
+        row = np.asarray(row, dtype=float)
+        out[i, : row.size] = row
+        if fill is None:
+            out[i, row.size :] = np.nan
+        else:
+            out[i, row.size :] = row[-1] if row.size else np.nan
+    return out
+
+
+def load_dichro_series(
+    scan_series,
+    source=None,
+    log=False,
+    var_series=None,
+    **kwargs,
+):
+    """
+    Load the dichro stream of a series of dichro scans for plot_2d.
+
+    Each scan's dichro stream (``dichro_monitor``) holds one XAS and one
+    XMCD value per point, already reduced from the two helicities that
+    ``primary`` records separately. The x axis is ``dichro_positioner1``.
+
+    Parameters
+    ----------
+    scan_series : list
+        start, stop, step, [start2, stop2, step2, ... ,startn, stopn, stepn]
+    source : databroker catalog
+        Only catalogs carry a dichro stream.
+    log : boolean
+        If True, XAS is returned as log10 (XMCD, which changes sign, is not).
+    var_series : string or list, optional
+        As in :func:`load_series`. A field name is read from the dichro
+        stream if it is there, otherwise from ``primary`` averaged to one
+        value per dichro point. A name starting with '#' is read from the
+        baseline. None numbers the scans from zero.
+    kwargs :
+        Passed to the loaders (e.g. query). ``stream`` is ignored.
+
+    Returns
+    -------
+    datax, datay, xas, xmcd : 2D numpy arrays, one row per scan
+        Scans of different lengths are padded with empty (NaN) cells.
+    """
+    if len(scan_series) % 3:
+        raise ValueError(
+            f"expected 3*n={3 * (len(scan_series) // 3)} arguments, got "
+            f"{len(scan_series)}"
+        )
+    _kwargs = {k: v for k, v in kwargs.items() if k != "stream"}
+    rows_x, rows_y, rows_xas, rows_xmcd = [], [], [], []
+    index = 0
+    for series in range(1, len(scan_series), 3):
+        start = scan_series[series - 1]
+        stop = scan_series[series]
+        step = scan_series[series + 1]
+        print("Intervals: {} to {} with step {}".format(start, stop, step))
+        for scan in range(start, stop + 1, step):
+            table = _load_dichro_table(scan, source=source, **_kwargs)
+            if table is None:
+                raise ValueError(
+                    f"Scan {scan} has no {DICHRO_STREAM} stream with "
+                    f"{DICHRO_XAS_FIELD} and {DICHRO_XMCD_FIELD}; it is not "
+                    "a dichro scan. Plot it with dichro_stream=False, or "
+                    "leave it out of the series."
+                )
+            npoints = len(table)
+            if var_series and var_series[0][0] == "#":
+                y = np.full(
+                    npoints,
+                    float(
+                        load_info(
+                            scan, source=source, info=var_series, **_kwargs
+                        )
+                    ),
+                )
+            elif var_series:
+                if var_series in table:
+                    y = np.asarray(table[var_series], dtype=float)
+                else:
+                    primary = load_table(scan, source=source, **_kwargs)
+                    y = _per_point(primary[var_series], npoints)
+            else:
+                y = np.full(npoints, float(index))
+            xas = np.asarray(table[DICHRO_XAS_FIELD], dtype=float)
+            if log:
+                xas = np.log10(np.where(xas == 0, 1, xas))
+            rows_x.append(np.asarray(table[DICHRO_X_FIELD], dtype=float))
+            rows_y.append(y)
+            rows_xas.append(xas)
+            rows_xmcd.append(np.asarray(table[DICHRO_XMCD_FIELD], dtype=float))
+            index += 1
+    return (
+        _pad_rows(rows_x, fill="edge"),
+        _pad_rows(rows_y, fill="edge"),
+        _pad_rows(rows_xas, fill=None),
+        _pad_rows(rows_xmcd, fill=None),
+    )
+
+
+def _nearest_cut(data, dim, pos):
+    """The row/column of ``data`` nearest ``pos`` along ``dim``.
+
+    By index rather than ``sel(method="nearest")``, which needs unique
+    coordinates and fails on a scan that repeats positions.
+    """
+    coord = np.asarray(data[dim].values, dtype=float)
+    return data.isel({dim: int(np.nanargmin(np.abs(coord - pos)))})
+
+
 def get_type(scan_id, source=None, **kwargs):
     """
     get_type returns type of scan and scan parameters.
@@ -970,6 +1134,7 @@ def plot_2d(
     ycut=None,
     plot2=None,
     scale2=None,
+    dichro_stream=None,
     **kwargs,
 ):
     """
@@ -1034,6 +1199,15 @@ def plot_2d(
         plot 1D cuts for y-axis values
     plot2 : list, int
         same as scans. Only z-values are taken. x and y used from scans
+    dichro_stream : boolean or None, optional
+        Series of 1D scans only. If True, read the dichro stream
+        (``dichro_monitor``) of each scan and plot two maps, XAS and XMCD,
+        against ``dichro_positioner1``; ``scale`` sets the XAS limits and
+        ``scale2`` the XMCD limits. detector, monitor and normalize are not
+        used. If None (default), this is done when the first scan has a
+        dichro stream, no ``stream`` kwarg is given and plot2 is not used.
+        If False, ``primary`` is read as before, which for a dichro scan
+        holds each point twice (once per helicity).
     kwargs:
         The necessary kwargs are passed to the loading and fitting functions
         defined by the `source` argument:
@@ -1060,13 +1234,14 @@ def plot_2d(
     scan_info = get_type(
         scan_id=scan_series[0], source=source, detector=detector, **kwargs
     )
-    if (
-        scan_info["plan_name"] == "mesh"
-        or scan_info["plan_name"] == "dichromesh"
-        or scan_info["plan_name"] == "hklmesh"
-        or scan_info["plan_name"] == "grid_scan"
-        or scan_info["plan_name"] == "rel_grid_scan"
-    ):
+    is_mesh = scan_info["plan_name"] in (
+        "mesh",
+        "dichromesh",
+        "hklmesh",
+        "grid_scan",
+        "rel_grid_scan",
+    )
+    if is_mesh:
         if scan_info["scan_type"] == "dichro":
             dichro = True
             (
@@ -1108,6 +1283,27 @@ def plot_2d(
                 )
 
     else:
+        if dichro_stream is None:
+            dichro_stream = (
+                not plot2
+                and "stream" not in kwargs
+                and _load_dichro_table(scan_series[0], source=source, **kwargs)
+                is not None
+            )
+        elif dichro_stream and plot2:
+            raise ValueError("plot2 cannot be combined with dichro_stream.")
+    series_dichro = bool(dichro_stream) and not is_mesh
+    if series_dichro:
+        datax, datay, dataz, dataz2 = load_dichro_series(
+            scan_series,
+            source=source,
+            log=log,
+            var_series=var_series,
+            **kwargs,
+        )
+        positioner = positioner or scan_info["motor0"] or DICHRO_X_FIELD
+        detector = "XAS"
+    elif not is_mesh:
         datax, datay, dataz, detector, positioner = load_series(
             scan_series=scan_series,
             source=source,
@@ -1131,15 +1327,17 @@ def plot_2d(
                 normalize=normalize,
                 **kwargs,
             )
+    pair = bool(plot2) or series_dichro
+    pair_name = "XAS/XMCD" if series_dichro else "sum/diff"
     if bool(xcut) ^ bool(ycut):
         fig = (
             plt.figure(
-                num="Plot_2d - sum/diff - xcut/ycut",
+                num=f"Plot_2d - {pair_name} - xcut/ycut",
                 clear=True,
                 figsize=(15, 4),
                 constrained_layout=True,
             )
-            if plot2
+            if pair
             else plt.figure(
                 num="Plot_2d - xcut/ycut",
                 clear=True,
@@ -1151,7 +1349,7 @@ def plot_2d(
             fig.subplots(
                 ncols=5, gridspec_kw={"width_ratios": [1, 0.05, 1, 0.05, 1]}
             )
-            if plot2
+            if pair
             else fig.subplots(
                 ncols=3, gridspec_kw={"width_ratios": [1, 0.05, 1]}
             )
@@ -1159,12 +1357,12 @@ def plot_2d(
     elif xcut and ycut:
         fig = (
             plt.figure(
-                num="Plot_2d - sum/diff - xcut and ycut",
+                num=f"Plot_2d - {pair_name} - xcut and ycut",
                 clear=True,
                 figsize=(20, 4),
                 constrained_layout=True,
             )
-            if plot2
+            if pair
             else plt.figure(
                 num="Plot_2d - xcut and ycut",
                 clear=True,
@@ -1176,14 +1374,14 @@ def plot_2d(
             fig.subplots(
                 ncols=6, gridspec_kw={"width_ratios": [1, 0.05, 1, 0.05, 1, 1]}
             )
-            if plot2
+            if pair
             else fig.subplots(
                 ncols=4, gridspec_kw={"width_ratios": [1, 0.05, 1, 1]}
             )
         )
-    elif plot2:
+    elif pair:
         fig = plt.figure(
-            num="Plot_2d - sum/diff",
+            num=f"Plot_2d - {pair_name}",
             clear=True,
             figsize=(11, 4),
             constrained_layout=True,
@@ -1282,6 +1480,28 @@ def plot_2d(
             else f", #{scan_series}-#{plot2}"
         )
 
+    z_label2 = z_label
+    if series_dichro:
+        if scale2 is None:
+            scale2 = (
+                np.nanpercentile(dataz2, 1),
+                np.nanpercentile(dataz2, 99),
+            )
+        c1 = ax[2].pcolormesh(
+            datax,
+            datay,
+            dataz2,
+            vmin=float(scale2[0]),
+            vmax=float(scale2[1]),
+            cmap=cmap,
+            shading="auto",
+        )
+        plt.colorbar(c1, cax=ax[3])
+        ax[2].set_xlabel(x_label)
+        ax[2].set_ylabel(y_label)
+        z_label2 = "XMCD"
+        nlabel2 = nlabel
+
     if dichro:
         scale = (np.nanpercentile(dataz2, 1), np.nanpercentile(dataz2, 99))
         vmin = float(scale[0])
@@ -1336,16 +1556,16 @@ def plot_2d(
 
     if len(z_label + nlabel) < 35:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=12)
-        if plot2 or dichro:
-            ax[2].set_title("{}{}".format(z_label, nlabel2), fontsize=12)
+        if plot2 or dichro or series_dichro:
+            ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=12)
     elif len(z_label + nlabel) < 45:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=10)
-        if plot2 or dichro:
-            ax[2].set_title("{}{}".format(z_label, nlabel2), fontsize=10)
+        if plot2 or dichro or series_dichro:
+            ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=10)
     else:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=8)
-        if plot2 or dichro:
-            ax[2].set_title("{}{}".format(z_label, nlabel2), fontsize=8)
+        if plot2 or dichro or series_dichro:
+            ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=8)
     ax[0].set_xlabel(x_label)
     ax[0].set_ylabel(y_label)
     plt.colorbar(c, cax=ax[1])
@@ -1367,19 +1587,28 @@ def plot_2d(
         dims=("y_label", "x_label"),
         coords={"x_label": datax, "y_label": datay},
     )
-    if plot2:
+    if plot2 or series_dichro:
         data2 = DataArray(
-            datazp,
+            datazp if plot2 else dataz2,
             dims=("y_label", "x_label"),
             coords={"x_label": datax, "y_label": datay},
         )
 
+    if series_dichro:
+        twins = {}
+
+        def _twin(axis):
+            if axis not in twins:
+                twins[axis] = axis.twinx()
+                twins[axis].set_ylabel(z_label2)
+            return twins[axis]
+
     if xcut:
-        num = 4 if plot2 else 2
+        num = 4 if pair else 2
         for pos in xcut:
             color = "#{:06x}".format(rng.integers(0, 16777215))
-            test = data.sel(x_label=pos, method="nearest")
-            ax[0].vlines(pos, datay[0], datay[-1], color=color)
+            test = _nearest_cut(data, "x_label", pos)
+            ax[0].vlines(pos, np.nanmin(datay), np.nanmax(datay), color=color)
             ax[num].plot(
                 datay,
                 test,
@@ -1388,7 +1617,7 @@ def plot_2d(
             )
             if plot2:
                 color2 = "#{:06x}".format(rng.integers(0, 16777215))
-                test = data2.sel(x_label=pos, method="nearest")
+                test = _nearest_cut(data2, "x_label", pos)
                 ax[2].vlines(pos, datay[0], datay[-1], color=color2)
                 ax[num].plot(
                     datay,
@@ -1396,29 +1625,57 @@ def plot_2d(
                     color=color2,
                     label=(f"{x_label}={pos} (sum)"),
                 )
+            if series_dichro:
+                ax[2].vlines(
+                    pos, np.nanmin(datay), np.nanmax(datay), color=color
+                )
+                _twin(ax[num]).plot(
+                    datay,
+                    _nearest_cut(data2, "x_label", pos),
+                    color=color,
+                    linestyle="--",
+                    label=f"{x_label}={pos} (XMCD)",
+                )
 
             ax[num].set_xlabel(y_label)
             ax[num].set_ylabel(z_label)
             ax[num].legend(loc=0)
     if ycut:
-        num = 4 if plot2 else 2
+        num = 4 if pair else 2
         if xcut:
             num += 1
         for pos in ycut:
             color = "#{:06x}".format(rng.integers(0, 16777215))
-            test = data.sel(y_label=pos, method="nearest")
-            ax[0].hlines(pos, datax[0], datax[-1], color=color)
+            test = _nearest_cut(data, "y_label", pos)
+            ax[0].hlines(pos, np.nanmin(datax), np.nanmax(datax), color=color)
             ax[num].plot(datax, test, color=color, label=(f"{y_label}={pos}"))
             if plot2:
                 color2 = "#{:06x}".format(rng.integers(0, 16777215))
-                test = data2.sel(y_label=pos, method="nearest")
+                test = _nearest_cut(data2, "y_label", pos)
                 ax[2].hlines(pos, datax[0], datax[-1], color=color2)
                 ax[num].plot(
                     datax, test, color=color2, label=(f"{y_label}={pos} (sum)")
                 )
+            if series_dichro:
+                ax[2].hlines(
+                    pos, np.nanmin(datax), np.nanmax(datax), color=color
+                )
+                _twin(ax[num]).plot(
+                    datax,
+                    _nearest_cut(data2, "y_label", pos),
+                    color=color,
+                    linestyle="--",
+                    label=f"{y_label}={pos} (XMCD)",
+                )
             ax[num].set_xlabel(x_label)
             ax[num].set_ylabel(z_label)
             ax[num].legend(loc=0)
+    if series_dichro:
+        # One legend per cut panel, covering its XAS and XMCD curves.
+        for axis, twin in twins.items():
+            h1, l1 = axis.get_legend_handles_labels()
+            h2, l2 = twin.get_legend_handles_labels()
+            axis.legend(h1 + h2, l1 + l2, loc=0)
 
     plt.show(block=False)
     if output:

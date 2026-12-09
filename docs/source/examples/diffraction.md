@@ -149,6 +149,32 @@ xi, yi, z_low, z_high, x_label, y_label, z_label = load_dichromesh(
 )
 ```
 
+## Series of dichro scans
+
+A dichro 1D scan steps the retarder at every point, so its `primary` stream
+holds each point twice, once per helicity. The beamline also writes a
+`dichro_monitor` stream with one XAS and one XMCD value per point. For a
+series of such scans from a databroker catalog, `plot_2d` reads that stream
+and draws two maps, XAS and XMCD, against `dichro_positioner1`:
+
+```python
+plot_2d([1132, 1135, 1, 1139, 1141, 1], source=cat, ycut=[2])
+
+# The arrays behind it
+from polartools.diffraction import load_dichro_series
+
+x, y, xas, xmcd = load_dichro_series([1132, 1135, 1], source=cat)
+```
+
+This happens automatically when the first scan has a `dichro_monitor`
+stream, unless `plot2` or a `stream` kwarg is given; `dichro_stream=True`
+or `False` forces either way. In this mode `scale` sets the XAS color
+limits and `scale2` the XMCD limits, `log` applies to XAS only, and
+`detector`, `monitor` and `normalize` are not used. Cut panels show XAS on
+the left axis and XMCD (dashed) on the right. Every scan in the series must
+be a dichro scan; a shorter scan (one that was stopped) is padded with empty
+cells.
+
 ## Quick plotting
 
 `load_axes` infers sensible defaults for the positioner/detector/monitor
