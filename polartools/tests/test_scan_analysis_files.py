@@ -729,13 +729,27 @@ def test_read_series_map_rows_by_scan_number(make_master):
     paths = [
         _series_scan(make_master, n, 10.0 + n, offset=n) for n in (3, 1, 2)
     ]
-    m = sa.read_series_map(paths, "det", "mu", monitor_field="mon")
-    assert m["y_name"] == sa.SERIES_SCAN_AXIS
+    m = sa.read_series_map(
+        paths, "det", "mu", monitor_field="mon", parameter=sa.SERIES_SCAN_NUMBER
+    )
+    assert m["y_name"] == "scan number"
     assert m["z"].shape == (3, 5)
     # sorted by Y, which here is the scan number
     np.testing.assert_allclose(m["y"][:, 0], [1.0, 2.0, 3.0])
     np.testing.assert_allclose(m["z"][0], 5 * (np.linspace(0, 1, 5) + 2))
     assert m["averaged"] == 0 and m["skipped"] == []
+
+
+def test_read_series_map_index_in_the_order_given(make_master):
+    # Repeats with nothing stepped between them: 1, 2, 3 as given, which is
+    # also what no parameter at all means.
+    paths = [_series_scan(make_master, n, 10.0, offset=n) for n in (3, 1, 2)]
+    for parameter in ("", sa.SERIES_INDEX):
+        m = sa.read_series_map(paths, "det", "mu", parameter=parameter)
+        assert m["y_name"] == "scan index"
+        np.testing.assert_allclose(m["y"][:, 0], [1.0, 2.0, 3.0])
+        assert [row for row in m["scans"]] == [["00003"], ["00001"], ["00002"]]
+        assert m["averaged"] == 0
 
 
 def test_read_series_map_baseline_parameter_and_repeats(make_master):
@@ -893,3 +907,17 @@ def test_series_parameters_ranks_what_was_stepped(make_master):
     assert {name for name, _ in found} == {"field", "temp"}
     assert dict(found) == {"field": "primary", "temp": "baseline"}
     assert sa.series_parameters(paths[:1]) == []
+
+
+def test_series_parameters_ignores_jitter_near_zero(make_master):
+    # huber_hp_sample_tilt over Kb_comm/NdFeB 210-212: one setting read three
+    # times, with no spread inside any scan.
+    paths = [
+        make_master(
+            f"j_{n:05d}_master.hdf",
+            primary={"mu": np.linspace(0, 1, 5), "det": np.ones(5)},
+            baseline={"tilt": (tilt, tilt)},
+        )
+        for n, tilt in ((1, -0.000301), (2, -0.000303), (3, -0.000303))
+    ]
+    assert sa.series_parameters(paths) == []

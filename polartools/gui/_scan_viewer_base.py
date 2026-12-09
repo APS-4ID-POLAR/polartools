@@ -355,9 +355,11 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   "Parameter" is the Y axis: a field stepped from one scan to the next.
   Its drop-down offers, when opened, the fields of the stream and of the
   baseline that vary across the chosen scans while holding still inside
-  each, most clearly stepped first (:func:`series_parameters`); left empty,
-  Plot 2D takes the first of them, or the one used last if it varies here,
-  and only where nothing varies are the rows labelled by scan number. Any
+  each, most clearly stepped first (:func:`series_parameters`), and after
+  them "(index)", rows 1, 2, 3 in the order given, and "(scan number)";
+  left empty, Plot 2D takes the first field, or the one used last if it
+  varies here, and the index where nothing varies -- repeats of one scan,
+  Kb_comm/NdFeB 210-212. Any
   field can still be typed in, the primary stream's included (averaged
   per point on a reduced stream). Worked out on demand rather than on every
   click, since it reads every file of the series. Scans at the same value
@@ -493,6 +495,8 @@ from ..scan_analysis import PEAK_MIX
 from ..scan_analysis import PEAK_MIX_FIXED
 from ..scan_analysis import PEAK_SHAPES
 from ..scan_analysis import PR_ATOL
+from ..scan_analysis import SERIES_INDEX
+from ..scan_analysis import SERIES_SCAN_NUMBER
 from ..scan_analysis import REDUCE_MONITORS
 from ..scan_analysis import SPLIT_ATOL
 from ..scan_analysis import TEMPERATURE_FIELD
@@ -1173,9 +1177,12 @@ class HdfViewer(QtWidgets.QMainWindow):
             "temperature, a magnet field or a motor.\n"
             "The drop-down lists the fields of the stream (the Fields table)\n"
             "and of the baseline that vary across the chosen scans while\n"
-            "holding still inside each, most clearly stepped first.\n"
-            "Left empty, Plot 2D takes the first of them.\n"
-            "Scans at the same value are averaged into one row."
+            "holding still inside each, most clearly stepped first, then\n"
+            "(index) -- rows 1, 2, 3 in the order of the Scans box -- and\n"
+            "(scan number), for scans with nothing stepped between them.\n"
+            "Left empty, Plot 2D takes the first field that varies, or\n"
+            "(index) when none does.\n"
+            "Scans at the same value of a field are averaged into one row."
         )
         self.parameter_combo.lineEdit().returnPressed.connect(self._plot_series)
         # Baseline names run long (magnet911_ps_target_field); let the box
@@ -6501,15 +6508,24 @@ class HdfViewer(QtWidgets.QMainWindow):
         return candidates
 
     def _preferred_parameter(self, candidates: list[tuple]) -> str:
-        """The one to start on: the last one plotted, if it varies here."""
+        """The one to start on: the last one plotted, if it varies here.
+
+        Failing that the most clearly stepped, and where nothing was stepped
+        at all -- repeats of one scan -- the index, 1, 2, 3.
+        """
         names = [name for name, _source in candidates]
         for name in self._history("series/parameters"):
             if name in names:
                 return name
-        return names[0] if names else ""
+        return names[0] if names else SERIES_INDEX
 
     def _suggest_parameters(self):
-        """Fill the drop-down with what varies across the chosen scans."""
+        """Fill the drop-down with what varies across the chosen scans.
+
+        The fields that were stepped, best first, then -- always, after a
+        separator -- the two axes that need no field: the index and the
+        scan number.
+        """
         try:
             paths = self._series_paths()
         except ValueError as exc:
@@ -6517,22 +6533,29 @@ class HdfViewer(QtWidgets.QMainWindow):
             return
         candidates = self._parameter_candidates(paths)
         current = self.parameter_combo.currentText().strip()
-        names = [name for name, _source in candidates]
-        self.parameter_combo.blockSignals(True)
-        self.parameter_combo.clear()
-        for index, (name, source) in enumerate(candidates):
-            self.parameter_combo.addItem(name)
-            self.parameter_combo.setItemData(
-                index,
-                f"from {source}",
-                QtCore.Qt.ItemDataRole.ToolTipRole,
-            )
-        self.parameter_combo.setEditText(
+        entries = [(name, f"from {source}") for name, source in candidates]
+        fixed = [
+            (SERIES_INDEX, "1, 2, 3, ... in the order of the Scans box"),
+            (SERIES_SCAN_NUMBER, "the scans' own numbers"),
+        ]
+        combo = self.parameter_combo
+        combo.blockSignals(True)
+        combo.clear()
+        for group in (entries, fixed):
+            if group is fixed and entries:
+                combo.insertSeparator(combo.count())
+            for name, tip in group:
+                combo.addItem(name)
+                combo.setItemData(
+                    combo.count() - 1, tip, QtCore.Qt.ItemDataRole.ToolTipRole
+                )
+        names = [name for name, _tip in entries + fixed]
+        combo.setEditText(
             current
             if current in names
             else self._preferred_parameter(candidates)
         )
-        self.parameter_combo.blockSignals(False)
+        combo.blockSignals(False)
         if len(paths) < 2:
             self.status.showMessage(
                 "Choose at least two scans to see what varies across them."
@@ -6540,7 +6563,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         elif not candidates:
             self.status.showMessage(
                 "Nothing in the stream or the baseline was stepped across "
-                "these scans; Plot 2D will label the rows by scan number."
+                "these scans; Plot 2D will number the rows 1, 2, 3 (index)."
             )
         else:
             self.status.showMessage(

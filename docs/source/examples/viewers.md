@@ -75,8 +75,10 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   scan to scan, such as a temperature, a magnet field or a motor. Opening
   the Parameter drop-down lists the fields of the stream and of the baseline
   that vary across the chosen scans (holding still inside each), most
-  clearly stepped first; left empty, Plot 2D takes the first of them. Only
-  if nothing varies are the rows labelled by scan number. **Scans** takes
+  clearly stepped first; left empty, Plot 2D takes the first of them. The
+  list always ends with **(index)** — rows 1, 2, 3 in the order of the
+  Scans box, used when nothing varies, e.g. repeats of one scan — and
+  **(scan number)**. **Scans** takes
   `from, to, step` triplets as `plot_2d` does (`69, 98, 1, 104, 109, 5`);
   selecting scans in the listing writes them into the box, and they join
   its history once Plot 2D is pressed. Clip map scale, Colour and Center on

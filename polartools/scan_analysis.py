@@ -763,9 +763,17 @@ def _dichro_grid_from_cells(
     return [("xas", wrap(xas)), ("xmcd", wrap(xmcd))]
 
 
-# The series map's Y axis when no parameter is named: the scans' own numbers,
-# which say which row is which where an index from zero would not.
-SERIES_SCAN_AXIS = "scan number"
+# Y axes for a series that are not fields, for when nothing was stepped
+# between its scans -- three repeats of one energy scan, 210 to 212 of
+# Kb_comm/NdFeB. Parenthesised so that no field can be called this. The index
+# counts 1, 2, 3 in the order the scans were given, the default; the scan
+# number is the scans' own.
+SERIES_INDEX = "(index)"
+SERIES_SCAN_NUMBER = "(scan number)"
+SERIES_AXIS_LABELS = {
+    SERIES_INDEX: "scan index",
+    SERIES_SCAN_NUMBER: "scan number",
+}
 
 
 def parse_scan_selection(text: str) -> list[int]:
@@ -925,8 +933,10 @@ def read_series_map(
     *x_field* of each scan, the colour *value_field* -- divided by
     *monitor_field*, or ``log(monitor/value)`` with *transmission*, as
     :func:`read_grid` does -- and Y is *parameter*: a field of the stream,
-    of ``primary`` or of the baseline (see :func:`_series_parameter`), or,
-    left empty, the scan number.
+    of ``primary`` or of the baseline (see :func:`_series_parameter`);
+    :data:`SERIES_SCAN_NUMBER` for the scan numbers; or :data:`SERIES_INDEX`
+    -- also what an empty *parameter* means -- for 1, 2, 3 in the order of
+    *paths*, the way plot_2d numbers a series it is given no variable for.
 
     Rows are sorted by their Y so that each cell reaches halfway to its
     neighbours, wherever the scans were in the selection. Scans at the same
@@ -946,7 +956,8 @@ def read_series_map(
     """
     rows = []
     skipped: list[tuple[str, str]] = []
-    for path in paths:
+    parameter = parameter or SERIES_INDEX
+    for index, path in enumerate(paths, start=1):
         wanted = [x_field, value_field]
         if monitor_field:
             wanted.append(monitor_field)
@@ -970,13 +981,15 @@ def read_series_map(
             values = absorption(
                 values, data[monitor_field][:length], transmission
             )
-        if parameter:
+        if parameter == SERIES_INDEX:
+            y = np.full(length, float(index))
+        elif parameter == SERIES_SCAN_NUMBER:
+            y = np.full(length, float(scan_number(path)))
+        else:
             y = _series_parameter(path, parameter, stream, length)
             if y is None:
                 skipped.append((path.name, f"did not record {parameter}"))
                 continue
-        else:
-            y = np.full(length, float(scan_number(path)))
         rows.append(
             (
                 float(np.nanmean(y)) if np.isfinite(y).any() else np.inf,
@@ -991,7 +1004,7 @@ def read_series_map(
         "y": None,
         "z": None,
         "x_name": x_field,
-        "y_name": parameter or SERIES_SCAN_AXIS,
+        "y_name": SERIES_AXIS_LABELS.get(parameter, parameter),
         "scans": [],
         "averaged": 0,
         "skipped": skipped,
@@ -1626,6 +1639,15 @@ def baseline_trend_fields(paths: list[Path]) -> list[str]:
     return fields
 
 
+# The least a field must move across a series to count as stepped, in its
+# own units, whatever its noise says. The noise bar alone is relative to the
+# value, and so all but vanishes near zero: huber_hp_sample_tilt read
+# -0.000301, -0.000303, -0.000303 over scans 210-212 of Kb_comm/NdFeB with no
+# spread inside any of them, which is three readings of one setting and was
+# being offered as the thing they were plotted against.
+SERIES_STEP_MIN = 1e-5
+
+
 def _stepped(readings: list[tuple[float, float]]) -> float | None:
     """How clearly a field was stepped across scans, or ``None`` if not.
 
@@ -1634,11 +1656,12 @@ def _stepped(readings: list[tuple[float, float]]) -> float | None:
     BASELINE_TREND_NOISE of the value, and it must clear BASELINE_TREND_SNR:
     the bar :func:`baseline_trend_fields` sets, so a field held still in
     each scan and moved between them passes, and the scanned motor -- whose
-    spread inside one scan is its whole range -- does not.
+    spread inside one scan is its whole range -- does not. A move under
+    :data:`SERIES_STEP_MIN` is not a step at all.
     """
     values = [value for value, _spread in readings]
     across = max(values) - min(values)
-    if across <= 0.0:
+    if across < SERIES_STEP_MIN:
         return None
     within = max(spread for _value, spread in readings)
     floor = within + BASELINE_TREND_NOISE * max(abs(v) for v in values)

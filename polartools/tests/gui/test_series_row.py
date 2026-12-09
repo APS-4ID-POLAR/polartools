@@ -124,14 +124,29 @@ def test_empty_parameter_takes_what_varies(viewer):
     assert ax.get_ylabel() == "temp"
 
 
-def test_scan_number_only_when_nothing_varies(viewer):
+def test_index_when_nothing_varies(viewer):
+    from polartools.scan_analysis import SERIES_INDEX
+
     _tick(viewer, "mu", "det")
     viewer.series_combo.setEditText("3, 4, 1")  # both at 30 K
     viewer.parameter_combo.setEditText("")
     viewer._plot_series()
+    assert viewer.parameter_combo.currentText() == SERIES_INDEX
     (ax,) = _maps(viewer)
-    assert ax.get_ylabel() == "scan number"
-    assert "2 rows" in ax.get_title()
+    assert ax.get_ylabel() == "scan index"
+    assert "2 rows" in ax.get_title()  # not averaged into one
+
+
+def test_index_can_be_chosen_where_a_field_varies(viewer):
+    from polartools.scan_analysis import SERIES_INDEX
+
+    _tick(viewer, "mu", "det")
+    viewer.series_combo.setEditText("1, 4, 1")
+    viewer.parameter_combo.setEditText(SERIES_INDEX)
+    viewer._plot_series()
+    (ax,) = _maps(viewer)
+    assert ax.get_ylabel() == "scan index"
+    assert "4 rows" in ax.get_title()  # 3 and 4 share 30 K but stay apart
 
 
 def test_listing_click_clears_the_parameter(viewer):
@@ -172,8 +187,9 @@ def test_parameter_dropdown_lists_only_what_varies(viewer):
         for i in range(viewer.parameter_combo.count())
     ]
     # temp was stepped; mu is the scanned motor, mon never moved, and det
-    # moves more inside each scan than between them
-    assert items == ["temp"]
+    # moves more inside each scan than between them. Then, after a
+    # separator, the two axes that need no field.
+    assert items == ["temp", "", "(index)", "(scan number)"]
     assert viewer.parameter_combo.currentText() == "temp"
     tip = viewer.parameter_combo.itemData(0, QtCore.Qt.ItemDataRole.ToolTipRole)
     assert tip == "from baseline"
