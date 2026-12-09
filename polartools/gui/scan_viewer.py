@@ -9,7 +9,7 @@ adds the Combine box for scans that took more than one vortex frame per point
 and offers ``vortex_total_el1`` and ``vortex_total_el7`` as monitors.
 
 The browser itself gains five things, all through the same subclass: bold
-text throughout; a coloured scan number for the scans that need a second
+buttons and headings (see :func:`apply_header_bold`); a coloured scan number for the scans that need a second
 look -- red for a dichro scan and green for a lock-in one, going by the
 ``polarization`` hint the macro wrote, and blue on any other scan that wrote
 more than one vortex frame per point, the sgz softglue layout and the scans
@@ -46,6 +46,7 @@ from pathlib import Path
 from PyQt6 import QtCore
 from PyQt6 import QtGui
 from PyQt6 import QtWidgets
+from matplotlib import rcParams
 
 from . import _scan_viewer_base as _base
 from . import spectrum_viewer
@@ -247,10 +248,58 @@ def _module_global(module, name: str, value):
         setattr(module, name, original)
 
 
+def _bold() -> QtGui.QFont:
+    """Weight alone, nothing else resolved.
+
+    An item given this keeps the table's own family and size, so the coloured
+    scan numbers grow with the text. Made on demand: a QFont wants the
+    application to exist first.
+    """
+    font = QtGui.QFont()
+    font.setBold(True)
+    return font
+
+
+# What the edition draws bold: the controls and the headings, by widget type
+# and by the ``header`` property the base puts on its section titles. The text
+# being read -- tables, fields, values, plain labels -- stays at normal weight.
+HEADER_BOLD_STYLE = (
+    "QPushButton, QToolButton, QHeaderView::section, "
+    'QLabel[header="true"] { font-weight: bold; }'
+)
+
+
+def apply_header_bold(app) -> None:
+    """Bold on buttons and headings only, in Qt widgets and plots alike.
+
+    Replaces bolding everything (:func:`spectrum_viewer.apply_bold_defaults`),
+    which was done for 5K screens before the text could be made larger --
+    Ctrl+= now does that. A stylesheet rather than fonts set on each widget,
+    so a button made later, in a spectrum or image window opened from here,
+    is bold too, and the size still follows the application font. In the
+    plots the titles and axis labels are the headings; ticks and legends are
+    normal. Called at start, not at import, so that importing the module for
+    a test leaves the process's fonts alone.
+    """
+    if app is not None:
+        font = app.font()
+        font.setBold(False)
+        app.setFont(font)
+        app.setStyleSheet(HEADER_BOLD_STYLE)
+    rcParams.update(
+        {
+            "font.weight": "normal",
+            "axes.labelweight": "bold",
+            "axes.titleweight": "bold",
+        }
+    )
+
+
 class SgHdfViewer(_base.HdfViewer):
     """The browser, with dichro, lock-in and softglue scans in colour.
 
-    Their scan numbers are bold, in red, green and blue respectively.
+    Their scan numbers are bold, in red, green and blue respectively; set
+    on the item, since the rest of the table is normal weight.
 
     A subclass and not an edit to ``_scan_viewer_base.py``: that file is what the
     beamline runs every day and stays byte-for-byte identical. Both additions
@@ -284,12 +333,12 @@ class SgHdfViewer(_base.HdfViewer):
         self._listed_names: set[str] = set()
         self._suppress_replot = False
         # Also before super(), so every widget the browser builds is laid out
-        # against the bold font rather than resized under it afterwards.
+        # against the final fonts rather than resized under them afterwards.
         # _base.main() builds the QApplication and calls exec_() itself,
         # with no seam between the two to set a font in -- this constructor is
         # that seam, and it keeps main() as the one place the startup
         # sequence lives.
-        spectrum_viewer.apply_bold_defaults(QtWidgets.QApplication.instance())
+        apply_header_bold(QtWidgets.QApplication.instance())
         super().__init__(*args, **kwargs)
         self._add_auto_refresh_button()
 
@@ -610,12 +659,14 @@ class SgHdfViewer(_base.HdfViewer):
         if hint in POLARIZATION_COLORS:
             color, tip = POLARIZATION_COLORS[hint]
             item.setForeground(QtGui.QBrush(color))
+            item.setFont(_bold())
             item.setToolTip(tip)
             return
         cube = master_file.resolve_spectrum_file(path)
         if cube is None or not mca.is_multi_frame_scan(cube):
             return
         item.setForeground(QtGui.QBrush(SOFTGLUE_COLOR))
+        item.setFont(_bold())
         item.setToolTip(
             "Several vortex frames per point (possible softglue scan).\n"
             "Load its spectrum to split them with Combine."

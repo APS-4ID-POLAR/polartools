@@ -375,6 +375,13 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   outside its own range. The Scans box keeps what was plotted, newest
   first, in QSettings (``series/scans``); ``series/parameters`` remembers
   which parameters were used, to prefer them where they vary again,
+- Ctrl+= (or Ctrl++) and Ctrl+- to make all the text larger or smaller --
+  widgets, table rows and plots together, in steps from 80% to 250% -- and
+  Ctrl+0 to go back to 100%; the size is remembered (QSettings
+  ``font_scale``). For 5K screens, where the default text is hard to read.
+  Under an application stylesheet a font change does not reach widgets
+  already styled, so the sheet is set again with it -- see
+  :meth:`HdfViewer._set_font_scale`,
 - a "Baseline…" button opening a separate window with the
   ``entry/instrument/bluesky/streams/baseline`` stream for one selected file at
   a time, as a before/after table (the baseline stream records each field once
@@ -447,6 +454,7 @@ import numpy as np
 # Before matplotlib, which picks its Qt binding from whatever is already
 # imported -- see the longer note in image_viewer.py.
 from PyQt6 import QtCore
+from PyQt6 import QtGui
 from PyQt6 import QtWidgets
 
 from matplotlib import rcParams
@@ -577,6 +585,31 @@ HKL_TOOLTIP = (
     "axis that moved. Several scans: the first one's."
 )
 HKL_TOOLTIP_SCANS = 20
+# The text sizes Ctrl+= and Ctrl+- step through, relative to the system's,
+# and the QSettings key that remembers the one chosen. Widgets and plots alike
+# -- see HdfViewer._set_font_scale. For 5K screens, where the default text is
+# hard to read.
+FONT_SCALES = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5)
+FONT_SCALE_KEY = "font_scale"
+# The least a table row may be, in pixels, and what it gets beyond the text.
+ROW_MIN_PX = 18
+ROW_PAD_PX = 4
+
+
+def _base_text_sizes(app) -> tuple[float, float]:
+    """The application's own point size and matplotlib's, before any zoom.
+
+    Recorded on the application the first time it is asked, so that a second
+    window -- or a test building one after another -- does not take a size
+    already zoomed for the base and zoom it again.
+    """
+    stored = app.property("polartools_text_sizes")
+    if stored is None:
+        stored = (app.font().pointSizeF(), float(rcParams["font.size"]))
+        app.setProperty("polartools_text_sizes", stored)
+    return tuple(stored)
+
+
 # How many typed scan selections and parameters the 2D series row keeps in
 # its drop-downs, newest first, across sessions (QSettings "series/...").
 SERIES_HISTORY = 20
@@ -852,6 +885,16 @@ def _migrate_settings(settings: QtCore.QSettings):
     settings.sync()
 
 
+def _header_label(label: QtWidgets.QLabel) -> QtWidgets.QLabel:
+    """Mark *label* as a section heading, for a stylesheet to pick out.
+
+    The ``header`` property does nothing by itself; the scan-viewer edition's
+    stylesheet bolds ``QLabel[header="true"]`` along with the buttons.
+    """
+    label.setProperty("header", True)
+    return label
+
+
 class _RefreshingComboBox(QtWidgets.QComboBox):
     """A combo box that asks for its entries just before it opens.
 
@@ -879,8 +922,9 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         # ~/.config/POLAR/scan-viewer.conf on Linux, holding
         # "last_directory" -- see _remember_directory for when it is written
-        # -- and the Plot 2D row's histories, "series/scans" and
-        # "series/parameters" (see _remember).
+        # -- the Plot 2D row's histories, "series/scans" and
+        # "series/parameters" (see _remember), and the text size,
+        # "font_scale" (see _set_font_scale).
         self._settings = QtCore.QSettings("POLAR", "scan-viewer")
         _migrate_settings(self._settings)
         self._directory: Path | None = None
@@ -959,7 +1003,14 @@ class HdfViewer(QtWidgets.QMainWindow):
         # that the listing does not write its own spelling of them back.
         self._syncing_series = False
 
+        self._font_scale = 1.0
         self._build_ui()
+        self._build_zoom_shortcuts()
+        try:
+            remembered_scale = float(self._settings.value(FONT_SCALE_KEY, 1.0))
+        except (TypeError, ValueError):
+            remembered_scale = 1.0
+        self._set_font_scale(remembered_scale, announce=False)
 
         start_dir = initial_directory
         if start_dir is None:
@@ -1023,7 +1074,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         left = QtWidgets.QWidget()
         left_layout = QtWidgets.QVBoxLayout(left)
         left_layout.addWidget(
-            QtWidgets.QLabel("HDF5 files (ctrl/shift-click for several):")
+            _header_label(
+                QtWidgets.QLabel("HDF5 files (ctrl/shift-click for several):")
+            )
         )
         self.file_table = QtWidgets.QTableWidget(0, len(FILE_COLUMNS))
         self.file_table.setHorizontalHeaderLabels(FILE_COLUMNS)
@@ -1095,7 +1148,7 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         stream_row = QtWidgets.QHBoxLayout()
         stream_row.setContentsMargins(0, 0, 0, 0)
-        stream_row.addWidget(QtWidgets.QLabel("Stream:"))
+        stream_row.addWidget(_header_label(QtWidgets.QLabel("Stream:")))
         self.stream_combo = QtWidgets.QComboBox()
         self.stream_combo.setToolTip(
             "Which stream of the scan to plot.\n"
@@ -1106,7 +1159,11 @@ class HdfViewer(QtWidgets.QMainWindow):
         layout.addLayout(stream_row)
 
         layout.addWidget(
-            QtWidgets.QLabel("Fields — X (one), Y (any number), Norm (one):")
+            _header_label(
+                QtWidgets.QLabel(
+                    "Fields — X (one), Y (any number), Norm (one):"
+                )
+            )
         )
         self.field_table = QtWidgets.QTableWidget(0, len(FIELD_COLUMNS))
         self.field_table.setHorizontalHeaderLabels(FIELD_COLUMNS)
@@ -1141,7 +1198,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         """
         row = QtWidgets.QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(QtWidgets.QLabel("Scans:"))
+        row.addWidget(_header_label(QtWidgets.QLabel("Scans:")))
         self.series_combo = QtWidgets.QComboBox()
         self.series_combo.setEditable(True)
         self.series_combo.setInsertPolicy(
@@ -1168,7 +1225,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         row.addWidget(self.series_combo, 2)
 
-        row.addWidget(QtWidgets.QLabel("Parameter:"))
+        row.addWidget(_header_label(QtWidgets.QLabel("Parameter:")))
         self.parameter_combo = _RefreshingComboBox(self._suggest_parameters)
         self.parameter_combo.setEditable(True)
         self.parameter_combo.setInsertPolicy(
@@ -1441,7 +1498,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         # made knowingly -- the controls are two widgets wide and could not
         # go anywhere else without crowding a row that has nothing to give.
         fit_row = QtWidgets.QHBoxLayout()
-        fit_row.addWidget(QtWidgets.QLabel("Fit:"))
+        fit_row.addWidget(_header_label(QtWidgets.QLabel("Fit:")))
         self.shape_combo = QtWidgets.QComboBox()
         self.shape_combo.addItems(list(PEAK_SHAPES))
         self.shape_combo.setToolTip(
@@ -1489,7 +1546,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         # are why that combo is pinned to a width a few lines below rather
         # than left to grow to the longest field name it happens to hold,
         # which would put the row over the 1400 on its own.
-        fit_row.addWidget(QtWidgets.QLabel("Plot:"))
+        fit_row.addWidget(_header_label(QtWidgets.QLabel("Plot:")))
         self.trend_combo = QtWidgets.QComboBox()
         self.trend_combo.addItems(list(TREND_QUANTITIES))
         self.trend_combo.setToolTip(
@@ -1629,7 +1686,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         layout.addWidget(self.plot_split, 1)
 
         layout.addWidget(
-            QtWidgets.QLabel("Peak statistics (per plotted curve):")
+            _header_label(
+                QtWidgets.QLabel("Peak statistics (per plotted curve):")
+            )
         )
         self.stats_table = QtWidgets.QTableWidget(0, len(STATS_COLUMNS))
         self.stats_table.setHorizontalHeaderLabels(STATS_COLUMNS)
@@ -3132,7 +3191,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             self.trend_ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         self.trend_ax.grid(True, alpha=0.3)
         if len(series) > 1:
-            self.trend_ax.legend(fontsize=8)
+            self.trend_ax.legend(fontsize=self._pt(8))
         self.trend_figure.tight_layout()
         self.trend_canvas.draw_idle()
 
@@ -5492,7 +5551,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                     transform=main.transAxes,
                     ha="right",
                     va="top",
-                    fontsize=7,
+                    fontsize=self._pt(7),
                     color="0.45",
                 )
                 # Headroom, so the autoscaled curve stays clear of that note.
@@ -5603,7 +5662,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         top.set_zorder(max(twin.get_zorder() for twin in top_twins) + 1)
         top.patch.set_visible(False)
         if handles:
-            top.legend(handles, labels, fontsize=8, loc="best")
+            top.legend(handles, labels, fontsize=self._pt(8), loc="best")
         self._apply_log_scales()
         if prev_xlim is not None:
             self.ax.set_xlim(prev_xlim)
@@ -5625,7 +5684,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             # that came up empty; the status bar says which of the reasons.
             self.ax.set_title(
                 "Nothing reduced from this selection -- see the status bar.",
-                fontsize=9,
+                fontsize=self._pt(9),
             )
 
         # The gate turns down a fit that does not describe a peak, which
@@ -5825,7 +5884,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         # One map labels itself; several need the heading above them all so
         # that each can say which field it is.
         if len(grids) > 1:
-            self.figure.suptitle(heading, fontsize=9)
+            self.figure.suptitle(heading, fontsize=self._pt(9))
         # A single map is titled on its own axes, which are narrower than the
         # figure by the width of the colour bar, so one long line runs out from
         # over the plot and into the bar's power-of-ten header. The notes go on
@@ -5875,7 +5934,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             main.set_xlabel(grid["x_name"])
             main.set_ylabel(grid["y_name"])
             main.set_title(
-                label if len(grids) > 1 else axes_heading, fontsize=9
+                label if len(grids) > 1 else axes_heading, fontsize=self._pt(9)
             )
             main.grid(False)
             # Side by side the maps share both axes, so only the leftmost
@@ -6086,6 +6145,81 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._size_stats_table(len(rows), per_curve)
 
     # -- Baseline -------------------------------------------------------
+
+    # -- text size ---------------------------------------------------------
+
+    def _build_zoom_shortcuts(self):
+        """Ctrl+= / Ctrl++ larger, Ctrl+- smaller, Ctrl+0 back to normal."""
+        for keys, step in (
+            (QtGui.QKeySequence.StandardKey.ZoomIn, 1),
+            (QtGui.QKeySequence("Ctrl+="), 1),
+            (QtGui.QKeySequence.StandardKey.ZoomOut, -1),
+            (QtGui.QKeySequence("Ctrl+0"), 0),
+        ):
+            shortcut = QtGui.QShortcut(keys, self)
+            shortcut.activated.connect(lambda step=step: self._step_font(step))
+
+    def _step_font(self, step: int):
+        """One size up (1), one down (-1), or back to 100% (0)."""
+        if step == 0:
+            self._set_font_scale(1.0)
+            return
+        nearest = min(
+            range(len(FONT_SCALES)),
+            key=lambda i: abs(FONT_SCALES[i] - self._font_scale),
+        )
+        index = max(0, min(len(FONT_SCALES) - 1, nearest + step))
+        self._set_font_scale(FONT_SCALES[index])
+
+    def _pt(self, size: float) -> float:
+        """A plot text size in points, scaled with the rest of the text."""
+        return size * self._font_scale
+
+    def _size_rows(self):
+        """Table rows tall enough for the current text, and no taller.
+
+        Measured on the application font itself rather than read back off a
+        widget, which takes the new font up only as the change propagates.
+        """
+        metrics = QtGui.QFontMetrics(QtWidgets.QApplication.instance().font())
+        height = max(ROW_MIN_PX, metrics.height() + ROW_PAD_PX)
+        for table in (self.file_table, self.field_table, self.stats_table):
+            table.verticalHeader().setDefaultSectionSize(height)
+        for column, width in enumerate(FILE_COLUMN_WIDTHS):
+            self.file_table.setColumnWidth(
+                column, round(width * self._font_scale)
+            )
+
+    def _set_font_scale(self, scale: float, announce: bool = True):
+        """Size every text -- widgets and plots -- at *scale* times normal.
+
+        The application font carries it to every widget, the Baseline and
+        Metadata windows and the image and spectrum windows included, and
+        matplotlib's base size to every axis drawn from now on; the plot is
+        redrawn at once so that it does not wait for the next change. The
+        weight is left as it is. Remembered in QSettings.
+        """
+        scale = max(FONT_SCALES[0], min(FONT_SCALES[-1], float(scale)))
+        self._font_scale = scale
+        app = QtWidgets.QApplication.instance()
+        base_points, base_mpl = _base_text_sizes(app)
+        font = app.font()
+        font.setPointSizeF(base_points * scale)
+        app.setFont(font)
+        # Under an application stylesheet -- the scan-viewer edition's bold
+        # headings -- widgets already styled keep the font they were given
+        # and setFont alone does not reach them: they stayed at 9 pt in rows
+        # sized for 18. Setting the sheet again restyles every one of them.
+        sheet = app.styleSheet()
+        if sheet:
+            app.setStyleSheet("")
+            app.setStyleSheet(sheet)
+        rcParams["font.size"] = base_mpl * scale
+        self._size_rows()
+        if announce:
+            self._settings.setValue(FONT_SCALE_KEY, scale)
+            self._update_plot()
+            self.status.showMessage(f"Text size {round(scale * 100)}%")
 
     # -- 2D series map ------------------------------------------------------
 
