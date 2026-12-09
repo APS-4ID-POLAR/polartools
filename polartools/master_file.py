@@ -449,6 +449,7 @@ _SCAN_HKL_CACHE: dict[tuple, tuple | None] = {}
 _SCAN_INFO_CACHE: dict[tuple, dict] = {}
 _REDUCE_CACHE: dict[tuple, list[str]] = {}
 _BASELINE_CACHE: dict[tuple, dict[str, tuple[float, float]]] = {}
+_STREAM_STATS_CACHE: dict[tuple, dict[str, tuple[float, float]]] = {}
 
 
 def scan_hkl(path: Path):
@@ -1179,6 +1180,53 @@ def _baseline_numbers(path: Path) -> dict[str, tuple[float, float]]:
     if key is not None:
         _BASELINE_CACHE[key] = numbers
     return numbers
+
+
+def stream_statistics(
+    path: Path, stream: str = PRIMARY_STREAM
+) -> dict[str, tuple[float, float]]:
+    """Mean and spread (max - min) of every 1-D numeric field of *stream*.
+
+    What a scan says about each of its fields as a whole: where it sat, and
+    how far it moved while the scan ran -- the stream's answer to the
+    before/after pair :func:`_baseline_numbers` keeps, and ranked the same
+    way by :func:`polartools.scan_analysis.series_parameters`. Only 1-D
+    numeric ``value`` datasets are read, by shape before contents, so an
+    area detector's frames are never loaded. Fields with no finite value
+    are left out. Remembered per (path, mtime, size, stream); ``OSError``
+    gives ``{}``.
+    """
+    path = Path(path)
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime, stat.st_size, stream)
+    except OSError:
+        key = None
+    if key is not None and key in _STREAM_STATS_CACHE:
+        return _STREAM_STATS_CACHE[key]
+    stats: dict[str, tuple[float, float]] = {}
+    try:
+        with h5py.File(path, "r") as f:
+            group = f.get(f"{STREAMS_PATH}/{stream}")
+            for name in group.keys() if group is not None else ():
+                item = group[name]
+                if not isinstance(item, h5py.Group) or "value" not in item:
+                    continue
+                value = item["value"]
+                if value.ndim != 1 or value.dtype.kind not in "biuf":
+                    continue
+                data = np.asarray(value[()], dtype=float)
+                data = data[np.isfinite(data)]
+                if data.size:
+                    stats[name] = (
+                        float(data.mean()),
+                        float(data.max() - data.min()),
+                    )
+    except OSError:
+        stats = {}
+    if key is not None:
+        _STREAM_STATS_CACHE[key] = stats
+    return stats
 
 
 def baseline_values(path: Path, fields: tuple[str, ...]) -> dict[str, float]:

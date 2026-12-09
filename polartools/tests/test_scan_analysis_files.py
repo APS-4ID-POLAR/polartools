@@ -852,3 +852,44 @@ def test_format_scan_selection_round_trips():
     for numbers, text in cases.items():
         assert sa.format_scan_selection(numbers) == text
         assert sa.parse_scan_selection(text) == sorted(set(numbers))
+
+
+def test_stream_statistics_reads_1d_numbers_only(make_master):
+    from polartools.master_file import stream_statistics
+
+    path = make_master(
+        primary={
+            "mu": [0.0, 1.0, 2.0],
+            "frames": np.zeros((3, 4, 4)),  # an area detector: never read
+            "T": [10.0, np.nan, 12.0],
+        }
+    )
+    stats = stream_statistics(path)
+    assert set(stats) == {"mu", "T"}
+    assert stats["mu"] == (1.0, 2.0)
+    assert stats["T"] == (11.0, 2.0)
+
+
+def test_series_parameters_ranks_what_was_stepped(make_master):
+    paths = []
+    for n in range(1, 5):
+        x = np.linspace(0.0, 1.0, 5)
+        paths.append(
+            make_master(
+                f"p_{n:05d}_master.hdf",
+                primary={
+                    "mu": x,  # the scanned motor: moves inside every scan
+                    "field": np.full(5, 0.5 * n),  # stepped, in the stream
+                    "det": x * n,
+                },
+                baseline={
+                    "temp": (10.0 * n, 10.0 * n + 0.01),  # stepped
+                    "slit": (1.0, 1.0),  # never moved
+                    "drift": (n * 1e-6, n * 1e-6 + 1.0),  # moves within
+                },
+            )
+        )
+    found = sa.series_parameters(paths)
+    assert {name for name, _ in found} == {"field", "temp"}
+    assert dict(found) == {"field": "primary", "temp": "baseline"}
+    assert sa.series_parameters(paths[:1]) == []

@@ -71,21 +71,21 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
 - **Plot 2D** — the row under the field table stacks a series of 1D scans
   into a colour map in the main plot, drawn like a grid scan: one row per
   scan, X the ticked X field, the colour each ticked Y field (normalized as
-  in the plot), and Y the **Parameter** — a field of the stream, of
-  `primary` or of the baseline, such as a temperature or a field stepped
-  from scan to scan, or the scan number when left empty. **Scans** takes
-  `from, to, step` triplets as `plot_2d` does (`69, 98, 1, 104, 109, 5`),
-  or the selection in the listing when empty; selecting scans in the
-  listing writes them into the box, and they join the history once Plot 2D
-  is pressed. Clip map scale, Colour and
-  Center on 0 apply as to any map, changing the ticks redraws it, and
-  clicking a scan in the listing goes back to plotting the selection. Both
-  boxes remember what was plotted, from one session to the next, and the
-  Parameter drop-down also offers the baseline fields that change across
-  the chosen scans. Scans at the same parameter value (to 0.1% of its
-  span) are averaged into one row; relative scans centred in different
-  places share one X axis. On `dichro_monitor` this maps XAS and XMCD.
-  Like `plot_2d` for a series, but read from the master files.
+  in the plot), and Y the **Parameter** — the field that was stepped from
+  scan to scan, such as a temperature, a magnet field or a motor. Opening
+  the Parameter drop-down lists the fields of the stream and of the baseline
+  that vary across the chosen scans (holding still inside each), most
+  clearly stepped first; left empty, Plot 2D takes the first of them. Only
+  if nothing varies are the rows labelled by scan number. **Scans** takes
+  `from, to, step` triplets as `plot_2d` does (`69, 98, 1, 104, 109, 5`);
+  selecting scans in the listing writes them into the box, and they join
+  its history once Plot 2D is pressed. Clip map scale, Colour and Center on
+  0 apply as to any map, changing the ticks redraws it, and clicking a scan
+  in the listing goes back to plotting the selection. Scans at the same
+  parameter value (to 0.1% of its span) are averaged into one row; relative
+  scans centred in different places share one X axis. On `dichro_monitor`
+  this maps XAS and XMCD. Like `plot_2d` for a series, but read from the
+  master files.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
   be left open during a run. A scan whose file is still being written gets a
   row with blank cells rather than being dropped.

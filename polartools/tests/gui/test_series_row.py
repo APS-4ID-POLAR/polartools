@@ -109,8 +109,35 @@ def test_empty_scans_box_uses_the_selection(viewer):
     viewer.series_combo.setEditText("")
     viewer._plot_series()
     (ax,) = _maps(viewer)
-    assert "4 rows" in ax.get_title()
+    assert ax.get_ylabel() == "temp"  # picked: the one field that varies
+    assert "3 rows" in ax.get_title()
     assert viewer._history("series/scans") == []
+
+
+def test_empty_parameter_takes_what_varies(viewer):
+    _tick(viewer, "mu", "det")
+    viewer.series_combo.setEditText("1, 4, 1")
+    viewer.parameter_combo.setEditText("")
+    viewer._plot_series()
+    assert viewer.parameter_combo.currentText() == "temp"
+    (ax,) = _maps(viewer)
+    assert ax.get_ylabel() == "temp"
+
+
+def test_scan_number_only_when_nothing_varies(viewer):
+    _tick(viewer, "mu", "det")
+    viewer.series_combo.setEditText("3, 4, 1")  # both at 30 K
+    viewer.parameter_combo.setEditText("")
+    viewer._plot_series()
+    (ax,) = _maps(viewer)
+    assert ax.get_ylabel() == "scan number"
+    assert "2 rows" in ax.get_title()
+
+
+def test_listing_click_clears_the_parameter(viewer):
+    viewer.parameter_combo.setEditText("temp")
+    viewer.file_table.selectRow(1)
+    assert viewer.parameter_combo.currentText() == ""
 
 
 def test_unlisted_scan_and_bad_text_are_reported(viewer):
@@ -134,14 +161,22 @@ def test_nothing_usable_falls_back_to_the_selection(viewer):
     assert viewer._history("series/scans") == []
 
 
-def test_parameter_suggestions_list_moving_baseline_fields(viewer):
+def test_parameter_dropdown_lists_only_what_varies(viewer):
+    from PyQt6 import QtCore
+
     viewer.series_combo.setEditText("1, 4, 1")
-    viewer._suggest_parameters()
+    viewer.parameter_combo.showPopup()  # the list is worked out on opening
+    viewer.parameter_combo.hidePopup()
     items = [
         viewer.parameter_combo.itemText(i)
         for i in range(viewer.parameter_combo.count())
     ]
-    assert "temp" in items
+    # temp was stepped; mu is the scanned motor, mon never moved, and det
+    # moves more inside each scan than between them
+    assert items == ["temp"]
+    assert viewer.parameter_combo.currentText() == "temp"
+    tip = viewer.parameter_combo.itemData(0, QtCore.Qt.ItemDataRole.ToolTipRole)
+    assert tip == "from baseline"
 
 
 def test_listing_selection_fills_the_box_but_not_the_history(viewer):

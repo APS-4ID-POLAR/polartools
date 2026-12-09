@@ -352,17 +352,24 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   scans in the listing writes them into the box in that form (see
   :func:`format_scan_selection`); the history takes them only when Plot 2D
   is pressed, so browsing does not fill it.
-  "Parameter" is the Y axis: a field of the stream, of primary (averaged
-  per point on a reduced stream) or of the baseline, or the scan number
-  when empty. Scans at the same value -- to 0.1% of the parameter's span,
-  since a readback never repeats exactly -- are averaged into one row:
+  "Parameter" is the Y axis: a field stepped from one scan to the next.
+  Its drop-down offers, when opened, the fields of the stream and of the
+  baseline that vary across the chosen scans while holding still inside
+  each, most clearly stepped first (:func:`series_parameters`); left empty,
+  Plot 2D takes the first of them, or the one used last if it varies here,
+  and only where nothing varies are the rows labelled by scan number. Any
+  field can still be typed in, the primary stream's included (averaged
+  per point on a reduced stream). Worked out on demand rather than on every
+  click, since it reads every file of the series. Scans at the same value
+  -- to 0.1% of the parameter's span, since a readback never repeats
+  exactly -- are averaged into one row:
   GdTiBi 69-98 are 30 dichro scans at two fields, which as rows of their
   own have no height to draw in, and Kb_comm/NdFeB 634-646 read huber_hp_z
   from 0.899595 to 0.899620 at one setting. Relative scans centred in
   different places share one X axis spanning them all, each row blank
-  outside its own range. Both boxes keep what was plotted, newest first, in
-  QSettings (``series/scans``, ``series/parameters``), and typing a
-  selection offers the baseline fields that change across it as parameters,
+  outside its own range. The Scans box keeps what was plotted, newest
+  first, in QSettings (``series/scans``); ``series/parameters`` remembers
+  which parameters were used, to prefer them where they vary again,
 - a "Baseline…" button opening a separate window with the
   ``entry/instrument/bluesky/streams/baseline`` stream for one selected file at
   a time, as a before/after table (the baseline stream records each field once
@@ -524,6 +531,7 @@ from ..scan_analysis import reduce_dichro
 from ..scan_analysis import reduce_lockin
 from ..scan_analysis import same_grid
 from ..scan_analysis import series_grid
+from ..scan_analysis import series_parameters
 from ..scan_analysis import scan_groups
 from ..scan_analysis import stack_mean
 from ..scan_analysis import stack_stats
@@ -830,6 +838,23 @@ def _migrate_settings(settings: QtCore.QSettings):
     settings.sync()
 
 
+class _RefreshingComboBox(QtWidgets.QComboBox):
+    """A combo box that asks for its entries just before it opens.
+
+    For a list that is worth working out only when somebody looks at it:
+    the Plot 2D parameters are read from every file of the series, a second
+    or two on /gdata, which a click in the listing should not have to pay.
+    """
+
+    def __init__(self, refresh, parent=None):
+        super().__init__(parent)
+        self._refresh = refresh
+
+    def showPopup(self):
+        self._refresh()
+        super().showPopup()
+
+
 class HdfViewer(QtWidgets.QMainWindow):
     """Directory-of-HDF5-files browser with a primary-stream plot and baseline table."""
 
@@ -1131,28 +1156,26 @@ class HdfViewer(QtWidgets.QMainWindow):
             "Every selection plotted is kept in the drop-down."
         )
         self.series_combo.lineEdit().returnPressed.connect(self._plot_series)
-        self.series_combo.lineEdit().editingFinished.connect(
-            self._suggest_parameters
-        )
         row.addWidget(self.series_combo, 2)
 
         row.addWidget(QtWidgets.QLabel("Parameter:"))
-        self.parameter_combo = QtWidgets.QComboBox()
+        self.parameter_combo = _RefreshingComboBox(self._suggest_parameters)
         self.parameter_combo.setEditable(True)
         self.parameter_combo.setInsertPolicy(
             QtWidgets.QComboBox.InsertPolicy.NoInsert
         )
-        self.parameter_combo.addItems(self._history("series/parameters"))
-        self.parameter_combo.setCurrentIndex(-1)
-        self.parameter_combo.lineEdit().setPlaceholderText("scan number")
+        self.parameter_combo.lineEdit().setPlaceholderText(
+            "▾ what varies across the scans"
+        )
         self.parameter_combo.setToolTip(
-            "What the rows are plotted against (the map's Y axis): a field\n"
-            "of the stream, of primary, or of the baseline -- a temperature,\n"
-            "a field, a motor stepped from scan to scan.\n"
-            "Empty: the scan number.\n"
-            "Scans at the same value are averaged into one row.\n"
-            "The drop-down lists the parameters used before, then the\n"
-            "baseline fields that change across the chosen scans."
+            "What the rows are plotted against -- the map's Y axis: a field\n"
+            "that was stepped from one scan to the next, such as a\n"
+            "temperature, a magnet field or a motor.\n"
+            "The drop-down lists the fields of the stream (the Fields table)\n"
+            "and of the baseline that vary across the chosen scans while\n"
+            "holding still inside each, most clearly stepped first.\n"
+            "Left empty, Plot 2D takes the first of them.\n"
+            "Scans at the same value are averaged into one row."
         )
         self.parameter_combo.lineEdit().returnPressed.connect(self._plot_series)
         # Baseline names run long (magnet911_ps_target_field); let the box
@@ -6454,20 +6477,76 @@ class HdfViewer(QtWidgets.QMainWindow):
             raise ValueError(f"Scan(s) {shown}{more} not in this directory.")
         return paths
 
+    def _parameter_candidates(self, paths: list[Path]) -> list[tuple]:
+        """What *paths* could be plotted against, best first, remembered.
+
+        ``(name, source)`` pairs from :func:`series_parameters` for the
+        stream on show. Kept for the last series and stream asked about, so
+        opening the drop-down again, or pressing Plot 2D after it, does not
+        read every file a second time.
+        """
+        stream = self.stream_combo.currentText() or PRIMARY_STREAM
+        key = (tuple(str(path) for path in paths), stream)
+        cached = getattr(self, "_parameter_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        QtWidgets.QApplication.setOverrideCursor(
+            QtCore.Qt.CursorShape.WaitCursor
+        )
+        try:
+            candidates = series_parameters(paths, stream)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        self._parameter_cache = (key, candidates)
+        return candidates
+
+    def _preferred_parameter(self, candidates: list[tuple]) -> str:
+        """The one to start on: the last one plotted, if it varies here."""
+        names = [name for name, _source in candidates]
+        for name in self._history("series/parameters"):
+            if name in names:
+                return name
+        return names[0] if names else ""
+
     def _suggest_parameters(self):
-        """Offer the baseline fields that change across the chosen scans."""
+        """Fill the drop-down with what varies across the chosen scans."""
         try:
             paths = self._series_paths()
-        except ValueError:
+        except ValueError as exc:
+            self.status.showMessage(str(exc))
             return
-        history = self._history("series/parameters")
-        moving = [f for f in baseline_trend_fields(paths) if f not in history]
-        current = self.parameter_combo.currentText()
+        candidates = self._parameter_candidates(paths)
+        current = self.parameter_combo.currentText().strip()
+        names = [name for name, _source in candidates]
         self.parameter_combo.blockSignals(True)
         self.parameter_combo.clear()
-        self.parameter_combo.addItems(history + moving)
-        self.parameter_combo.setEditText(current)
+        for index, (name, source) in enumerate(candidates):
+            self.parameter_combo.addItem(name)
+            self.parameter_combo.setItemData(
+                index,
+                f"from {source}",
+                QtCore.Qt.ItemDataRole.ToolTipRole,
+            )
+        self.parameter_combo.setEditText(
+            current
+            if current in names
+            else self._preferred_parameter(candidates)
+        )
         self.parameter_combo.blockSignals(False)
+        if len(paths) < 2:
+            self.status.showMessage(
+                "Choose at least two scans to see what varies across them."
+            )
+        elif not candidates:
+            self.status.showMessage(
+                "Nothing in the stream or the baseline was stepped across "
+                "these scans; Plot 2D will label the rows by scan number."
+            )
+        else:
+            self.status.showMessage(
+                f"{len(candidates)} field(s) vary across these "
+                f"{len(paths)} scans, most clearly stepped first."
+            )
 
     def _plot_series(self):
         """Show the series the row describes as a map in the main plot."""
@@ -6488,6 +6567,11 @@ class HdfViewer(QtWidgets.QMainWindow):
             )
             return
         parameter = self.parameter_combo.currentText().strip()
+        if not parameter:
+            parameter = self._preferred_parameter(
+                self._parameter_candidates(paths)
+            )
+            self.parameter_combo.setEditText(parameter)
         self._series_request = {"paths": paths, "parameter": parameter}
         # A series is a map; the button would otherwise have it drawn as
         # curves straight away if it was last left off for a 1D scan.
@@ -6510,7 +6594,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         Ends a series map, and writes the selected scans into the Scans box
         as ``from, to, step`` triplets, ready to be stacked or edited. Into
         the box only: the history takes what is plotted, so it is written
-        when Plot 2D is pressed, not on every click.
+        when Plot 2D is pressed, not on every click. The parameter is
+        cleared, what varied across the last scans being no guide to these;
+        it is chosen again when Plot 2D or the drop-down asks.
         """
         self._series_request = None
         numbers = []
@@ -6522,6 +6608,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.series_combo.blockSignals(True)
         self.series_combo.setEditText(format_scan_selection(numbers))
         self.series_combo.blockSignals(False)
+        self.parameter_combo.setEditText("")
 
     def _series_grids(
         self,

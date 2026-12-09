@@ -47,6 +47,7 @@ from .master_file import reduce_mode
 from .master_file import scan_number
 from .master_file import scan_tags
 from .master_file import stream_fields
+from .master_file import stream_statistics
 
 
 # numpy 2 renamed trapz to trapezoid and removed the old spelling. Nothing
@@ -1623,6 +1624,62 @@ def baseline_trend_fields(paths: list[Path]) -> list[str]:
     fields = [name for _score, name in scored]
     _TREND_FIELD_CACHE[key] = fields
     return fields
+
+
+def _stepped(readings: list[tuple[float, float]]) -> float | None:
+    """How clearly a field was stepped across scans, or ``None`` if not.
+
+    *readings* is one ``(value, spread within the scan)`` per scan. The
+    score is the move across the scans over the larger of that spread and
+    BASELINE_TREND_NOISE of the value, and it must clear BASELINE_TREND_SNR:
+    the bar :func:`baseline_trend_fields` sets, so a field held still in
+    each scan and moved between them passes, and the scanned motor -- whose
+    spread inside one scan is its whole range -- does not.
+    """
+    values = [value for value, _spread in readings]
+    across = max(values) - min(values)
+    if across <= 0.0:
+        return None
+    within = max(spread for _value, spread in readings)
+    floor = within + BASELINE_TREND_NOISE * max(abs(v) for v in values)
+    if floor <= 0.0:
+        return np.inf
+    score = across / floor
+    return score if score > BASELINE_TREND_SNR else None
+
+
+def series_parameters(
+    paths: list[Path], stream: str = PRIMARY_STREAM
+) -> list[tuple[str, str]]:
+    """What a series of scans could be plotted against, best first.
+
+    The fields of *stream* and of the baseline that were stepped from one
+    scan to the next -- held still inside each, moved between them -- as
+    ``(name, source)``, source being *stream* or ``"baseline"``. Both are
+    scored alike (see :func:`_stepped`) and merged by score, so whichever
+    motor was deliberately driven leads wherever it was recorded. A name in
+    both is offered once, from the stream, which is read point by point.
+    Fewer than two scans gives ``[]``.
+    """
+    paths = list(paths)
+    if len(paths) < 2:
+        return []
+    scored: dict[str, tuple[float, str]] = {}
+    baselines = [_baseline_numbers(path) for path in paths]
+    for name in set(baselines[0]).intersection(*baselines[1:]):
+        pairs = [reading[name] for reading in baselines]
+        if not all(np.isfinite(a) and np.isfinite(b) for a, b in pairs):
+            continue
+        score = _stepped([((a + b) / 2.0, abs(b - a)) for a, b in pairs])
+        if score is not None:
+            scored[name] = (score, "baseline")
+    streams = [stream_statistics(path, stream) for path in paths]
+    for name in set(streams[0]).intersection(*streams[1:]):
+        score = _stepped([reading[name] for reading in streams])
+        if score is not None:
+            scored[name] = (score, stream)
+    ranked = sorted(scored.items(), key=lambda item: (-item[1][0], item[0]))
+    return [(name, source) for name, (_score, source) in ranked]
 
 
 def lockin_groups(paths: list[Path]) -> list[list[Path]]:
