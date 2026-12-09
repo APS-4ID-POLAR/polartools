@@ -523,6 +523,32 @@ def _dwell(seconds: np.ndarray) -> float | None:
     return float(values[np.argmax(counts)])
 
 
+def _stream_rows(group) -> int:
+    """Rows in a stream, from the shape of its first field: no data read."""
+    for name in group:
+        item = group[name]
+        if isinstance(item, h5py.Group) and "value" in item:
+            return int(item["value"].shape[0]) if item["value"].ndim else 1
+    return 0
+
+
+def _recorded_points(f) -> int:
+    """How many of the planned points the open master file *f* holds.
+
+    Counted in the plan's own points, so it can stand beside "num_points":
+    ``dichro_monitor`` where the scan has it, one row per energy or
+    position, since ``primary`` holds two or four of each there (one per
+    helicity, and field) -- Kb_comm/NdFeB 218, 861 positions, is 1722 rows
+    of primary and 861 of dichro_monitor. Everywhere else, primary's rows.
+    A scan stopped before its first point has no primary at all: 0.
+    """
+    reduced = f.get(f"{STREAMS_PATH}/{DICHRO_STREAM}")
+    if reduced is not None:
+        return _stream_rows(reduced)
+    primary = f.get(PRIMARY_PATH)
+    return _stream_rows(primary) if primary is not None else 0
+
+
 def read_scan_info(path: Path) -> dict:
     """What the scan was: plan, points, motors and the range they covered.
 
@@ -563,6 +589,8 @@ def read_scan_info(path: Path) -> dict:
         "started": "",
         "plan_args": "",
         "uid": "",
+        # How many of "points" the file holds -- see _recorded_points.
+        "recorded": None,
     }
     try:
         with h5py.File(path, "r") as f:
@@ -597,6 +625,8 @@ def read_scan_info(path: Path) -> dict:
                 info["plan_args"] = _meta_text(meta, "plan_args")
                 info["uid"] = _meta_text(meta, "run_start_uid")
 
+            if info["is_scan"]:
+                info["recorded"] = _recorded_points(f)
             primary = f.get(PRIMARY_PATH)
             if primary is not None:
                 for motor in info["motors"]:

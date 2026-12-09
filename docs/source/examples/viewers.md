@@ -97,6 +97,8 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   it, and Ctrl+0 goes back to normal. The
   size is remembered between sessions. Buttons and headings are bold; the
   rest, the plots included, is normal weight.
+- **Pts** in the listing shows the planned points, and for a scan stopped
+  early how many were recorded: `13/89`, or `16/101x101` for a grid.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
   be left open during a run. A scan whose file is still being written gets a
   row with blank cells rather than being dropped.

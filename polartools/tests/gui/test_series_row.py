@@ -338,3 +338,17 @@ def test_log_buttons_on_a_map(viewer):
     viewer.file_table.selectRow(0)
     assert viewer.log_x_btn.isEnabled() and viewer.log_x_btn.isChecked()
     assert viewer.ax.get_xscale() == "log"
+
+
+def test_points_cell():
+    from polartools.gui._scan_viewer_base import points_cell
+
+    def info(points, recorded, shape=()):
+        return {"points": points, "recorded": recorded, "shape": list(shape)}
+
+    assert points_cell(info("89", 13)) == "13/89"  # stopped early
+    assert points_cell(info("89", 89)) == "89"  # complete
+    assert points_cell(info("10201", 16, (101, 101))) == "16/101x101"
+    assert points_cell(info("861", 861, (21, 41))) == "21x41"
+    assert points_cell(info("", None)) == ""  # flyscan: nothing planned
+    assert points_cell(info("41", 0)) == "0/41"

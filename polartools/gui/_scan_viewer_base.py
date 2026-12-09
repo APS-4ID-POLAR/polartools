@@ -4,7 +4,8 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
 (``callbacks/nexus_data_file_writer.py``), this shows:
 
 - a scan listing on the left -- one row per scan giving its number, plan,
-  motor, range, points and count time -- filled in as the directory is listed,
+  motor, range, points (``13/89`` for one stopped after 13 of its 89 --
+  see :func:`points_cell`) and count time -- filled in as the directory is listed,
   without having to select anything. Only files carrying Bluesky scan metadata
   are listed; the detector image files, whether beside the masters or in a
   per-detector subdirectory, are not. Every column can be
@@ -706,7 +707,7 @@ FILE_COLUMNS = [
 # Starting widths. Every column is user-resizable from here; the motor name is
 # the one that can run long, so it starts wide and is elided rather than
 # allowed to shove the other columns aside.
-FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 40, 66]
+FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 64, 66]
 # Asked of the list rather than written down, so that inserting a column moves
 # them instead of leaving one quietly pointing at its neighbour.
 IMAGE_COLUMN = FILE_COLUMNS.index("Img")
@@ -751,6 +752,29 @@ def log_color_norm(z, low, high, signed: bool):
     vmin = low if low is not None and low > 0 else float(positive.min())
     vmax = high if high is not None and high > vmin else float(positive.max())
     return LogNorm(vmin=vmin, vmax=max(vmax, vmin * (1 + 1e-9)))
+
+
+def points_cell(info: dict) -> str:
+    """The Pts cell: the planned points, and how many were recorded.
+
+    ``13/89`` for a scan stopped after 13 of its 89 points -- the planned
+    number alone made Felix_26-3 114-119, stopped after 9 to 15 points
+    each, look like complete 89-point scans -- and the planned number
+    alone for a complete one. A grid gives its raster, ``16/101x101``.
+    """
+    planned = (
+        "x".join(str(n) for n in info["shape"])
+        if len(info["shape"]) == 2
+        else str(info["points"])
+    )
+    recorded = info.get("recorded")
+    try:
+        total = int(info["points"])
+    except (TypeError, ValueError):
+        return planned
+    if recorded is not None and recorded < total:
+        return f"{recorded}/{planned}"
+    return planned
 
 
 def axis_edges(values: np.ndarray) -> np.ndarray:
@@ -1937,9 +1961,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             info["plan"],
             motors,
             span,
-            "x".join(str(n) for n in info["shape"])
-            if len(info["shape"]) == 2
-            else str(info["points"]),
+            points_cell(info),
             "" if info["count_time"] is None else f"{info['count_time']:.6g}",
         ]
 
