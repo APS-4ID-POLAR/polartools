@@ -617,9 +617,8 @@ class SgHdfViewer(_base.HdfViewer):
             return
         item.setForeground(QtGui.QBrush(SOFTGLUE_COLOR))
         item.setToolTip(
-            "More than one vortex frame per scan point: a potential sgz\n"
-            "softglue scan. Load its spectrum to split the frames into\n"
-            "odd and even with the Combine box."
+            "Several vortex frames per point (possible softglue scan).\n"
+            "Load its spectrum to split them with Combine."
         )
 
     def _scan_count(self) -> int:
@@ -670,12 +669,8 @@ class SgHdfViewer(_base.HdfViewer):
         self.auto_btn = QtWidgets.QPushButton("Auto refresh")
         self.auto_btn.setCheckable(True)
         self.auto_btn.setToolTip(
-            f"Look for new scans every {REFRESH_INTERVAL_MS // 1000} s and add\n"
-            "them to the list, scrolling down to follow them if the list is\n"
-            "already at the bottom. Nothing is selected or plotted.\n"
-            "A scan whose file is still being written is listed with its\n"
-            "number alone; the rest of its row fills in when the file is\n"
-            "complete."
+            f"Add new scans to the list every {REFRESH_INTERVAL_MS // 1000} s.\n"
+            "Nothing is selected or plotted."
         )
         self.auto_btn.toggled.connect(self._toggle_auto_refresh)
         row.insertWidget(row.indexOf(self.image_btn), self.auto_btn)
