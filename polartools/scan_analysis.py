@@ -804,6 +804,32 @@ def parse_scan_selection(text: str) -> list[int]:
     return list(dict.fromkeys(numbers))
 
 
+def format_scan_selection(numbers) -> str:
+    """Scan numbers as ``from, to, step`` triplets, for the Scans box.
+
+    The inverse of :func:`parse_scan_selection`, in the shortest form it
+    finds: each run at a constant step becomes one triplet, so 69..98 is
+    ``69, 98, 1`` and 104, 109, 114 is ``104, 114, 5``. Two numbers apart by
+    more than one stay single (``n, n, 1``) -- a step taken from two points
+    is a coincidence, not a series. Sorted, with repeats dropped.
+    """
+    values = sorted(set(int(n) for n in numbers))
+    parts = []
+    i = 0
+    while i < len(values):
+        j, step = i, 1
+        if i + 1 < len(values):
+            step = values[i + 1] - values[i]
+            j = i + 1
+            while j + 1 < len(values) and values[j + 1] - values[j] == step:
+                j += 1
+            if j - i < 2 and step != 1:
+                j, step = i, 1
+        parts.append(f"{values[i]}, {values[j]}, {step}")
+        i = j + 1
+    return ", ".join(parts)
+
+
 def _series_parameter(
     path: Path, parameter: str, stream: str, points: int
 ) -> np.ndarray | None:
@@ -842,15 +868,28 @@ def _on_x(x_ref: np.ndarray, x: np.ndarray, z: np.ndarray) -> np.ndarray:
     return np.interp(x_ref, x[order], z[order], left=np.nan, right=np.nan)
 
 
+# Two scans sit at the same parameter value when they differ by less than this
+# fraction of how far the parameter moves across the whole series. Relative,
+# because a baseline readback is never repeated exactly: scans 634-646 of
+# Kb_comm/NdFeB read huber_hp_z from 0.899595 to 0.899620, one setting, and
+# scan 647 at 1.1004 is the only other one.
+SERIES_SAME_FRACTION = 1e-3
+
+
 def _average_equal_rows(rows: list[tuple]) -> list[tuple]:
     """Fold sorted series rows sharing one Y into a single averaged row.
 
     *rows* are ``(mean y, scan, x, y, z)``; what comes back has a list of
-    scans in the second place instead of one.
+    scans in the second place instead of one. "Sharing" is to within
+    :data:`SERIES_SAME_FRACTION` of the series' span, measured from the
+    first row of each group.
     """
+    keys = [row[0] for row in rows if np.isfinite(row[0])]
+    span = (max(keys) - min(keys)) if keys else 0.0
+    atol = max(SERIES_SAME_FRACTION * span, 1e-12)
     merged: list[tuple] = []
     for key, scan, x, y, z in rows:
-        if merged and np.isclose(key, merged[-1][0], rtol=1e-6, atol=1e-12):
+        if merged and abs(key - merged[-1][0]) <= atol:
             group = merged[-1]
             group[1].append(scan)
             group[4].append(_on_x(group[2], x, z))
@@ -979,6 +1018,68 @@ def read_series_map(
         scans=[row[1] for row in rows],
     )
     return result
+
+
+# How much finer than the scans' own step a shared X axis may be, at most,
+# relative to the longest scan: a guard against one scan with a tiny step
+# blowing a series of 41-point scans up into a 10**5-column map.
+SERIES_GRID_MAX_FACTOR = 4
+
+
+def series_grid(series: dict) -> dict | None:
+    """A :func:`read_series_map` result as a mesh-style grid, or ``None``.
+
+    The shape :func:`read_grid` gives and the viewer's colour maps draw: one
+    shared, increasing X axis, one Y per row, ``z`` with a row per Y. A
+    series' scans each have their own X -- readbacks that never repeat
+    exactly, a relative scan centred wherever the motor was -- so the rows
+    are read onto one axis. Where every row already samples the same X (to a
+    quarter of a step) that axis is their mean and nothing is interpolated;
+    otherwise it spans all of them at the scans' typical step, and each row
+    is blank outside the range it covered.
+
+    ``None`` when the series has no usable row, or no X span to draw.
+    """
+    if series.get("z") is None:
+        return None
+    x, y, z = series["x"], series["y"], series["z"]
+    keep = np.isfinite(np.nanmean(y, axis=1))
+    x, y, z = x[keep], y[keep], z[keep]
+    if not len(z):
+        return None
+    # The padding read_series_map adds repeats a row's last X; cells it
+    # covers are NaN in z, which is what marks them as padding here.
+    measured = np.isfinite(z) & np.isfinite(x)
+    steps = np.concatenate(
+        [np.abs(np.diff(row[ok])) for row, ok in zip(x, measured)]
+    )
+    steps = steps[steps > 0]
+    if not steps.size:
+        return None
+    step = float(np.median(steps))
+    lo, hi = float(np.nanmin(x[measured])), float(np.nanmax(x[measured]))
+    width = x.shape[1]
+    same = all(ok.all() for ok in measured) and np.allclose(
+        x, x[0], rtol=0.0, atol=step / 4
+    )
+    if same:
+        axis = np.nanmean(x, axis=0)
+        order = np.argsort(axis)
+        axis, grid_z = axis[order], z[:, order]
+    else:
+        count = int(round((hi - lo) / step)) + 1
+        count = max(2, min(count, SERIES_GRID_MAX_FACTOR * width))
+        axis = np.linspace(lo, hi, count)
+        grid_z = np.vstack(
+            [_on_x(axis, row_x, row_z) for row_x, row_z in zip(x, z)]
+        )
+    return {
+        "x": axis,
+        "y": np.nanmean(y, axis=1),
+        "z": grid_z,
+        "x_name": series["x_name"],
+        "y_name": series["y_name"],
+    }
 
 
 def lone_dropouts(monitor: np.ndarray) -> np.ndarray:

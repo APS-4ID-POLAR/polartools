@@ -797,3 +797,58 @@ def test_read_series_map_nothing_usable(make_master):
         [make_master(primary={"mu": [0.0, 1.0]})], "det", "mu"
     )
     assert m["z"] is None and len(m["skipped"]) == 1
+
+
+def test_read_series_map_merges_readback_jitter(make_master):
+    # A readback never repeats exactly: three scans at one setting read
+    # 0.89962, 0.89960, 0.89959 and the fourth sits at 1.1.
+    temps = (0.89962, 0.89960, 0.89959, 1.1)
+    paths = [_series_scan(make_master, n, t) for n, t in enumerate(temps, 1)]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    assert m["z"].shape[0] == 2 and m["averaged"] == 2
+
+
+def test_series_grid_same_x_is_not_interpolated(make_master):
+    paths = [_series_scan(make_master, n, 10.0 * n) for n in (1, 2, 3)]
+    g = sa.series_grid(sa.read_series_map(paths, "det", "mu", parameter="temp"))
+    np.testing.assert_allclose(g["x"], np.linspace(0, 1, 5))
+    np.testing.assert_allclose(g["y"], [10.0, 20.0, 30.0])
+    assert g["z"].shape == (3, 5) and np.isfinite(g["z"]).all()
+
+
+def test_series_grid_shifted_scans_share_one_axis(make_master):
+    # relative scans centred in different places: 0..1 and 0.5..1.5
+    paths = []
+    for n, start in ((1, 0.0), (2, 0.5)):
+        x = np.linspace(start, start + 1.0, 5)
+        paths.append(
+            make_master(
+                f"r_{n:05d}_master.hdf",
+                primary={"mu": x, "det": x},
+                baseline={"temp": (n, n)},
+            )
+        )
+    g = sa.series_grid(sa.read_series_map(paths, "det", "mu", parameter="temp"))
+    assert g["x"][0] == 0.0 and g["x"][-1] == 1.5
+    np.testing.assert_allclose(np.diff(g["x"]), 0.25)
+    # each row is blank outside what its own scan covered
+    assert np.isnan(g["z"][0, g["x"] > 1.0]).all()
+    assert np.isnan(g["z"][1, g["x"] < 0.5]).all()
+    np.testing.assert_allclose(g["z"][1, g["x"] >= 0.5], g["x"][g["x"] >= 0.5])
+
+
+def test_series_grid_nothing_usable():
+    assert sa.series_grid({"z": None}) is None
+
+
+def test_format_scan_selection_round_trips():
+    cases = {
+        (634, 635, 636, 647): "634, 636, 1, 647, 647, 1",
+        (104, 109, 114): "104, 114, 5",
+        (9, 5): "5, 5, 1, 9, 9, 1",  # two points make no step
+        (3, 3, 1, 2): "1, 3, 1",
+        (): "",
+    }
+    for numbers, text in cases.items():
+        assert sa.format_scan_selection(numbers) == text
+        assert sa.parse_scan_selection(text) == sorted(set(numbers))

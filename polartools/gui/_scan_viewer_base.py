@@ -338,21 +338,31 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   their axis -- so it too takes the right-hand scale while that scale is
   free, and "Right scale" lists it either way to move it back,
 - a "Plot 2D" row under the field table, stacking a series of 1D scans
-  into a colour map in a window of its own, the way
+  into a colour map in the main plot, the way
   :func:`polartools.diffraction.plot_2d` does for a catalog -- read here
-  from the master files with :func:`read_series_map`, and with the ticks,
-  stream, Norm, log(mon/det) and the 2D maps' colour settings taken from
-  this window when the button is pressed. "Scans" takes plot_2d's own
-  ``from, to, step`` triplets (``69, 98, 1, 104, 109, 5``), so a selection
-  typed there works here too, or, left empty, the scans selected in the
-  listing. "Parameter" is the Y
-  axis: a field of the stream, of primary (averaged per point on a reduced
-  stream) or of the baseline, or the scan number when empty. Scans at the
-  same value are averaged into one row -- GdTiBi 69-98 are 30 dichro scans
-  at two fields, which as rows of their own have no height to draw in.
-  Both boxes keep what was plotted, newest first, in QSettings
-  (``series/scans``, ``series/parameters``), and typing a selection offers
-  the baseline fields that change across it as parameters,
+  from the master files with :func:`read_series_map` and put onto one X
+  axis by :func:`series_grid`, so that it is drawn exactly as a grid scan
+  is, with the same colour map, clipping, centring, statistics and export.
+  The ticks, stream, Norm and log(mon/det) are read on every redraw, so
+  re-ticking redraws the series; unticking "2D map" shows its scans as
+  curves; clicking a scan in the listing goes back to the selection (a
+  Refresh does not). "Scans" takes plot_2d's own ``from, to, step``
+  triplets (``69, 98, 1, 104, 109, 5``), so a selection typed there works
+  here too, or, left empty, the scans selected in the listing. Selecting
+  scans in the listing writes them into the box in that form (see
+  :func:`format_scan_selection`); the history takes them only when Plot 2D
+  is pressed, so browsing does not fill it.
+  "Parameter" is the Y axis: a field of the stream, of primary (averaged
+  per point on a reduced stream) or of the baseline, or the scan number
+  when empty. Scans at the same value -- to 0.1% of the parameter's span,
+  since a readback never repeats exactly -- are averaged into one row:
+  GdTiBi 69-98 are 30 dichro scans at two fields, which as rows of their
+  own have no height to draw in, and Kb_comm/NdFeB 634-646 read huber_hp_z
+  from 0.899595 to 0.899620 at one setting. Relative scans centred in
+  different places share one X axis spanning them all, each row blank
+  outside its own range. Both boxes keep what was plotted, newest first, in
+  QSettings (``series/scans``, ``series/parameters``), and typing a
+  selection offers the baseline fields that change across it as parameters,
 - a "Baseline…" button opening a separate window with the
   ``entry/instrument/bluesky/streams/baseline`` stream for one selected file at
   a time, as a before/after table (the baseline stream records each field once
@@ -494,6 +504,7 @@ from ..scan_analysis import contrast_units
 from ..scan_analysis import curve_stats
 from ..scan_analysis import export_table
 from ..scan_analysis import fit_columns
+from ..scan_analysis import format_scan_selection
 from ..scan_analysis import fit_export_columns
 from ..scan_analysis import grid_stats
 from ..scan_analysis import group_curve
@@ -512,6 +523,7 @@ from ..scan_analysis import read_series_map
 from ..scan_analysis import reduce_dichro
 from ..scan_analysis import reduce_lockin
 from ..scan_analysis import same_grid
+from ..scan_analysis import series_grid
 from ..scan_analysis import scan_groups
 from ..scan_analysis import stack_mean
 from ..scan_analysis import stack_stats
@@ -898,9 +910,12 @@ class HdfViewer(QtWidgets.QMainWindow):
         # written since the draw would give a file that disagrees with the
         # screen it claims to be.
         self._plotted: dict | None = None
-        # The 2D series map's own window, made on first use -- see
-        # _plot_series.
-        self._series_window: QtWidgets.QDialog | None = None
+        # The series the Plot 2D row last asked for -- its scans and
+        # parameter -- while the main plot is showing it, else None. Set by
+        # _plot_series, read by _update_plot in place of the selection, and
+        # dropped by _on_listing_clicked as soon as a scan is clicked in the
+        # listing.
+        self._series_request: dict | None = None
 
         self._build_ui()
 
@@ -1003,6 +1018,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         row_header.setMinimumSectionSize(16)
         row_header.setDefaultSectionSize(18)
         row_header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Fixed)
+        # First, so a click in the listing ends a series map before the
+        # redraw it triggers. Not from _on_selection_changed itself: a
+        # Refresh calls that too, and must not throw the map away.
+        self.file_table.itemSelectionChanged.connect(self._on_listing_clicked)
         self.file_table.itemSelectionChanged.connect(self._on_selection_changed)
         left_layout.addWidget(self.file_table)
 
@@ -1104,6 +1123,8 @@ class HdfViewer(QtWidgets.QMainWindow):
             "Which scans to stack into the 2D map, one row each, as in\n"
             "plot_2d: from, to, step [, from2, to2, step2 ...], e.g.\n"
             "69, 98, 1  or  69, 80, 1, 85, 98, 2.\n"
+            "Selecting scans in the listing writes them here; they join\n"
+            "the history only when Plot 2D is pressed.\n"
             "Empty: the scans selected in the listing.\n"
             "Where several series in the directory share a number, the one\n"
             "the selected scan belongs to is taken.\n"
@@ -1144,12 +1165,15 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         self.series_btn = QtWidgets.QPushButton("Plot 2D")
         self.series_btn.setToolTip(
-            "Stack the scans into a colour map in a window of its own: X is\n"
-            "the ticked X field, Y the parameter, and the colour each ticked\n"
-            "Y field, one map per field side by side, divided by Norm (or\n"
-            "log(mon/det)) as in the plot. Stream, colour map, clipping and\n"
-            "centring are those set for the 2D maps.\n"
-            "Read when pressed: change the ticks and press again."
+            "Stack the scans into a colour map in the plot, drawn as a grid\n"
+            "scan is: X is the ticked X field, Y the parameter, and the\n"
+            "colour each ticked Y field, one map per field side by side,\n"
+            "divided by Norm (or log(mon/det)) as in the plot. Stream,\n"
+            "colour map, clipping and centring apply as to any 2D map, and\n"
+            'changing the ticks redraws it. Unticking "2D map" shows the\n'
+            "same scans as curves.\n"
+            "Clicking a scan in the listing goes back to plotting the\n"
+            "selection."
         )
         self.series_btn.clicked.connect(self._plot_series)
         row.addWidget(self.series_btn)
@@ -2021,6 +2045,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         """
         self._directory = directory
         self.dir_label.setText(str(directory))
+        # Its scans are files of the directory being left.
+        self._series_request = None
         self._reload_file_list()
 
     def _remember_directory(self):
@@ -4737,6 +4763,15 @@ class HdfViewer(QtWidgets.QMainWindow):
             and not reducing
             and bool(dichro_stream_scans)
         )
+        # The Plot 2D row's series, while it is on screen: its scans stand in
+        # for the selection, and its map -- read below -- for a grid scan's.
+        # Not a reduction, whatever the XMCD button says: the panels reduce
+        # the selection, which a series map is not drawn from.
+        series = self._series_request
+        if series is not None:
+            reducing = False
+            dichro_stream_view = False
+            paths = series["paths"]
         detector_channel = self.detector_combo.currentText()
         monitor_channel = self.monitor_combo.currentText()
         transmission = self.transmission_btn.isChecked()
@@ -4801,7 +4836,38 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         grid_paths: list[Path] = []
         dichro_grids = None
-        if reducing and paths and is_mesh_scan(paths[0]):
+        series_heading = ""
+        if series is not None:
+            grids, grid_paths, series_heading, skipped = self._series_grids(
+                series,
+                stream,
+                x_field,
+                y_fields,
+                monitor_field,
+                transmission,
+            )
+            if x_field and y_fields and not grids:
+                # Nothing to draw it from: say why, and plot the selection.
+                self._series_request = None
+                self.status.showMessage(
+                    "Plot 2D: no map from these scans"
+                    + (
+                        " -- "
+                        + "; ".join(
+                            f"{name} {why}" for name, why in skipped[:3]
+                        )
+                        if skipped
+                        else ""
+                    )
+                )
+                self._update_plot()
+                return
+            if skipped:
+                self.status.showMessage(
+                    f"Plot 2D: {len(skipped)} scan(s) left out -- "
+                    + "; ".join(f"{name} {why}" for name, why in skipped[:3])
+                )
+        elif reducing and paths and is_mesh_scan(paths[0]):
             # Primary rather than the stream on screen for the same reason
             # :func:`reduce_channels` and :meth:`_read_contrasts` do: the raw
             # per-point retarder values the split needs are only in primary,
@@ -4819,7 +4885,9 @@ class HdfViewer(QtWidgets.QMainWindow):
                     )
                 )
             )
-        if dichro_grids:
+        if series is not None:
+            pass
+        elif dichro_grids:
             grids = dichro_grids
         elif paths and not reducing:
             grids, grid_paths = merged(
@@ -5469,6 +5537,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                 stream,
                 prev_xlim,
                 prev_ylim,
+                heading=series_heading,
             )
             return
 
@@ -6001,6 +6070,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         stream,
         prev_xlim,
         prev_ylim,
+        heading: str = "",
     ):
         """Draw each ticked field's raster as a colour map, side by side.
 
@@ -6018,6 +6088,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         carry the data and not its name, so the panel loop's own field name is
         the only identity there is.
 
+        *heading* replaces the file names and grid size at the top: a
+        Plot 2D series names its scans and parameter instead, and its cells
+        are rows of scans rather than a raster of one.
+
         *monitor_field* and *log_norm* name the normalization the cells were
         already given by :func:`read_grid`; nothing is divided here. They are
         passed only so that the title, the colour bar and the pointer readout
@@ -6029,7 +6103,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         names = [path.name for path in grid_paths]
         if len(names) > 3:
             names = [names[0], f"{len(names) - 1} more"]
-        named = (
+        named = heading or (
             f"{' + '.join(names)}  —  "
             f"{len(first['x'])} x {len(first['y'])} grid"
         )
@@ -6396,7 +6470,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.parameter_combo.blockSignals(False)
 
     def _plot_series(self):
-        """Read the series the row describes and draw it in its window."""
+        """Show the series the row describes as a map in the main plot."""
         try:
             paths = self._series_paths()
         except ValueError as exc:
@@ -6408,170 +6482,99 @@ class HdfViewer(QtWidgets.QMainWindow):
                 "box or select them in the listing."
             )
             return
-        x_field = self._x_field()
-        y_fields = self._checked_y_fields()
-        if not x_field or not y_fields:
+        if not self._x_field() or not self._checked_y_fields():
             self.status.showMessage(
                 "Plot 2D needs an X field and at least one Y field ticked."
             )
             return
-        stream = self.stream_combo.currentText() or PRIMARY_STREAM
-        monitor_field = self._monitor_field()
-        log_norm = bool(monitor_field) and self.transmission_btn.isChecked()
         parameter = self.parameter_combo.currentText().strip()
-
-        QtWidgets.QApplication.setOverrideCursor(
-            QtCore.Qt.CursorShape.WaitCursor
-        )
-        try:
-            maps = [
-                (
-                    field,
-                    read_series_map(
-                        paths,
-                        field,
-                        x_field,
-                        monitor_field=monitor_field,
-                        stream=stream,
-                        transmission=log_norm,
-                        parameter=parameter,
-                    ),
-                )
-                for field in y_fields
-            ]
-        finally:
-            QtWidgets.QApplication.restoreOverrideCursor()
-        skipped = maps[0][1]["skipped"]
-        maps = [(field, m) for field, m in maps if m["z"] is not None]
-        if not maps:
-            self.status.showMessage(
-                "Plot 2D: none of the scans could be used -- "
-                + "; ".join(f"{name} {why}" for name, why in skipped[:3])
-            )
-            return
-        if len(maps[0][1]["scans"]) < 2:
-            self.status.showMessage(
-                "Plot 2D: every scan is at the same "
-                f"{maps[0][1]['y_name']}, which leaves a single row. Choose "
-                "a parameter that changes across them."
-            )
-            return
-
+        self._series_request = {"paths": paths, "parameter": parameter}
+        # A series is a map; the button would otherwise have it drawn as
+        # curves straight away if it was last left off for a 1D scan.
+        self.grid_btn.blockSignals(True)
+        self.grid_btn.setChecked(True)
+        self.grid_btn.blockSignals(False)
+        self._update_plot()
+        if self._series_request is None:
+            return  # nothing usable; _update_plot has said why
         self._remember(
             self.series_combo,
             "series/scans",
             self.series_combo.currentText(),
         )
         self._remember(self.parameter_combo, "series/parameters", parameter)
-        self._draw_series(paths, maps, monitor_field, log_norm, stream)
 
-    def _series_figure(self) -> tuple[Figure, FigureCanvasQTAgg]:
-        """The series window's figure and canvas, making the window once."""
-        if self._series_window is None:
-            window = QtWidgets.QDialog(self)
-            window.setWindowTitle("2D series map")
-            window.resize(1000, 520)
-            layout = QtWidgets.QVBoxLayout(window)
-            figure = Figure(figsize=(9, 4.5))
-            canvas = FigureCanvasQTAgg(figure)
-            layout.addWidget(NavigationToolbar2QT(canvas, window))
-            layout.addWidget(canvas, 1)
-            window.figure, window.canvas = figure, canvas
-            self._series_window = window
-        window = self._series_window
-        window.show()
-        window.raise_()
-        window.activateWindow()
-        return window.figure, window.canvas
+    def _on_listing_clicked(self):
+        """A selection made in the listing: plot it, and offer it to Plot 2D.
 
-    def _draw_series(self, paths, maps, monitor_field, log_norm, stream):
-        """One colour map per Y field, side by side, each with its own bar.
-
-        Drawn the way :meth:`_plot_grids` draws a mesh -- the same colour
-        map choice, clipping and centring on zero -- so a series and a mesh
-        of the same channel read alike.
+        Ends a series map, and writes the selected scans into the Scans box
+        as ``from, to, step`` triplets, ready to be stacked or edited. Into
+        the box only: the history takes what is plotted, so it is written
+        when Plot 2D is pressed, not on every click.
         """
-        figure, canvas = self._series_figure()
-        figure.clear()
-        axes = figure.subplots(
-            1, len(maps), sharex=True, sharey=True, squeeze=False
-        )[0]
-        first = maps[0][1]
-        rows = len(first["scans"])
-        prefix = file_prefix(paths[0])
-        numbers = sorted(int(scan_number(p)) for p in paths)
-        notes = [f"{rows} rows"]
-        if first["averaged"]:
-            notes.append(
-                f"{len(numbers) - len(first['skipped'])} scans, repeats at "
-                f"one {first['y_name']} averaged"
-            )
-        if first["skipped"]:
-            notes.append(f"{len(first['skipped'])} scan(s) left out")
-        heading = f"{prefix} {numbers[0]}–{numbers[-1]}  —  " + ", ".join(notes)
-        figure.suptitle(heading, fontsize=9)
-        clip = self.clip_spin.value() if self.clip_btn.isChecked() else None
-        meshes = []
-        for ax, (field, m) in zip(axes, maps):
-            if not monitor_field:
-                label = field
-            elif log_norm:
-                label = f"log({monitor_field} / {field})"
-            else:
-                label = f"{field} / {monitor_field}"
-            low, high, extend = (
-                clipped_limits(m["z"], clip)
-                if clip is not None
-                else (None, None, "neither")
-            )
-            cmap = self._map_colormap(field, stream)
-            if self.center_btn.isChecked() and cmap in DIVERGING_COLOR_MAPS:
-                low, high = centered_limits(m["z"], low, high)
-                extend = scale_extend(m["z"], low, high)
-            mesh = ax.pcolormesh(
-                m["x"],
-                m["y"],
-                m["z"],
-                shading="nearest",
-                vmin=low,
-                vmax=high,
-                cmap=cmap,
-            )
-            ax.set_xlabel(m["x_name"])
-            ax.set_ylabel(m["y_name"])
-            ax.set_title(label, fontsize=9)
-            ax.label_outer()
+        self._series_request = None
+        numbers = []
+        for path in self._selected_paths():
+            try:
+                numbers.append(int(scan_number(path)))
+            except ValueError:
+                continue
+        self.series_combo.blockSignals(True)
+        self.series_combo.setEditText(format_scan_selection(numbers))
+        self.series_combo.blockSignals(False)
 
-            def format_coord(x, y, m=m, label=label):
-                parts = [f"{m['x_name']}={x:.6g}", f"{m['y_name']}={y:.6g}"]
-                row = int(np.nanargmin(np.abs(np.nanmean(m["y"], 1) - y)))
-                column = int(np.nanargmin(np.abs(m["x"][row] - x)))
-                value = m["z"][row, column]
-                scans = ", ".join(str(int(s)) for s in m["scans"][row][:4]) + (
-                    "…" if len(m["scans"][row]) > 4 else ""
-                )
-                parts.append(
-                    f"{label}="
-                    + (f"{value:.6g}" if np.isfinite(value) else "no data")
-                )
-                parts.append(f"scan {scans}")
-                return "   ".join(parts)
+    def _series_grids(
+        self,
+        request: dict,
+        stream: str,
+        x_field: str,
+        y_fields: list[str],
+        monitor_field: str,
+        transmission: bool,
+    ) -> tuple[list[tuple[str, dict]], list[Path], str, list]:
+        """The request's maps, one per Y field, in :meth:`_plot_grids` form.
 
-            ax.format_coord = format_coord
-            meshes.append((ax, mesh, extend))
-        figure.tight_layout(rect=(0, 0, 1, 0.94))
-        for ax, mesh, extend in meshes:
-            bar = figure.colorbar(mesh, ax=ax, extend=extend)
-            compact = ScalarFormatter(useMathText=True)
-            compact.set_powerlimits((-3, 4))
-            bar.ax.yaxis.set_major_formatter(compact)
-        canvas.draw_idle()
-        message = f"Plot 2D: {heading}."
-        if first["skipped"]:
-            message += " Left out: " + "; ".join(
-                f"{name} {why}" for name, why in first["skipped"][:3]
+        Returns ``(grids, paths used, heading, skipped)``. Cached on the
+        request against everything the maps are read from, so the redraws
+        that only restyle them -- clipping, colour map, centring -- do not
+        open every file of the series again.
+        """
+        key = (stream, x_field, tuple(y_fields), monitor_field, transmission)
+        cached = request.get("cache")
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        paths, parameter = request["paths"], request["parameter"]
+        grids, first = [], None
+        for field in y_fields:
+            series = read_series_map(
+                paths,
+                field,
+                x_field,
+                monitor_field=monitor_field,
+                stream=stream,
+                transmission=transmission,
+                parameter=parameter,
             )
-        self.status.showMessage(message)
+            first = first or series
+            grid = series_grid(series)
+            if grid is not None:
+                grids.append((field, grid))
+        skipped = first["skipped"] if first else []
+        left_out = {name for name, _why in skipped}
+        used = [path for path in paths if path.name not in left_out]
+        numbers = sorted(int(scan_number(path)) for path in paths)
+        heading = (
+            f"{file_prefix(paths[0])} {numbers[0]}–{numbers[-1]}, "
+            f"{len(paths)} scans against {first['y_name'] if first else ''}"
+        )
+        if grids:
+            rows = len(grids[0][1]["y"])
+            heading += f"  —  {rows} rows"
+            if first["averaged"]:
+                heading += " (repeats averaged)"
+        result = (grids, used, heading, skipped)
+        request["cache"] = (key, result)
+        return result
 
     def _show_baseline_window(self):
         """Open (or raise) the separate baseline window."""
