@@ -74,6 +74,17 @@ def _viewer(qapp, make_master, tmp_path, settings=None):
     return window
 
 
+def _settle(qapp, passes=10):
+    """Let deferred work finish: the window resize waits for the new fonts
+    and may retry for a pass or two (HdfViewer._scale_window), so one
+    processEvents() can read the size before it is final."""
+    import time
+
+    for _ in range(passes):
+        qapp.processEvents()
+        time.sleep(0.01)
+
+
 def _close(qapp, window):
     from PyQt6 import QtCore
 
@@ -192,16 +203,16 @@ def test_window_grows_and_shrinks_with_the_text(
     try:
         window.show()
         window.resize(window.minimumSizeHint().width(), 400)
-        qapp.processEvents()
+        _settle(qapp)
         start = window.size()
         window._set_font_scale(1.25)
-        qapp.processEvents()
+        _settle(qapp)
         grown = window.size()
         # taller as well as wider (the test screen caps it at its own size)
         assert grown.height() > start.height()
         assert grown.width() >= start.width()
         window._set_font_scale(1.0)
-        qapp.processEvents()
+        _settle(qapp)
         back = window.size()
         assert back.height() < grown.height()
         assert abs(back.height() - start.height()) <= 2
