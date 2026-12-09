@@ -376,7 +376,8 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   first, in QSettings (``series/scans``); ``series/parameters`` remembers
   which parameters were used, to prefer them where they vary again,
 - Ctrl+= (or Ctrl++) and Ctrl+- to make all the text larger or smaller --
-  widgets, table rows and plots together, in steps from 80% to 250% -- and
+  widgets, table rows and plots together, in steps from 80% to 250%, the
+  window growing or shrinking with it in both directions -- and
   Ctrl+0 to go back to 100%; the size is remembered (QSettings
   ``font_scale``). For 5K screens, where the default text is hard to read.
   Under an application stylesheet a font change does not reach widgets
@@ -1004,6 +1005,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._syncing_series = False
 
         self._font_scale = 1.0
+        # What the last text-size step asked the window to be, and what it
+        # became -- see _scale_window.
+        self._zoom_asked: tuple[int, int] | None = None
+        self._zoom_got: tuple[int, int] | None = None
         self._build_ui()
         self._build_zoom_shortcuts()
         try:
@@ -6197,10 +6202,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         Metadata windows and the image and spectrum windows included, and
         matplotlib's base size to every axis drawn from now on; the plot is
         redrawn at once so that it does not wait for the next change. The
+        window is resized by the same ratio (see :meth:`_scale_window`). The
         weight is left as it is. Remembered in QSettings.
         """
         scale = max(FONT_SCALES[0], min(FONT_SCALES[-1], float(scale)))
+        previous = self._font_scale
         self._font_scale = scale
+        # Where the window is to go, worked out before the font changes:
+        # Qt enlarges it to the new minimums the moment setFont lands, and
+        # scaling from that would count the growth twice.
+        target = self._zoom_target(scale / previous)
         app = QtWidgets.QApplication.instance()
         base_points, base_mpl = _base_text_sizes(app)
         font = app.font()
@@ -6216,10 +6227,73 @@ class HdfViewer(QtWidgets.QMainWindow):
             app.setStyleSheet(sheet)
         rcParams["font.size"] = base_mpl * scale
         self._size_rows()
+        # Once the new fonts have reached the widgets: until then the layout's
+        # minimum sizes are the old ones, and a shrink stops at them.
+        if target is not None:
+            QtCore.QTimer.singleShot(0, lambda: self._scale_window(target))
         if announce:
             self._settings.setValue(FONT_SCALE_KEY, scale)
             self._update_plot()
             self.status.showMessage(f"Text size {round(scale * 100)}%")
+
+    def _zoom_target(self, ratio: float) -> tuple[int, int] | None:
+        """The window size for a text-size step of *ratio*, or None.
+
+        From what the last step asked for rather than what it got, while the
+        window has not been resized since: a minimum size or the screen edge
+        that held it back then must not carry into this step, or 400 px up
+        and down again comes back as 418. None where the window is not to
+        follow -- no change, or maximized or full screen, where the screen
+        decides.
+        """
+        if ratio == 1.0 or self.isMaximized() or self.isFullScreen():
+            return None
+        got = (self.width(), self.height())
+        start = self._zoom_asked if got == self._zoom_got else got
+        target = (round(start[0] * ratio), round(start[1] * ratio))
+        self._zoom_asked = target
+        return target
+
+    def _scale_window(self, target: tuple[int, int], tries: int = 3):
+        """Grow or shrink the window with the text, to *target*.
+
+        Left alone, Qt widens the window when the widgets' minimum widths
+        outgrow it, never makes it taller, and never gives the room back
+        when the text shrinks again. Kept on the screen it is on. Tried
+        again on the next pass of the event loop, up to *tries* times, while
+        the window is held larger than asked: the smaller fonts' minimum
+        sizes can land a pass after the resize that needs them.
+        """
+        # The layouts cache their minimum sizes; recomputed from the new
+        # fonts, or a shrink would stop at the old ones.
+        for layout in self.findChildren(QtWidgets.QLayout):
+            layout.invalidate()
+        self.layout().activate()
+        width, height = target
+        screen = self.screen() or QtWidgets.QApplication.primaryScreen()
+        if screen is not None:
+            room = screen.availableGeometry()
+            self.resize(min(width, room.width()), min(height, room.height()))
+            # Back onto the screen if growing pushed the frame off its edge.
+            frame = self.frameGeometry()
+            x = min(
+                max(frame.left(), room.left()), room.right() - frame.width()
+            )
+            y = min(
+                max(frame.top(), room.top()), room.bottom() - frame.height()
+            )
+            if (x, y) != (frame.left(), frame.top()):
+                self.move(max(x, room.left()), max(y, room.top()))
+            wanted = (min(width, room.width()), min(height, room.height()))
+        else:
+            self.resize(width, height)
+            wanted = (width, height)
+        self._zoom_got = (self.width(), self.height())
+        held = self.width() > wanted[0] or self.height() > wanted[1]
+        if held and tries > 1:
+            QtCore.QTimer.singleShot(
+                0, lambda: self._scale_window(target, tries - 1)
+            )
 
     # -- 2D series map ------------------------------------------------------
 

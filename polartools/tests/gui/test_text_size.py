@@ -182,3 +182,28 @@ def test_bold_on_buttons_and_headings_only(
         assert rcParams["axes.labelweight"] == "bold"
     finally:
         _close(qapp, window)
+
+
+def test_window_grows_and_shrinks_with_the_text(
+    qapp, make_master, tmp_path, restore_fonts
+):
+    window = _viewer(qapp, make_master, tmp_path)
+    try:
+        window.show()
+        window.resize(window.minimumSizeHint().width(), 400)
+        qapp.processEvents()
+        start = window.size()
+        window._set_font_scale(1.25)
+        qapp.processEvents()
+        grown = window.size()
+        # taller as well as wider (the test screen caps it at its own size)
+        assert grown.height() > start.height()
+        assert grown.width() >= start.width()
+        window._set_font_scale(1.0)
+        qapp.processEvents()
+        back = window.size()
+        assert back.height() < grown.height()
+        assert abs(back.height() - start.height()) <= 2
+        assert back.width() <= grown.width()
+    finally:
+        _close(qapp, window)

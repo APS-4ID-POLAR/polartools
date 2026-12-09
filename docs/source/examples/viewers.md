@@ -90,7 +90,8 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   this maps XAS and XMCD. Like `plot_2d` for a series, but read from the
   master files.
 - **Text size** — Ctrl+= (or Ctrl++) and Ctrl+- make all the text larger or
-  smaller, widgets and plots together, and Ctrl+0 goes back to normal. The
+  smaller, widgets and plots together, the window growing or shrinking with
+  it, and Ctrl+0 goes back to normal. The
   size is remembered between sessions. Buttons and headings are bold; the
   rest is normal weight.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
