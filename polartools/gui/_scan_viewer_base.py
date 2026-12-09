@@ -351,7 +351,10 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   here too, or, left empty, the scans selected in the listing. Selecting
   scans in the listing writes them into the box in that form (see
   :func:`format_scan_selection`); the history takes them only when Plot 2D
-  is pressed, so browsing does not fill it.
+  is pressed, so browsing does not fill it. The other way round, picking a
+  selection from the history -- or pressing Plot 2D -- selects its scans in
+  the listing, which keeps the box's own wording. Changing the scans clears
+  the parameter, which is chosen for the scans it varies across.
   "Parameter" is the Y axis: a field stepped from one scan to the next.
   Its drop-down offers, when opened, the fields of the stream and of the
   baseline that vary across the chosen scans while holding still inside
@@ -945,6 +948,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         # dropped by _on_listing_clicked as soon as a scan is clicked in the
         # listing.
         self._series_request: dict | None = None
+        # Set while the Scans box is selecting its scans in the listing, so
+        # that the listing does not write its own spelling of them back.
+        self._syncing_series = False
 
         self._build_ui()
 
@@ -1153,13 +1159,21 @@ class HdfViewer(QtWidgets.QMainWindow):
             "plot_2d: from, to, step [, from2, to2, step2 ...], e.g.\n"
             "69, 98, 1  or  69, 80, 1, 85, 98, 2.\n"
             "Selecting scans in the listing writes them here; they join\n"
-            "the history only when Plot 2D is pressed.\n"
+            "the history only when Plot 2D is pressed. Picking one from\n"
+            "the history selects its scans in the listing.\n"
             "Empty: the scans selected in the listing.\n"
             "Where several series in the directory share a number, the one\n"
             "the selected scan belongs to is taken.\n"
             "Every selection plotted is kept in the drop-down."
         )
         self.series_combo.lineEdit().returnPressed.connect(self._plot_series)
+        # A selection picked from the history is selected in the listing too.
+        self.series_combo.textActivated.connect(self._select_series_scans)
+        # A parameter is chosen for the scans it varies across; other scans
+        # -- typed, picked from the history -- start without one.
+        self.series_combo.editTextChanged.connect(
+            lambda _text: self.parameter_combo.setEditText("")
+        )
         row.addWidget(self.series_combo, 2)
 
         row.addWidget(QtWidgets.QLabel("Parameter:"))
@@ -6573,6 +6587,12 @@ class HdfViewer(QtWidgets.QMainWindow):
 
     def _plot_series(self):
         """Show the series the row describes as a map in the main plot."""
+        # The listing first: selecting there ends any series, so it has to
+        # happen before this one is set up rather than after. Enter in the
+        # box both plots and, as an activation, asks for the selection.
+        if not self._select_series_scans():
+            return
+        parameter = self.parameter_combo.currentText().strip()
         try:
             paths = self._series_paths()
         except ValueError as exc:
@@ -6589,12 +6609,11 @@ class HdfViewer(QtWidgets.QMainWindow):
                 "Plot 2D needs an X field and at least one Y field ticked."
             )
             return
-        parameter = self.parameter_combo.currentText().strip()
         if not parameter:
             parameter = self._preferred_parameter(
                 self._parameter_candidates(paths)
             )
-            self.parameter_combo.setEditText(parameter)
+        self.parameter_combo.setEditText(parameter)
         self._series_request = {"paths": paths, "parameter": parameter}
         # A series is a map; the button would otherwise have it drawn as
         # curves straight away if it was last left off for a 1D scan.
@@ -6622,6 +6641,11 @@ class HdfViewer(QtWidgets.QMainWindow):
         it is chosen again when Plot 2D or the drop-down asks.
         """
         self._series_request = None
+        if self._syncing_series:
+            # The box's own scans: it already names them in the user's
+            # words, and its parameter was chosen for them.
+            return
+        self.parameter_combo.setEditText("")
         numbers = []
         for path in self._selected_paths():
             try:
@@ -6631,7 +6655,51 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.series_combo.blockSignals(True)
         self.series_combo.setEditText(format_scan_selection(numbers))
         self.series_combo.blockSignals(False)
-        self.parameter_combo.setEditText("")
+
+    def _select_series_scans(self, _text: str = "") -> bool:
+        """Select in the listing the scans the Scans box names.
+
+        For a selection picked from the history, so the listing shows what
+        is about to be plotted. One selection change rather than a clear
+        and a select, which would redraw twice. The box keeps its text as
+        written. Returns False, with a message, when the box cannot be read
+        or names a scan that is not listed.
+        """
+        try:
+            paths = self._series_paths()
+        except ValueError as exc:
+            self.status.showMessage(str(exc))
+            return False
+        if not self.series_combo.currentText().strip():
+            return True  # empty means the selection itself
+        if {str(p) for p in paths} == {str(p) for p in self._selected_paths()}:
+            return True
+        wanted = {str(path) for path in paths}
+        model = self.file_table.model()
+        last_column = self.file_table.columnCount() - 1
+        selection = QtCore.QItemSelection()
+        first = None
+        for row in range(self.file_table.rowCount()):
+            item = self.file_table.item(row, 0)
+            if item is None:
+                continue
+            if item.data(QtCore.Qt.ItemDataRole.UserRole) in wanted:
+                selection.select(
+                    model.index(row, 0), model.index(row, last_column)
+                )
+                first = item if first is None else first
+        self._syncing_series = True
+        try:
+            self.file_table.selectionModel().select(
+                selection,
+                QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
+                | QtCore.QItemSelectionModel.SelectionFlag.Rows,
+            )
+        finally:
+            self._syncing_series = False
+        if first is not None:
+            self.file_table.scrollToItem(first)
+        return True
 
     def _series_grids(
         self,

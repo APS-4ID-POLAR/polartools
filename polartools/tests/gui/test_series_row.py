@@ -53,6 +53,9 @@ def _tick(window, x, y):
     window._set_checked(base.FIELD_X, [x])
     window._set_checked(base.FIELD_Y, [y])
     window._set_checked(base.FIELD_NORM, [])
+    # Kept as a hand-made tick is, so selecting other scans of the same
+    # kind -- which Plot 2D now does -- re-applies it.
+    window._remember_fields()
 
 
 def _maps(window):
@@ -205,3 +208,56 @@ def test_listing_selection_fills_the_box_but_not_the_history(viewer):
     viewer._set_checked(base.FIELD_Y, ["det"])
     viewer._plot_series()
     assert viewer._history("series/scans") == ["1, 2, 1, 4, 4, 1"]
+
+
+def _selected_numbers(window):
+    return sorted(int(p.name[2:7]) for p in window._selected_paths())
+
+
+def test_history_pick_selects_its_scans_in_the_listing(viewer):
+    _tick(viewer, "mu", "det")
+    for text in ("2, 3, 1", "1, 4, 3"):
+        viewer.series_combo.setEditText(text)
+        viewer._plot_series()
+    assert _selected_numbers(viewer) == [1, 4]  # Plot 2D selects them too
+    # pick the older entry from the drop-down
+    viewer.series_combo.setCurrentIndex(viewer.series_combo.findText("2, 3, 1"))
+    viewer.series_combo.textActivated.emit("2, 3, 1")
+    assert _selected_numbers(viewer) == [2, 3]
+    # the box keeps the entry as written rather than the listing's spelling
+    assert viewer.series_combo.currentText() == "2, 3, 1"
+
+
+def test_plot_series_keeps_a_typed_parameter(viewer):
+    from polartools.scan_analysis import SERIES_INDEX
+
+    _tick(viewer, "mu", "det")
+    viewer.file_table.selectRow(0)
+    viewer.series_combo.setEditText("1, 4, 1")
+    viewer.parameter_combo.setEditText(SERIES_INDEX)
+    viewer._plot_series()  # selects 1..4, which would clear the parameter
+    assert viewer.parameter_combo.currentText() == SERIES_INDEX
+    (ax,) = _maps(viewer)
+    assert ax.get_ylabel() == "scan index"
+
+
+def test_history_pick_with_unlisted_scan_leaves_the_selection(viewer):
+    viewer.file_table.selectRow(0)
+    viewer.series_combo.setEditText("1, 3, 1, 99, 99, 1")
+    viewer.series_combo.textActivated.emit("1, 3, 1, 99, 99, 1")
+    assert _selected_numbers(viewer) == [1]
+    assert "99" in viewer.status.currentMessage()
+
+
+def test_new_scans_drop_the_old_parameter(viewer):
+    from polartools.scan_analysis import SERIES_INDEX
+
+    _tick(viewer, "mu", "det")
+    viewer.series_combo.setEditText("1, 4, 1")
+    viewer.parameter_combo.setEditText("temp")
+    viewer._plot_series()
+    # other scans typed in: temp was chosen for 1-4, so it is not kept
+    viewer.series_combo.setEditText("3, 4, 1")
+    assert viewer.parameter_combo.currentText() == ""
+    viewer._plot_series()
+    assert viewer.parameter_combo.currentText() == SERIES_INDEX

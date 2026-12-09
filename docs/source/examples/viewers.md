@@ -81,7 +81,8 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   **(scan number)**. **Scans** takes
   `from, to, step` triplets as `plot_2d` does (`69, 98, 1, 104, 109, 5`);
   selecting scans in the listing writes them into the box, and they join
-  its history once Plot 2D is pressed. Clip map scale, Colour and Center on
+  its history once Plot 2D is pressed; picking an entry from the history
+  selects those scans in the listing. Clip map scale, Colour and Center on
   0 apply as to any map, changing the ticks redraws it, and clicking a scan
   in the listing goes back to plotting the selection. Scans at the same
   parameter value (to 0.1% of its span) are averaged into one row; relative
