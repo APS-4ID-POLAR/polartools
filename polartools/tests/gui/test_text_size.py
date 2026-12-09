@@ -178,8 +178,9 @@ def test_bold_on_buttons_and_headings_only(
         assert not window.file_label.font().bold()  # plain text
         assert not window.series_combo.font().bold()  # a field
         assert rcParams["font.weight"] == "normal"
-        assert rcParams["axes.titleweight"] == "bold"
-        assert rcParams["axes.labelweight"] == "bold"
+        # the plots are normal throughout, matplotlib's default
+        assert rcParams["axes.titleweight"] == "normal"
+        assert rcParams["axes.labelweight"] == "normal"
     finally:
         _close(qapp, window)
 

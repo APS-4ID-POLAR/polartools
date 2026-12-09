@@ -270,16 +270,19 @@ HEADER_BOLD_STYLE = (
 
 
 def apply_header_bold(app) -> None:
-    """Bold on buttons and headings only, in Qt widgets and plots alike.
+    """Bold on the buttons and headings of the window, nowhere else.
 
     Replaces bolding everything (:func:`spectrum_viewer.apply_bold_defaults`),
     which was done for 5K screens before the text could be made larger --
     Ctrl+= now does that. A stylesheet rather than fonts set on each widget,
     so a button made later, in a spectrum or image window opened from here,
-    is bold too, and the size still follows the application font. In the
-    plots the titles and axis labels are the headings; ticks and legends are
-    normal. Called at start, not at import, so that importing the module for
-    a test leaves the process's fonts alone.
+    is bold too, and the size still follows the application font. The plots
+    are all normal weight, matplotlib's own default: bold titles and axis
+    labels on a colour map came out heavy and squashed. Set explicitly
+    rather than left alone, so that a spectrum window having bolded the
+    plots (:func:`spectrum_viewer.apply_bold_defaults`) does not carry over.
+    Called at start, not at import, so that importing the module for a test
+    leaves the process's fonts alone.
     """
     if app is not None:
         font = app.font()
@@ -289,8 +292,8 @@ def apply_header_bold(app) -> None:
     rcParams.update(
         {
             "font.weight": "normal",
-            "axes.labelweight": "bold",
-            "axes.titleweight": "bold",
+            "axes.labelweight": "normal",
+            "axes.titleweight": "normal",
         }
     )
 
