@@ -762,6 +762,221 @@ def _dichro_grid_from_cells(
     return [("xas", wrap(xas)), ("xmcd", wrap(xmcd))]
 
 
+# The series map's Y axis when no parameter is named: the scans' own numbers,
+# which say which row is which where an index from zero would not.
+SERIES_SCAN_AXIS = "scan number"
+
+
+def parse_scan_selection(text: str) -> list[int]:
+    """Scan numbers from a typed selection, in the order given.
+
+    Items are separated by commas or spaces; each is a number (``171``), an
+    inclusive range (``171-177``) or a range with a step (``171-177:2``).
+    ``"69-98, 104-109:5, 120"`` is 69..98, 104, 109 and 120. A number given
+    twice is kept once, at its first place.
+
+    Ranges rather than plot_2d's start, stop, step triplets: ``171, 177, 2``
+    reads as three scans to anyone who has not met that convention, and a
+    typed history is reused by more people than wrote it.
+    """
+    numbers: list[int] = []
+    for item in re.split(r"[,\s]+", text.strip()):
+        if not item:
+            continue
+        match = re.fullmatch(r"(\d+)(?:-(\d+)(?::(\d+))?)?", item)
+        if match is None:
+            raise ValueError(
+                f"Cannot read {item!r}: use numbers and ranges such as "
+                "171, 171-177 or 171-177:2."
+            )
+        start = int(match.group(1))
+        stop = int(match.group(2)) if match.group(2) else start
+        step = int(match.group(3)) if match.group(3) else 1
+        if step < 1:
+            raise ValueError(f"The step in {item!r} must be at least 1.")
+        if stop < start:
+            raise ValueError(f"The range {item!r} runs backwards.")
+        numbers.extend(range(start, stop + 1, step))
+    return list(dict.fromkeys(numbers))
+
+
+def _series_parameter(
+    path: Path, parameter: str, stream: str, points: int
+) -> np.ndarray | None:
+    """One value of *parameter* per point of *stream*, or ``None``.
+
+    Looked for in the stream itself first (a field recorded at every point),
+    then in ``primary`` -- a reduced stream such as ``dichro_monitor`` keeps
+    none of the raw channels, so a temperature logged with the counts is only
+    there, at a whole number of rows per reduced point, which are averaged --
+    and last in the baseline, as the mean of its before and after reading:
+    the field stepped from one scan to the next, which is the usual case.
+    """
+    if parameter in stream_fields(path, stream):
+        values = read_stream(path, [parameter], stream).get(parameter)
+        if values is not None:
+            return values[:points]
+    if stream != PRIMARY_STREAM:
+        values = read_stream(path, [parameter], PRIMARY_STREAM).get(parameter)
+        if values is not None and len(values):
+            if len(values) % points == 0:
+                return values.reshape(points, -1).mean(axis=1)
+            return np.full(points, np.nanmean(values))
+    value = baseline_values(path, (parameter,)).get(parameter)
+    if value is not None:
+        return np.full(points, float(value))
+    return None
+
+
+def _on_x(x_ref: np.ndarray, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """*z* measured at *x*, read at *x_ref*; NaN outside what *x* covers."""
+    finite = np.isfinite(x) & np.isfinite(z)
+    x, z = x[finite], z[finite]
+    if x.size < 2:
+        return np.full(x_ref.shape, np.nan)
+    order = np.argsort(x)
+    return np.interp(x_ref, x[order], z[order], left=np.nan, right=np.nan)
+
+
+def _average_equal_rows(rows: list[tuple]) -> list[tuple]:
+    """Fold sorted series rows sharing one Y into a single averaged row.
+
+    *rows* are ``(mean y, scan, x, y, z)``; what comes back has a list of
+    scans in the second place instead of one.
+    """
+    merged: list[tuple] = []
+    for key, scan, x, y, z in rows:
+        if merged and np.isclose(key, merged[-1][0], rtol=1e-6, atol=1e-12):
+            group = merged[-1]
+            group[1].append(scan)
+            group[4].append(_on_x(group[2], x, z))
+        else:
+            merged.append((key, [scan], x, y, [z]))
+    out = []
+    for key, scans, x, y, zs in merged:
+        if len(zs) > 1:
+            with warnings.catch_warnings():
+                # A cell no scan reached is NaN in all of them, and stays so.
+                warnings.simplefilter("ignore", RuntimeWarning)
+                z = np.nanmean(np.vstack(zs), axis=0)
+        else:
+            z = zs[0]
+        out.append((key, scans, x, y, z))
+    return out
+
+
+def read_series_map(
+    paths: list[Path],
+    value_field: str,
+    x_field: str,
+    monitor_field: str = "",
+    stream: str = PRIMARY_STREAM,
+    transmission: bool = False,
+    parameter: str = "",
+) -> dict:
+    """A series of 1D scans stacked into a map: one row per scan.
+
+    The viewer's answer to :func:`polartools.diffraction.plot_2d` for a
+    series, read from the master files rather than a catalog. X is
+    *x_field* of each scan, the colour *value_field* -- divided by
+    *monitor_field*, or ``log(monitor/value)`` with *transmission*, as
+    :func:`read_grid` does -- and Y is *parameter*: a field of the stream,
+    of ``primary`` or of the baseline (see :func:`_series_parameter`), or,
+    left empty, the scan number.
+
+    Rows are sorted by their Y so that each cell reaches halfway to its
+    neighbours, wherever the scans were in the selection. Scans at the same
+    Y -- a field stepped between two values, a repeat -- are averaged into
+    one row, the others read onto the first one's X by interpolation, as
+    the viewer averages a mesh cell measured more than once: drawn as rows
+    of their own they would have no height to show in. Scans of different
+    lengths -- one stopped part way -- are padded at the end: X and Y with
+    their own last value, which keeps the coordinates finite, the colour with
+    NaN, which draws nothing.
+
+    Returns a dict with ``x``, ``y`` and ``z`` (2D, one row per scan),
+    ``x_name``, ``y_name``, ``scans`` (for each row, the scan numbers that
+    went into it), ``averaged`` (how many scans were folded into another's
+    row) and ``skipped`` (``(file name, reason)`` for each scan left out).
+    ``x``/``y``/``z`` are ``None`` when no scan could be used.
+    """
+    rows = []
+    skipped: list[tuple[str, str]] = []
+    for path in paths:
+        wanted = [x_field, value_field]
+        if monitor_field:
+            wanted.append(monitor_field)
+        try:
+            data = read_stream(path, wanted, stream)
+        except OSError as exc:
+            skipped.append((path.name, f"cannot be read ({exc})"))
+            continue
+        missing = [name for name in wanted if name not in data]
+        if missing:
+            skipped.append(
+                (path.name, f"has no {', '.join(missing)} in {stream}")
+            )
+            continue
+        length = min(len(data[name]) for name in wanted)
+        if length == 0:
+            skipped.append((path.name, "has no points"))
+            continue
+        values = data[value_field][:length]
+        if monitor_field:
+            values = absorption(
+                values, data[monitor_field][:length], transmission
+            )
+        if parameter:
+            y = _series_parameter(path, parameter, stream, length)
+            if y is None:
+                skipped.append((path.name, f"did not record {parameter}"))
+                continue
+        else:
+            y = np.full(length, float(scan_number(path)))
+        rows.append(
+            (
+                float(np.nanmean(y)) if np.isfinite(y).any() else np.inf,
+                scan_number(path),
+                np.asarray(data[x_field][:length], dtype=float),
+                np.asarray(y, dtype=float),
+                np.asarray(values, dtype=float),
+            )
+        )
+    result = {
+        "x": None,
+        "y": None,
+        "z": None,
+        "x_name": x_field,
+        "y_name": parameter or SERIES_SCAN_AXIS,
+        "scans": [],
+        "averaged": 0,
+        "skipped": skipped,
+    }
+    if not rows:
+        return result
+    rows.sort(key=lambda row: row[0])
+    rows = _average_equal_rows(rows)
+    result["averaged"] = sum(len(row[1]) - 1 for row in rows)
+    width = max(len(row[2]) for row in rows)
+
+    def stack(column: int, pad_with_edge: bool) -> np.ndarray:
+        out = np.full((len(rows), width), np.nan)
+        for i, row in enumerate(rows):
+            values = row[column]
+            out[i, : len(values)] = values
+            if pad_with_edge:
+                out[i, len(values) :] = values[-1]
+        return out
+
+    result.update(
+        x=stack(2, True),
+        y=stack(3, True),
+        z=stack(4, False),
+        scans=[row[1] for row in rows],
+    )
+    return result
+
+
 def lone_dropouts(monitor: np.ndarray) -> np.ndarray:
     """Mask the points where the beam was gone for that point alone.
 

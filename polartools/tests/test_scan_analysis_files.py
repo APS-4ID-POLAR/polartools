@@ -687,3 +687,113 @@ def test_read_contrast_columns_drops_lone_dropouts(make_master):
     )
     kept, _, none = sa.read_contrast_columns([path], MODE_DICHRO, "det", "mon")
     assert none == 0 and kept["detector"].size == 8
+
+
+# ---------------------------------------------------------------------------
+# 2D series map (the scan viewer's "Plot 2D" row)
+# ---------------------------------------------------------------------------
+
+
+def test_parse_scan_selection():
+    assert sa.parse_scan_selection("69-72, 80 90-98:4") == [
+        69,
+        70,
+        71,
+        72,
+        80,
+        90,
+        94,
+        98,
+    ]
+    assert sa.parse_scan_selection("5, 3-5") == [5, 3, 4]  # repeats once
+    assert sa.parse_scan_selection("  ") == []
+    for bad in ("69-x", "9-3", "3-9:0"):
+        with pytest.raises(ValueError):
+            sa.parse_scan_selection(bad)
+
+
+def _series_scan(make_master, number, temp, points=5, offset=0.0):
+    x = np.linspace(0.0, 1.0, points)
+    return make_master(
+        f"s_{number:05d}_master.hdf",
+        primary={
+            "mu": x,
+            "det": 10 * (x + offset + 1),
+            "mon": np.full(points, 2.0),
+        },
+        baseline={"temp": (temp - 0.5, temp + 0.5)},
+    )
+
+
+def test_read_series_map_rows_by_scan_number(make_master):
+    paths = [
+        _series_scan(make_master, n, 10.0 + n, offset=n) for n in (3, 1, 2)
+    ]
+    m = sa.read_series_map(paths, "det", "mu", monitor_field="mon")
+    assert m["y_name"] == sa.SERIES_SCAN_AXIS
+    assert m["z"].shape == (3, 5)
+    # sorted by Y, which here is the scan number
+    np.testing.assert_allclose(m["y"][:, 0], [1.0, 2.0, 3.0])
+    np.testing.assert_allclose(m["z"][0], 5 * (np.linspace(0, 1, 5) + 2))
+    assert m["averaged"] == 0 and m["skipped"] == []
+
+
+def test_read_series_map_baseline_parameter_and_repeats(make_master):
+    paths = [
+        _series_scan(make_master, 1, 20.0, offset=0.0),
+        _series_scan(make_master, 2, 10.0, offset=1.0),
+        _series_scan(make_master, 3, 20.0, offset=2.0),
+    ]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    np.testing.assert_allclose(m["y"][:, 0], [10.0, 20.0])
+    assert m["averaged"] == 1
+    assert [sorted(s) for s in m["scans"]] == [["00002"], ["00001", "00003"]]
+    # scans 1 and 3 at 20 K are averaged: offsets 0 and 2 -> 1
+    np.testing.assert_allclose(m["z"][1], 10 * (np.linspace(0, 1, 5) + 2))
+
+
+def test_read_series_map_pads_short_scans_and_skips_others(make_master):
+    paths = [
+        _series_scan(make_master, 1, 10.0, points=5),
+        _series_scan(make_master, 2, 20.0, points=3),
+        make_master("s_00003_master.hdf", primary={"mu": [0.0, 1.0]}),
+    ]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    assert m["z"].shape == (2, 5)
+    assert np.isnan(m["z"][1, 3:]).all()
+    assert np.isfinite(m["x"]).all() and np.isfinite(m["y"]).all()
+    assert [name for name, _ in m["skipped"]] == ["s_00003_master.hdf"]
+
+
+def test_read_series_map_parameter_from_primary_on_reduced_stream(make_master):
+    # A reduced stream (dichro_monitor) has none of primary's channels; a
+    # parameter logged in primary at two rows per reduced point is averaged.
+    paths = []
+    for n, temp in ((1, 10.0), (2, 30.0)):
+        paths.append(
+            make_master(
+                f"d_{n:05d}_master.hdf",
+                primary={"T": np.repeat([temp - 1, temp + 1], 3)},
+                streams={
+                    "dichro_monitor": {
+                        "dichro_positioner1": [0.0, 0.5, 1.0],
+                        "dichro_xmcd": [n, n, n],
+                    }
+                },
+            )
+        )
+    m = sa.read_series_map(
+        paths,
+        "dichro_xmcd",
+        "dichro_positioner1",
+        stream="dichro_monitor",
+        parameter="T",
+    )
+    np.testing.assert_allclose(m["y"], [[9.0, 10.0, 11.0], [29.0, 30.0, 31.0]])
+
+
+def test_read_series_map_nothing_usable(make_master):
+    m = sa.read_series_map(
+        [make_master(primary={"mu": [0.0, 1.0]})], "det", "mu"
+    )
+    assert m["z"] is None and len(m["skipped"]) == 1
