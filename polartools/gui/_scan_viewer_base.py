@@ -570,6 +570,15 @@ MODE_LABELS = {
 # are what usually wreck a scale. Type over it when more needs to go -- see
 # clipped_limits for why the amount is asked for rather than worked out.
 COLOR_CLIP_PERCENT = 0.5
+# The h, k, l line under the scan name, and how many scans' values its
+# tooltip lists when several are selected -- see _update_hkl_label.
+HKL_TOOLTIP = (
+    "The diffractometer's own huber_euler_h/k/l, averaged over the scan.\n"
+    "A spread is shown for any axis that moved -- on a rocking curve\n"
+    "one of the three sweeps while the others hold still.\n"
+    "With several scans selected, the first scan's values are shown."
+)
+HKL_TOOLTIP_SCANS = 20
 # How many typed scan selections and parameters the 2D series row keeps in
 # its drop-downs, newest first, across sessions (QSettings "series/...").
 SERIES_HISTORY = 20
@@ -1239,11 +1248,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.hkl_label.setWordWrap(True)
         self.hkl_label.setStyleSheet("color: gray;")
-        self.hkl_label.setToolTip(
-            "The diffractometer's own huber_euler_h/k/l, averaged over the scan.\n"
-            "A spread is shown for any axis that moved -- on a rocking curve\n"
-            "one of the three sweeps while the others hold still."
-        )
+        self.hkl_label.setToolTip(HKL_TOOLTIP)
         layout.addWidget(self.hkl_label)
 
         axis_row = QtWidgets.QHBoxLayout()
@@ -2648,29 +2653,45 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._update_plot()
 
     def _update_hkl_label(self, paths: list[Path]):
-        """Where the diffractometer was, averaged over each selected scan."""
-        lines = []
-        missing = 0
-        for path in paths:
-            values = scan_hkl(path)
-            if values is None:
-                missing += 1
-                continue
-            text = format_scan_hkl(values)
-            lines.append(
-                text if len(paths) == 1 else f"{scan_number(path)}:  {text}"
-            )
-        if not lines:
-            # Silent when nothing records it, rather than a standing complaint.
-            self.hkl_label.setText(
-                ""
-                if not paths
-                else "huber_euler_h/k/l not recorded in this scan"
-            )
+        """Where the diffractometer was for the first selected scan.
+
+        The first scan only, however many are selected: one line per scan
+        side by side filled the panel once a few dozen peaks were selected,
+        pushing the plot down the window. The others are counted on the
+        line and listed on the tooltip, up to HKL_TOOLTIP_SCANS of them.
+        """
+        if not paths:
+            self.hkl_label.setText("")
+            self.hkl_label.setToolTip(HKL_TOOLTIP)
             return
-        if missing:
-            lines.append(f"({missing} more without huber_euler_h/k/l)")
-        self.hkl_label.setText("        ".join(lines))
+        first = paths[0]
+        several = len(paths) > 1
+        values = scan_hkl(first)
+        if values is None:
+            text = "huber_euler_h/k/l not recorded in this scan"
+            if several:
+                text = f"{scan_number(first)}:  {text}"
+        else:
+            text = format_scan_hkl(values)
+            if several:
+                text = f"{scan_number(first)}:  {text}"
+        if several:
+            text += f"        (+{len(paths) - 1} more selected)"
+        self.hkl_label.setText(text)
+
+        tip = HKL_TOOLTIP
+        if several:
+            lines = []
+            for path in paths[:HKL_TOOLTIP_SCANS]:
+                found = scan_hkl(path)
+                lines.append(
+                    f"{scan_number(path)}:  "
+                    + (format_scan_hkl(found) if found is not None else "—")
+                )
+            if len(paths) > HKL_TOOLTIP_SCANS:
+                lines.append(f"... and {len(paths) - HKL_TOOLTIP_SCANS} more")
+            tip += "\n\n" + "\n".join(lines)
+        self.hkl_label.setToolTip(tip)
 
     def _update_file_label(self, paths: list[Path]):
         """Name the selected file(s) above the plot, by their leading part.

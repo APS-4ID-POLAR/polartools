@@ -261,3 +261,40 @@ def test_new_scans_drop_the_old_parameter(viewer):
     assert viewer.parameter_combo.currentText() == ""
     viewer._plot_series()
     assert viewer.parameter_combo.currentText() == SERIES_INDEX
+
+
+def test_hkl_line_shows_the_first_scan_only(qapp, make_master, tmp_path):
+    from PyQt6 import QtCore
+
+    from polartools.gui._scan_viewer_base import HdfViewer
+
+    for number in range(1, 31):
+        make_master(
+            f"k_{number:05d}_master.hdf",
+            primary={
+                "huber_euler_h": np.full(3, float(number)),
+                "huber_euler_k": np.zeros(3),
+                "huber_euler_l": np.ones(3),
+            },
+            metadata={"plan_name": "scan", "num_points": 3},
+        )
+    window = HdfViewer(tmp_path)
+    window._settings = QtCore.QSettings(
+        str(tmp_path / "settings.ini"), QtCore.QSettings.Format.IniFormat
+    )
+    try:
+        window._select_rows(list(range(window.file_table.rowCount())))
+        text = window.hkl_label.text()
+        # one scan's h, k, l and a count, not thirty of them side by side
+        assert text.startswith("00001:")
+        assert "(+29 more selected)" in text
+        assert "00002:" not in text
+        tip = window.hkl_label.toolTip()
+        assert "00002:" in tip and "... and 10 more" in tip
+        window.file_table.selectRow(4)
+        assert window.hkl_label.text().count(":") == 0  # one scan: no number
+    finally:
+        window.close()
+        window.deleteLater()
+        qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        qapp.processEvents()
