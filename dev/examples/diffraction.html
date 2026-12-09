@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -708,6 +708,30 @@ and their difference:</p>
 </pre></div>
 </div>
 </section>
+<section id="series-of-dichro-scans">
+<h2>Series of dichro scans<a class="headerlink" href="#series-of-dichro-scans" title="Link to this heading">#</a></h2>
+<p>A dichro 1D scan steps the retarder at every point, so its <code class="docutils literal notranslate"><span class="pre">primary</span></code> stream
+holds each point twice, once per helicity. The beamline also writes a
+<code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code> stream with one XAS and one XMCD value per point. For a
+series of such scans from a databroker catalog, <code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> reads that stream
+and draws two maps, XAS and XMCD, against <code class="docutils literal notranslate"><span class="pre">dichro_positioner1</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_2d</span><span class="p">([</span><span class="mi">1132</span><span class="p">,</span> <span class="mi">1135</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1139</span><span class="p">,</span> <span class="mi">1141</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">,</span> <span class="n">ycut</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+<span class="c1"># The arrays behind it</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dichro_series</span>
+
+<span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">xas</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro_series</span><span class="p">([</span><span class="mi">1132</span><span class="p">,</span> <span class="mi">1135</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This happens automatically when the first scan has a <code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code>
+stream, unless <code class="docutils literal notranslate"><span class="pre">plot2</span></code> or a <code class="docutils literal notranslate"><span class="pre">stream</span></code> kwarg is given; <code class="docutils literal notranslate"><span class="pre">dichro_stream=True</span></code>
+or <code class="docutils literal notranslate"><span class="pre">False</span></code> forces either way. In this mode <code class="docutils literal notranslate"><span class="pre">scale</span></code> sets the XAS color
+limits and <code class="docutils literal notranslate"><span class="pre">scale2</span></code> the XMCD limits, <code class="docutils literal notranslate"><span class="pre">log</span></code> applies to XAS only, and
+<code class="docutils literal notranslate"><span class="pre">detector</span></code>, <code class="docutils literal notranslate"><span class="pre">monitor</span></code> and <code class="docutils literal notranslate"><span class="pre">normalize</span></code> are not used. Cut panels show XAS on
+the left axis and XMCD (dashed) on the right. Every scan in the series must
+be a dichro scan; a shorter scan (one that was stopped) is padded with empty
+cells.</p>
+</section>
 <section id="quick-plotting">
 <h2>Quick plotting<a class="headerlink" href="#quick-plotting" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">load_axes</span></code> infers sensible defaults for the positioner/detector/monitor
@@ -787,6 +811,7 @@ you can stitch together discontiguous scan ranges.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-scan-metadata">Loading scan metadata</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-a-series-of-scans">Fitting a series of scans</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mesh-scans-2d-maps">Mesh scans (2D maps)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-of-dichro-scans">Series of dichro scans</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-plotting">Quick plotting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
 </ul>

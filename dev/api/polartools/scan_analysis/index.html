@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../../../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -680,6 +680,24 @@ scan numbers that settled each default.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.GRID_LEVEL_MARGIN" title="polartools.scan_analysis.GRID_LEVEL_MARGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GRID_LEVEL_MARGIN</span></code></a></p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_INDEX" title="polartools.scan_analysis.SERIES_INDEX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_INDEX</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_SCAN_NUMBER" title="polartools.scan_analysis.SERIES_SCAN_NUMBER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_SCAN_NUMBER</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_AXIS_LABELS" title="polartools.scan_analysis.SERIES_AXIS_LABELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_AXIS_LABELS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_SAME_FRACTION" title="polartools.scan_analysis.SERIES_SAME_FRACTION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_SAME_FRACTION</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_GRID_MAX_FACTOR" title="polartools.scan_analysis.SERIES_GRID_MAX_FACTOR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_GRID_MAX_FACTOR</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.SERIES_STEP_MIN" title="polartools.scan_analysis.SERIES_STEP_MIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SERIES_STEP_MIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.PEAK_MIX_FIXED" title="polartools.scan_analysis.PEAK_MIX_FIXED"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PEAK_MIX_FIXED</span></code></a></p></td>
 <td><p></p></td>
 </tr>
@@ -730,6 +748,18 @@ scan numbers that settled each default.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_dichro_grid" title="polartools.scan_analysis.read_dichro_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_dichro_grid</span></code></a>(path, detector_field, monitor_field) → list[tuple[str, dict]] | None</p></td>
 <td><p>XAS and XMCD maps from a two-motor mesh scan with polarization pairing.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.parse_scan_selection" title="polartools.scan_analysis.parse_scan_selection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_scan_selection</span></code></a>(text) → list[int]</p></td>
+<td><p>Scan numbers from a typed selection, in the order given.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.format_scan_selection" title="polartools.scan_analysis.format_scan_selection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_scan_selection</span></code></a>(numbers) → str</p></td>
+<td><p>Scan numbers as <code class="docutils literal notranslate"><span class="pre">from,</span> <span class="pre">to,</span> <span class="pre">step</span></code> triplets, for the Scans box.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_series_map" title="polartools.scan_analysis.read_series_map"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_series_map</span></code></a>(paths, value_field, x_field[, ...]) → dict</p></td>
+<td><p>A series of 1D scans stacked into a map: one row per scan.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.series_grid" title="polartools.scan_analysis.series_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">series_grid</span></code></a>(series) → dict | None</p></td>
+<td><p>A <a class="reference internal" href="#polartools.scan_analysis.read_series_map" title="polartools.scan_analysis.read_series_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_series_map()</span></code></a> result as a mesh-style grid, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.lone_dropouts" title="polartools.scan_analysis.lone_dropouts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lone_dropouts</span></code></a>(monitor) → numpy.ndarray</p></td>
 <td><p>Mask the points where the beam was gone for that point alone.</p></td>
 </tr>
@@ -772,67 +802,70 @@ scan numbers that settled each default.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.baseline_trend_fields" title="polartools.scan_analysis.baseline_trend_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_trend_fields</span></code></a>(paths) → list[str]</p></td>
 <td><p>Baseline fields worth trending against, most deliberate first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.lockin_groups" title="polartools.scan_analysis.lockin_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lockin_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.series_parameters" title="polartools.scan_analysis.series_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">series_parameters</span></code></a>(paths[, stream]) → list[tuple[str, str]]</p></td>
+<td><p>What a series of scans could be plotted against, best first.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.lockin_groups" title="polartools.scan_analysis.lockin_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lockin_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
 <td><p>Gather lock-in scans into the sets that reduce together.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_signature" title="polartools.scan_analysis.scan_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_signature</span></code></a>(path) → tuple | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_signature" title="polartools.scan_analysis.scan_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_signature</span></code></a>(path) → tuple | None</p></td>
 <td><p>What a scan has to share with another before it can be a repeat of it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.sample_atol" title="polartools.scan_analysis.sample_atol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_atol</span></code></a>(name) → float</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.sample_atol" title="polartools.scan_analysis.sample_atol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_atol</span></code></a>(name) → float</p></td>
 <td><p>How far <em>name</em> may move with the sample still counting as unmoved.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_groups" title="polartools.scan_analysis.scan_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.scan_groups" title="polartools.scan_analysis.scan_groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_groups</span></code></a>(paths) → list[list[pathlib.Path]]</p></td>
 <td><p>Gather the selection into the sets that are one measurement repeated.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_step" title="polartools.scan_analysis.curve_step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_step</span></code></a>(x) → float</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_step" title="polartools.scan_analysis.curve_step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_step</span></code></a>(x) → float</p></td>
 <td><p>The typical distance between one point of <em>x</em> and the next.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.same_grid" title="polartools.scan_analysis.same_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_grid</span></code></a>(x_a, x_b) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.same_grid" title="polartools.scan_analysis.same_grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">same_grid</span></code></a>(x_a, x_b) → bool</p></td>
 <td><p>Whether two scans measured the same points, to within half a step.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.contrast_units" title="polartools.scan_analysis.contrast_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast_units</span></code></a>(paths) → list[tuple[str, list[pathlib.Path], str]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.contrast_units" title="polartools.scan_analysis.contrast_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast_units</span></code></a>(paths) → list[tuple[str, list[pathlib.Path], str]]</p></td>
 <td><p>What each reduction runs on: <code class="docutils literal notranslate"><span class="pre">(tag,</span> <span class="pre">paths,</span> <span class="pre">mode)</span></code>, in the table's order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.averaged_units" title="polartools.scan_analysis.averaged_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">averaged_units</span></code></a>(units, paths) → tuple[list[tuple[str, list[pathlib.Path], str]], list[str]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.averaged_units" title="polartools.scan_analysis.averaged_units"><code class="xref py py-obj docutils literal notranslate"><span class="pre">averaged_units</span></code></a>(units, paths) → tuple[list[tuple[str, list[pathlib.Path], str]], list[str]]</p></td>
 <td><p>Join the units that are one measurement repeated into one unit each.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_contrast_columns" title="polartools.scan_analysis.read_contrast_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_contrast_columns</span></code></a>(paths, mode, detector, monitor) → tuple[dict[str, numpy.ndarray], list[str], int]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.read_contrast_columns" title="polartools.scan_analysis.read_contrast_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_contrast_columns</span></code></a>(paths, mode, detector, monitor) → tuple[dict[str, numpy.ndarray], list[str], int]</p></td>
 <td><p>The columns one reduction runs on, joined over <em>paths</em>, and what is missing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_stats" title="polartools.scan_analysis.curve_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_stats</span></code></a>(x, y) → dict[str, float | None]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.curve_stats" title="polartools.scan_analysis.curve_stats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">curve_stats</span></code></a>(x, y) → dict[str, float | None]</p></td>
 <td><p>Max/min (with position), FWHM center/width and area, for one curve.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit" title="polartools.scan_analysis.peak_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit</span></code></a>(x, y, shape[, fwhm_seed]) → dict[str, float | None]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit" title="polartools.scan_analysis.peak_fit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit</span></code></a>(x, y, shape[, fwhm_seed]) → dict[str, float | None]</p></td>
 <td><p>Fit <em>shape</em> plus a sloping line to one curve.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_columns</span></code></a>(mixed) → list[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_columns" title="polartools.scan_analysis.fit_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_columns</span></code></a>(mixed) → list[str]</p></td>
 <td><p>The fit headings, the mixing's among them only where it is fitted.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit_multi" title="polartools.scan_analysis.peak_fit_multi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit_multi</span></code></a>(x, y, shape, peaks) → dict[str, float | None]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_fit_multi" title="polartools.scan_analysis.peak_fit_multi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_fit_multi</span></code></a>(x, y, shape, peaks) → dict[str, float | None]</p></td>
 <td><p>Fit <em>peaks</em> copies of <em>shape</em> over one shared sloping line.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_model" title="polartools.scan_analysis.peak_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_model</span></code></a>(x, shape, stats) → numpy.ndarray | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_model" title="polartools.scan_analysis.peak_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_model</span></code></a>(x, shape, stats) → numpy.ndarray | None</p></td>
 <td><p>Evaluate over <em>x</em> the fit <code class="docutils literal notranslate"><span class="pre">peak_fit</span></code> returned in <em>stats</em>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_parts" title="polartools.scan_analysis.peak_parts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_parts</span></code></a>(x, shape, stats) → list[numpy.ndarray]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.peak_parts" title="polartools.scan_analysis.peak_parts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">peak_parts</span></code></a>(x, shape, stats) → list[numpy.ndarray]</p></td>
 <td><p>The pieces the fit in <em>stats</em> is made of, for &quot;Parts&quot; to draw.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_curves" title="polartools.scan_analysis.combine_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_curves</span></code></a>(x_a, y_a, x_b, y_b, subtract) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_curves" title="polartools.scan_analysis.combine_curves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_curves</span></code></a>(x_a, y_a, x_b, y_b, subtract) → tuple[numpy.ndarray, numpy.ndarray]</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code>, or <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">-</span> <span class="pre">B</span></code>, with B read onto A's X by interpolation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_name" title="polartools.scan_analysis.combine_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_name</span></code></a>(first, second, subtract) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.combine_name" title="polartools.scan_analysis.combine_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">combine_name</span></code></a>(first, second, subtract) → str</p></td>
 <td><p>How a combination reads, in the menus and on the plot alike.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.trend_points" title="polartools.scan_analysis.trend_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend_points</span></code></a>(curves, against, peaks) → tuple[dict[str, list[tuple[float, dict | None]]], int]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.trend_points" title="polartools.scan_analysis.trend_points"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trend_points</span></code></a>(curves, against, peaks) → tuple[dict[str, list[tuple[float, dict | None]]], int]</p></td>
 <td><p>Where each fitted curve sits on the trend axis, and what it fitted.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_export_columns" title="polartools.scan_analysis.fit_export_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_export_columns</span></code></a>(mixed) → list[tuple[str, str]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.fit_export_columns" title="polartools.scan_analysis.fit_export_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_export_columns</span></code></a>(mixed) → list[tuple[str, str]]</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(column</span> <span class="pre">name,</span> <span class="pre">stats</span> <span class="pre">key)</span></code> for the fit export, in combo order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.export_table" title="polartools.scan_analysis.export_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_table</span></code></a>(curves, tags, overlay, contrast) → tuple[list[str], list[numpy.ndarray]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.export_table" title="polartools.scan_analysis.export_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">export_table</span></code></a>(curves, tags, overlay, contrast) → tuple[list[str], list[numpy.ndarray]]</p></td>
 <td><p>The columns an export writes: an X and a Y per curve, side by side.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.scan_analysis.write_columns" title="polartools.scan_analysis.write_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_columns</span></code></a>(path, names, columns, header) → None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.scan_analysis.write_columns" title="polartools.scan_analysis.write_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_columns</span></code></a>(path, names, columns, header) → None</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">columns</span></code> side by side as commented CSV.</p></td>
 </tr>
 </tbody>
@@ -1022,6 +1055,96 @@ split on.</p>
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">HdfViewer._plot_grids()</span></code> already consumes, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the
 scan is not a dichro mesh – no second motor, no retarder, only one
 retarder setting, or missing detector/monitor columns.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_INDEX">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_INDEX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'(index)'</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_INDEX" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_SCAN_NUMBER">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_SCAN_NUMBER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'(scan</span> <span class="pre">number)'</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_SCAN_NUMBER" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_AXIS_LABELS">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_AXIS_LABELS</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_AXIS_LABELS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.parse_scan_selection">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">parse_scan_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#parse_scan_selection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.parse_scan_selection" title="Link to this definition">#</a></dt>
+<dd><p>Scan numbers from a typed selection, in the order given.</p>
+<p>The convention of <a class="reference internal" href="../diffraction/index.html#polartools.diffraction.plot_2d" title="polartools.diffraction.plot_2d"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.diffraction.plot_2d()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">from,</span> <span class="pre">to,</span>
+<span class="pre">step</span></code> triplets, as many as wanted, separated by commas or spaces, each
+inclusive of both ends. <code class="docutils literal notranslate"><span class="pre">&quot;69,</span> <span class="pre">98,</span> <span class="pre">1,</span> <span class="pre">104,</span> <span class="pre">109,</span> <span class="pre">5&quot;</span></code> is 69..98, 104 and
+109. A number given twice is kept once, at its first place.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.format_scan_selection">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">format_scan_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">numbers</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#format_scan_selection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.format_scan_selection" title="Link to this definition">#</a></dt>
+<dd><p>Scan numbers as <code class="docutils literal notranslate"><span class="pre">from,</span> <span class="pre">to,</span> <span class="pre">step</span></code> triplets, for the Scans box.</p>
+<p>The inverse of <a class="reference internal" href="#polartools.scan_analysis.parse_scan_selection" title="polartools.scan_analysis.parse_scan_selection"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_scan_selection()</span></code></a>, in the shortest form it
+finds: each run at a constant step becomes one triplet, so 69..98 is
+<code class="docutils literal notranslate"><span class="pre">69,</span> <span class="pre">98,</span> <span class="pre">1</span></code> and 104, 109, 114 is <code class="docutils literal notranslate"><span class="pre">104,</span> <span class="pre">114,</span> <span class="pre">5</span></code>. Two numbers apart by
+more than one stay single (<code class="docutils literal notranslate"><span class="pre">n,</span> <span class="pre">n,</span> <span class="pre">1</span></code>) – a step taken from two points
+is a coincidence, not a series. Sorted, with repeats dropped.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_SAME_FRACTION">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_SAME_FRACTION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.001</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_SAME_FRACTION" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.read_series_map">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">read_series_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_field</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_field</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor_field</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">PRIMARY_STREAM</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#read_series_map"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.read_series_map" title="Link to this definition">#</a></dt>
+<dd><p>A series of 1D scans stacked into a map: one row per scan.</p>
+<p>The viewer’s answer to <a class="reference internal" href="../diffraction/index.html#polartools.diffraction.plot_2d" title="polartools.diffraction.plot_2d"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.diffraction.plot_2d()</span></code></a> for a
+series, read from the master files rather than a catalog. X is
+<em>x_field</em> of each scan, the colour <em>value_field</em> – divided by
+<em>monitor_field</em>, or <code class="docutils literal notranslate"><span class="pre">log(monitor/value)</span></code> with <em>transmission</em>, as
+<a class="reference internal" href="#polartools.scan_analysis.read_grid" title="polartools.scan_analysis.read_grid"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_grid()</span></code></a> does – and Y is <em>parameter</em>: a field of the stream,
+of <code class="docutils literal notranslate"><span class="pre">primary</span></code> or of the baseline (see <code class="xref py py-func docutils literal notranslate"><span class="pre">_series_parameter()</span></code>);
+<a class="reference internal" href="#polartools.scan_analysis.SERIES_SCAN_NUMBER" title="polartools.scan_analysis.SERIES_SCAN_NUMBER"><code class="xref py py-data docutils literal notranslate"><span class="pre">SERIES_SCAN_NUMBER</span></code></a> for the scan numbers; or <a class="reference internal" href="#polartools.scan_analysis.SERIES_INDEX" title="polartools.scan_analysis.SERIES_INDEX"><code class="xref py py-data docutils literal notranslate"><span class="pre">SERIES_INDEX</span></code></a>
+– also what an empty <em>parameter</em> means – for 1, 2, 3 in the order of
+<em>paths</em>, the way plot_2d numbers a series it is given no variable for.</p>
+<p>Rows are sorted by their Y so that each cell reaches halfway to its
+neighbours, wherever the scans were in the selection. Scans at the same
+Y – a field stepped between two values, a repeat – are averaged into
+one row, the others read onto the first one’s X by interpolation, as
+the viewer averages a mesh cell measured more than once: drawn as rows
+of their own they would have no height to show in. Scans of different
+lengths – one stopped part way – are padded at the end: X and Y with
+their own last value, which keeps the coordinates finite, the colour with
+NaN, which draws nothing.</p>
+<p>Returns a dict with <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">z</span></code> (2D, one row per scan),
+<code class="docutils literal notranslate"><span class="pre">x_name</span></code>, <code class="docutils literal notranslate"><span class="pre">y_name</span></code>, <code class="docutils literal notranslate"><span class="pre">scans</span></code> (for each row, the scan numbers that
+went into it), <code class="docutils literal notranslate"><span class="pre">averaged</span></code> (how many scans were folded into another’s
+row) and <code class="docutils literal notranslate"><span class="pre">skipped</span></code> (<code class="docutils literal notranslate"><span class="pre">(file</span> <span class="pre">name,</span> <span class="pre">reason)</span></code> for each scan left out).
+<code class="docutils literal notranslate"><span class="pre">x</span></code>/<code class="docutils literal notranslate"><span class="pre">y</span></code>/<code class="docutils literal notranslate"><span class="pre">z</span></code> are <code class="docutils literal notranslate"><span class="pre">None</span></code> when no scan could be used.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_GRID_MAX_FACTOR">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_GRID_MAX_FACTOR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_GRID_MAX_FACTOR" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.series_grid">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">series_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">series</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#series_grid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.series_grid" title="Link to this definition">#</a></dt>
+<dd><p>A <a class="reference internal" href="#polartools.scan_analysis.read_series_map" title="polartools.scan_analysis.read_series_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_series_map()</span></code></a> result as a mesh-style grid, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>The shape <a class="reference internal" href="#polartools.scan_analysis.read_grid" title="polartools.scan_analysis.read_grid"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_grid()</span></code></a> gives and the viewer’s colour maps draw: one
+shared, increasing X axis, one Y per row, <code class="docutils literal notranslate"><span class="pre">z</span></code> with a row per Y. A
+series’ scans each have their own X – readbacks that never repeat
+exactly, a relative scan centred wherever the motor was – so the rows
+are read onto one axis. Where every row already samples the same X (to a
+quarter of a step) that axis is their mean and nothing is interpolated;
+otherwise it spans all of them at the scans’ typical step, and each row
+is blank outside the range it covered.</p>
+<p><code class="docutils literal notranslate"><span class="pre">None</span></code> when the series has no usable row, or no X span to draw.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1246,6 +1369,24 @@ a wider one. Over all 146 TiSe2 scans at once eta falls below the bar
 altogether, correctly – somewhere in those 146 it was moving <em>during</em> a
 scan, and a field that will not hold still inside one scan cannot be the
 axis that scan sits at.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.scan_analysis.SERIES_STEP_MIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">SERIES_STEP_MIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1e-05</span></span><a class="headerlink" href="#polartools.scan_analysis.SERIES_STEP_MIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.scan_analysis.series_parameters">
+<span class="sig-prename descclassname"><span class="pre">polartools.scan_analysis.</span></span><span class="sig-name descname"><span class="pre">series_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">PRIMARY_STREAM</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/scan_analysis.html#series_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.scan_analysis.series_parameters" title="Link to this definition">#</a></dt>
+<dd><p>What a series of scans could be plotted against, best first.</p>
+<p>The fields of <em>stream</em> and of the baseline that were stepped from one
+scan to the next – held still inside each, moved between them – as
+<code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">source)</span></code>, source being <em>stream</em> or <code class="docutils literal notranslate"><span class="pre">&quot;baseline&quot;</span></code>. Both are
+scored alike (see <code class="xref py py-func docutils literal notranslate"><span class="pre">_stepped()</span></code>) and merged by score, so whichever
+motor was deliberately driven leads wherever it was recorded. A name in
+both is offered once, from the stream, which is read point by point.
+Fewer than two scans gives <code class="docutils literal notranslate"><span class="pre">[]</span></code>.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1769,6 +1910,15 @@ here” must not look like “this curve stopped earlier”.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.merge_grids"><code class="docutils literal notranslate"><span class="pre">merge_grids()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.read_grid"><code class="docutils literal notranslate"><span class="pre">read_grid()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.read_dichro_grid"><code class="docutils literal notranslate"><span class="pre">read_dichro_grid()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_INDEX"><code class="docutils literal notranslate"><span class="pre">SERIES_INDEX</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_SCAN_NUMBER"><code class="docutils literal notranslate"><span class="pre">SERIES_SCAN_NUMBER</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_AXIS_LABELS"><code class="docutils literal notranslate"><span class="pre">SERIES_AXIS_LABELS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.parse_scan_selection"><code class="docutils literal notranslate"><span class="pre">parse_scan_selection()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.format_scan_selection"><code class="docutils literal notranslate"><span class="pre">format_scan_selection()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_SAME_FRACTION"><code class="docutils literal notranslate"><span class="pre">SERIES_SAME_FRACTION</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.read_series_map"><code class="docutils literal notranslate"><span class="pre">read_series_map()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_GRID_MAX_FACTOR"><code class="docutils literal notranslate"><span class="pre">SERIES_GRID_MAX_FACTOR</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.series_grid"><code class="docutils literal notranslate"><span class="pre">series_grid()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.lone_dropouts"><code class="docutils literal notranslate"><span class="pre">lone_dropouts()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.grid_stats"><code class="docutils literal notranslate"><span class="pre">grid_stats()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.step_groups"><code class="docutils literal notranslate"><span class="pre">step_groups()</span></code></a></li>
@@ -1783,6 +1933,8 @@ here” must not look like “this curve stopped earlier”.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.reduce_lockin"><code class="docutils literal notranslate"><span class="pre">reduce_lockin()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.xncd_partner"><code class="docutils literal notranslate"><span class="pre">xncd_partner()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.baseline_trend_fields"><code class="docutils literal notranslate"><span class="pre">baseline_trend_fields()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.SERIES_STEP_MIN"><code class="docutils literal notranslate"><span class="pre">SERIES_STEP_MIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.series_parameters"><code class="docutils literal notranslate"><span class="pre">series_parameters()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.lockin_groups"><code class="docutils literal notranslate"><span class="pre">lockin_groups()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.scan_signature"><code class="docutils literal notranslate"><span class="pre">scan_signature()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.scan_analysis.sample_atol"><code class="docutils literal notranslate"><span class="pre">sample_atol()</span></code></a></li>

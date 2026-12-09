@@ -15,7 +15,7 @@ polartools.gui.scan_viewer
    and offers ``vortex_total_el1`` and ``vortex_total_el7`` as monitors.
 
    The browser itself gains five things, all through the same subclass: bold
-   text throughout; a coloured scan number for the scans that need a second
+   buttons and headings (see :func:`apply_header_bold`); a coloured scan number for the scans that need a second
    look -- red for a dichro scan and green for a lock-in one, going by the
    ``polarization`` hint the macro wrote, and blue on any other scan that wrote
    more than one vortex frame per point, the sgz softglue layout and the scans
@@ -59,6 +59,7 @@ Attributes
    polartools.gui.scan_viewer.PREFETCH_PROBE
    polartools.gui.scan_viewer.PREFETCH_IDLE_S
    polartools.gui.scan_viewer.REFRESH_INTERVAL_MS
+   polartools.gui.scan_viewer.HEADER_BOLD_STYLE
 
 
 Classes
@@ -74,6 +75,7 @@ Functions
 
 .. autoapisummary::
 
+   polartools.gui.scan_viewer.apply_header_bold
    polartools.gui.scan_viewer.main
 
 
@@ -112,6 +114,44 @@ Module Contents
    :value: 5000
 
 
+.. py:data:: HEADER_BOLD_STYLE
+   :value: 'QPushButton, QToolButton, QHeaderView::section, QLabel[header="true"] { font-weight: bold; }'
+
+
+.. py:function:: apply_header_bold(app) -> None
+
+   
+   Bold on the buttons and headings of the window, nowhere else.
+
+   Replaces bolding everything (:func:`spectrum_viewer.apply_bold_defaults`),
+   which was done for 5K screens before the text could be made larger --
+   Ctrl+= now does that. A stylesheet rather than fonts set on each widget,
+   so a button made later, in a spectrum or image window opened from here,
+   is bold too, and the size still follows the application font. The plots
+   are all normal weight, matplotlib's own default: bold titles and axis
+   labels on a colour map came out heavy and squashed. Set explicitly
+   rather than left alone, so that a spectrum window having bolded the
+   plots (:func:`spectrum_viewer.apply_bold_defaults`) does not carry over.
+   Called at start, not at import, so that importing the module for a test
+   leaves the process's fonts alone.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
 .. py:class:: SgHdfViewer(*args, **kwargs)
 
    Bases: :py:obj:`polartools.gui._scan_viewer_base.HdfViewer`
@@ -120,7 +160,8 @@ Module Contents
    
    The browser, with dichro, lock-in and softglue scans in colour.
 
-   Their scan numbers are bold, in red, green and blue respectively.
+   Their scan numbers are bold, in red, green and blue respectively; set
+   on the item, since the rest of the table is normal weight.
 
    A subclass and not an edit to ``_scan_viewer_base.py``: that file is what the
    beamline runs every day and stays byte-for-byte identical. Both additions

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -619,7 +619,10 @@ several peaks at once over one shared line, each peak with its own errors.</p></
 <li><p><strong>Show dY/dX</strong> — overlays each curve’s derivative and moves the fit onto it,
 which is how a knife edge or an absorption edge becomes measurable.</p></li>
 <li><p><strong>Log X / Log Y</strong> — beside the plot toolbar, put either axis on a log
-scale (the right-hand Y axes too). Points at or below zero are left out.</p></li>
+scale (the right-hand Y axes too). Points at or below zero are left out.
+On a colour map (grid scans, Plot 2D) Log Y puts the colour scale on a
+log scale instead — symmetric for signed maps such as XMCD — and Log X
+is switched off.</p></li>
 <li><p><strong>XMCD panels</strong> — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
 against energy, grouping each energy’s points into the four
 (polarization, field) quadrants. Lock-in XMCD and XNCD are half the
@@ -638,6 +641,32 @@ signed channels in a diverging colormap. Selected grid scans over the same
 two motors — a map finished by a second scan started where the first
 stopped — go on one map, and a cell measured by more than one of them is
 their average.</p></li>
+<li><p><strong>Plot 2D</strong> — the row under the field table stacks a series of 1D scans
+into a colour map in the main plot, drawn like a grid scan: one row per
+scan, X the ticked X field, the colour each ticked Y field (normalized as
+in the plot), and Y the <strong>Parameter</strong> — the field that was stepped from
+scan to scan, such as a temperature, a magnet field or a motor. Opening
+the Parameter drop-down lists the fields of the stream and of the baseline
+that vary across the chosen scans (holding still inside each), most
+clearly stepped first; left empty, Plot 2D takes the first of them. The
+list always ends with <strong>(index)</strong> — rows 1, 2, 3 in the order of the
+Scans box, used when nothing varies, e.g. repeats of one scan — and
+<strong>(scan number)</strong>. <strong>Scans</strong> takes
+<code class="docutils literal notranslate"><span class="pre">from,</span> <span class="pre">to,</span> <span class="pre">step</span></code> triplets as <code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> does (<code class="docutils literal notranslate"><span class="pre">69,</span> <span class="pre">98,</span> <span class="pre">1,</span> <span class="pre">104,</span> <span class="pre">109,</span> <span class="pre">5</span></code>);
+selecting scans in the listing writes them into the box, and they join
+its history once Plot 2D is pressed; picking an entry from the history
+selects those scans in the listing. Clip map scale, Colour and Center on
+0 apply as to any map, changing the ticks redraws it, and clicking a scan
+in the listing goes back to plotting the selection. Scans at the same
+parameter value (to 0.1% of its span) are averaged into one row; relative
+scans centred in different places share one X axis. On <code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code>
+this maps XAS and XMCD. Like <code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> for a series, but read from the
+master files.</p></li>
+<li><p><strong>Text size</strong> — Ctrl+= (or Ctrl++) and Ctrl+- make all the text larger or
+smaller, widgets and plots together, the window growing or shrinking with
+it, and Ctrl+0 goes back to normal. The
+size is remembered between sessions. Buttons and headings are bold; the
+rest, the plots included, is normal weight.</p></li>
 <li><p><strong>Auto refresh</strong> adds scans to the listing as they land, so the browser can
 be left open during a run. A scan whose file is still being written gets a
 row with blank cells rather than being dropped.</p></li>

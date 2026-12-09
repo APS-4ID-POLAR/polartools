@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../../../../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -615,7 +615,7 @@ button opens: <a class="reference internal" href="../spectrum_viewer/index.html#
 adds the Combine box for scans that took more than one vortex frame per point
 and offers <code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> and <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> as monitors.</p>
 <p>The browser itself gains five things, all through the same subclass: bold
-text throughout; a coloured scan number for the scans that need a second
+buttons and headings (see <a class="reference internal" href="#polartools.gui.scan_viewer.apply_header_bold" title="polartools.gui.scan_viewer.apply_header_bold"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_header_bold()</span></code></a>); a coloured scan number for the scans that need a second
 look – red for a dichro scan and green for a lock-in one, going by the
 <code class="docutils literal notranslate"><span class="pre">polarization</span></code> hint the macro wrote, and blue on any other scan that wrote
 more than one vortex frame per point, the sgz softglue layout and the scans
@@ -669,6 +669,9 @@ way:</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS" title="polartools.gui.scan_viewer.REFRESH_INTERVAL_MS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REFRESH_INTERVAL_MS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE" title="polartools.gui.scan_viewer.HEADER_BOLD_STYLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HEADER_BOLD_STYLE</span></code></a></p></td>
+<td><p></p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -688,7 +691,10 @@ way:</p>
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.main" title="polartools.gui.scan_viewer.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.apply_header_bold" title="polartools.gui.scan_viewer.apply_header_bold"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_header_bold</span></code></a>(app) → None</p></td>
+<td><p>Bold on the buttons and headings of the window, nowhere else.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.main" title="polartools.gui.scan_viewer.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>()</p></td>
 <td><p>Console entry point for the <code class="docutils literal notranslate"><span class="pre">scan-viewer</span></code> application.</p></td>
 </tr>
 </tbody>
@@ -742,12 +748,35 @@ way:</p>
 <span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">REFRESH_INTERVAL_MS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5000</span></span><a class="headerlink" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.scan_viewer.HEADER_BOLD_STYLE">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">HEADER_BOLD_STYLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'QPushButton,</span> <span class="pre">QToolButton,</span> <span class="pre">QHeaderView::section,</span> <span class="pre">QLabel[header=&quot;true&quot;]</span> <span class="pre">{</span> <span class="pre">font-weight:</span> <span class="pre">bold;</span> <span class="pre">}'</span></span><a class="headerlink" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.gui.scan_viewer.apply_header_bold">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">apply_header_bold</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.scan_viewer.apply_header_bold" title="Link to this definition">#</a></dt>
+<dd><p>Bold on the buttons and headings of the window, nowhere else.</p>
+<p>Replaces bolding everything (<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_viewer.apply_bold_defaults()</span></code>),
+which was done for 5K screens before the text could be made larger –
+Ctrl+= now does that. A stylesheet rather than fonts set on each widget,
+so a button made later, in a spectrum or image window opened from here,
+is bold too, and the size still follows the application font. The plots
+are all normal weight, matplotlib’s own default: bold titles and axis
+labels on a colour map came out heavy and squashed. Set explicitly
+rather than left alone, so that a spectrum window having bolded the
+plots (<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_viewer.apply_bold_defaults()</span></code>) does not carry over.
+Called at start, not at import, so that importing the module for a test
+leaves the process’s fonts alone.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="polartools.gui.scan_viewer.SgHdfViewer">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">SgHdfViewer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.scan_viewer.SgHdfViewer" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">polartools.gui._scan_viewer_base.HdfViewer</span></code></p>
 <p>The browser, with dichro, lock-in and softglue scans in colour.</p>
-<p>Their scan numbers are bold, in red, green and blue respectively.</p>
+<p>Their scan numbers are bold, in red, green and blue respectively; set
+on the item, since the rest of the table is normal weight.</p>
 <p>A subclass and not an edit to <code class="docutils literal notranslate"><span class="pre">_scan_viewer_base.py</span></code>: that file is what the
 beamline runs every day and stays byte-for-byte identical. Both additions
 are things the base class has no hook for, so each overrides the smallest
@@ -829,6 +858,8 @@ method that can carry it.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.PREFETCH_PROBE"><code class="docutils literal notranslate"><span class="pre">PREFETCH_PROBE</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.PREFETCH_IDLE_S"><code class="docutils literal notranslate"><span class="pre">PREFETCH_IDLE_S</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS"><code class="docutils literal notranslate"><span class="pre">REFRESH_INTERVAL_MS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE"><code class="docutils literal notranslate"><span class="pre">HEADER_BOLD_STYLE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.apply_header_bold"><code class="docutils literal notranslate"><span class="pre">apply_header_bold()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.SgHdfViewer"><code class="docutils literal notranslate"><span class="pre">SgHdfViewer</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.SgHdfViewer.closeEvent"><code class="docutils literal notranslate"><span class="pre">SgHdfViewer.closeEvent()</span></code></a></li>
 </ul>

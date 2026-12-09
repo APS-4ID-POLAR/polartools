@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -604,6 +604,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">scan_number</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">scan_tags</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">stream_fields</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">stream_statistics</span>
 
 
 <span class="c1"># numpy 2 renamed trapz to trapezoid and removed the old spelling. Nothing</span>
@@ -1331,6 +1332,351 @@
     <span class="k">return</span> <span class="p">[(</span><span class="s2">"xas"</span><span class="p">,</span> <span class="n">wrap</span><span class="p">(</span><span class="n">xas</span><span class="p">)),</span> <span class="p">(</span><span class="s2">"xmcd"</span><span class="p">,</span> <span class="n">wrap</span><span class="p">(</span><span class="n">xmcd</span><span class="p">))]</span>
 
 
+<span class="c1"># Y axes for a series that are not fields, for when nothing was stepped</span>
+<span class="c1"># between its scans -- three repeats of one energy scan, 210 to 212 of</span>
+<span class="c1"># Kb_comm/NdFeB. Parenthesised so that no field can be called this. The index</span>
+<span class="c1"># counts 1, 2, 3 in the order the scans were given, the default; the scan</span>
+<span class="c1"># number is the scans' own.</span>
+<span class="n">SERIES_INDEX</span> <span class="o">=</span> <span class="s2">"(index)"</span>
+<span class="n">SERIES_SCAN_NUMBER</span> <span class="o">=</span> <span class="s2">"(scan number)"</span>
+<span class="n">SERIES_AXIS_LABELS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">SERIES_INDEX</span><span class="p">:</span> <span class="s2">"scan index"</span><span class="p">,</span>
+    <span class="n">SERIES_SCAN_NUMBER</span><span class="p">:</span> <span class="s2">"scan number"</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="parse_scan_selection">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.parse_scan_selection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_scan_selection</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Scan numbers from a typed selection, in the order given.</span>
+
+<span class="sd">    The convention of :func:`polartools.diffraction.plot_2d`: ``from, to,</span>
+<span class="sd">    step`` triplets, as many as wanted, separated by commas or spaces, each</span>
+<span class="sd">    inclusive of both ends. ``"69, 98, 1, 104, 109, 5"`` is 69..98, 104 and</span>
+<span class="sd">    109. A number given twice is kept once, at its first place.</span>
+<span class="sd">    """</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[,\s]+"</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="k">if</span> <span class="n">item</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">items</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">]</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Cannot read </span><span class="si">{</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">!r}</span><span class="s2">: give from, to, step [, from2, "</span>
+            <span class="s2">"to2, step2 ...] as whole numbers, e.g. 69, 98, 1."</span>
+        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">%</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Scans take from, to, step triplets: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2"> number(s) "</span>
+            <span class="s2">"given, e.g. 69, 98, 1 or 69, 80, 1, 85, 98, 1."</span>
+        <span class="p">)</span>
+    <span class="n">numbers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">values</span><span class="p">[::</span><span class="mi">3</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">3</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="mi">2</span><span class="p">::</span><span class="mi">3</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The step in </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">stop</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> must be at least 1."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">stop</span> <span class="o">&lt;</span> <span class="n">start</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The triplet </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">stop</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> runs backwards."</span>
+            <span class="p">)</span>
+        <span class="n">numbers</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">stop</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">step</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">numbers</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="format_scan_selection">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.format_scan_selection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">format_scan_selection</span><span class="p">(</span><span class="n">numbers</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Scan numbers as ``from, to, step`` triplets, for the Scans box.</span>
+
+<span class="sd">    The inverse of :func:`parse_scan_selection`, in the shortest form it</span>
+<span class="sd">    finds: each run at a constant step becomes one triplet, so 69..98 is</span>
+<span class="sd">    ``69, 98, 1`` and 104, 109, 114 is ``104, 114, 5``. Two numbers apart by</span>
+<span class="sd">    more than one stay single (``n, n, 1``) -- a step taken from two points</span>
+<span class="sd">    is a coincidence, not a series. Sorted, with repeats dropped.</span>
+<span class="sd">    """</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">numbers</span><span class="p">))</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+        <span class="n">j</span><span class="p">,</span> <span class="n">step</span> <span class="o">=</span> <span class="n">i</span><span class="p">,</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+            <span class="n">step</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">j</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">while</span> <span class="n">j</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="ow">and</span> <span class="n">values</span><span class="p">[</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">values</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="n">step</span><span class="p">:</span>
+                <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">j</span> <span class="o">-</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">step</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">j</span><span class="p">,</span> <span class="n">step</span> <span class="o">=</span> <span class="n">i</span><span class="p">,</span> <span class="mi">1</span>
+        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">values</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">j</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_series_parameter</span><span class="p">(</span>
+    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">parameter</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">stream</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One value of *parameter* per point of *stream*, or ``None``.</span>
+
+<span class="sd">    Looked for in the stream itself first (a field recorded at every point),</span>
+<span class="sd">    then in ``primary`` -- a reduced stream such as ``dichro_monitor`` keeps</span>
+<span class="sd">    none of the raw channels, so a temperature logged with the counts is only</span>
+<span class="sd">    there, at a whole number of rows per reduced point, which are averaged --</span>
+<span class="sd">    and last in the baseline, as the mean of its before and after reading:</span>
+<span class="sd">    the field stepped from one scan to the next, which is the usual case.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">stream_fields</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">stream</span><span class="p">):</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">read_stream</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[</span><span class="n">parameter</span><span class="p">],</span> <span class="n">stream</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">values</span><span class="p">[:</span><span class="n">points</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">stream</span> <span class="o">!=</span> <span class="n">PRIMARY_STREAM</span><span class="p">:</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">read_stream</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[</span><span class="n">parameter</span><span class="p">],</span> <span class="n">PRIMARY_STREAM</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">%</span> <span class="n">points</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">values</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">values</span><span class="p">))</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">baseline_values</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">(</span><span class="n">parameter</span><span class="p">,))</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_on_x</span><span class="p">(</span><span class="n">x_ref</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*z* measured at *x*, read at *x_ref*; NaN outside what *x* covers."""</span>
+    <span class="n">finite</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">finite</span><span class="p">],</span> <span class="n">z</span><span class="p">[</span><span class="n">finite</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">x_ref</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x_ref</span><span class="p">,</span> <span class="n">x</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">z</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">left</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+
+
+<span class="c1"># Two scans sit at the same parameter value when they differ by less than this</span>
+<span class="c1"># fraction of how far the parameter moves across the whole series. Relative,</span>
+<span class="c1"># because a baseline readback is never repeated exactly: scans 634-646 of</span>
+<span class="c1"># Kb_comm/NdFeB read huber_hp_z from 0.899595 to 0.899620, one setting, and</span>
+<span class="c1"># scan 647 at 1.1004 is the only other one.</span>
+<span class="n">SERIES_SAME_FRACTION</span> <span class="o">=</span> <span class="mf">1e-3</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_average_equal_rows</span><span class="p">(</span><span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Fold sorted series rows sharing one Y into a single averaged row.</span>
+
+<span class="sd">    *rows* are ``(mean y, scan, x, y, z)``; what comes back has a list of</span>
+<span class="sd">    scans in the second place instead of one. "Sharing" is to within</span>
+<span class="sd">    :data:`SERIES_SAME_FRACTION` of the series' span, measured from the</span>
+<span class="sd">    first row of each group.</span>
+<span class="sd">    """</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span>
+    <span class="n">span</span> <span class="o">=</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="o">-</span> <span class="nb">min</span><span class="p">(</span><span class="n">keys</span><span class="p">))</span> <span class="k">if</span> <span class="n">keys</span> <span class="k">else</span> <span class="mf">0.0</span>
+    <span class="n">atol</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">SERIES_SAME_FRACTION</span> <span class="o">*</span> <span class="n">span</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span>
+    <span class="n">merged</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">merged</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">key</span> <span class="o">-</span> <span class="n">merged</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="n">atol</span><span class="p">:</span>
+            <span class="n">group</span> <span class="o">=</span> <span class="n">merged</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">group</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">scan</span><span class="p">)</span>
+            <span class="n">group</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_on_x</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">x</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">merged</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">key</span><span class="p">,</span> <span class="p">[</span><span class="n">scan</span><span class="p">],</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="p">[</span><span class="n">z</span><span class="p">]))</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">scans</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">zs</span> <span class="ow">in</span> <span class="n">merged</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">zs</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+                <span class="c1"># A cell no scan reached is NaN in all of them, and stays so.</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>
+                <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">zs</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">z</span> <span class="o">=</span> <span class="n">zs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">key</span><span class="p">,</span> <span class="n">scans</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<div class="viewcode-block" id="read_series_map">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.read_series_map">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_series_map</span><span class="p">(</span>
+    <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span>
+    <span class="n">value_field</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">x_field</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">monitor_field</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">stream</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">PRIMARY_STREAM</span><span class="p">,</span>
+    <span class="n">transmission</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">parameter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A series of 1D scans stacked into a map: one row per scan.</span>
+
+<span class="sd">    The viewer's answer to :func:`polartools.diffraction.plot_2d` for a</span>
+<span class="sd">    series, read from the master files rather than a catalog. X is</span>
+<span class="sd">    *x_field* of each scan, the colour *value_field* -- divided by</span>
+<span class="sd">    *monitor_field*, or ``log(monitor/value)`` with *transmission*, as</span>
+<span class="sd">    :func:`read_grid` does -- and Y is *parameter*: a field of the stream,</span>
+<span class="sd">    of ``primary`` or of the baseline (see :func:`_series_parameter`);</span>
+<span class="sd">    :data:`SERIES_SCAN_NUMBER` for the scan numbers; or :data:`SERIES_INDEX`</span>
+<span class="sd">    -- also what an empty *parameter* means -- for 1, 2, 3 in the order of</span>
+<span class="sd">    *paths*, the way plot_2d numbers a series it is given no variable for.</span>
+
+<span class="sd">    Rows are sorted by their Y so that each cell reaches halfway to its</span>
+<span class="sd">    neighbours, wherever the scans were in the selection. Scans at the same</span>
+<span class="sd">    Y -- a field stepped between two values, a repeat -- are averaged into</span>
+<span class="sd">    one row, the others read onto the first one's X by interpolation, as</span>
+<span class="sd">    the viewer averages a mesh cell measured more than once: drawn as rows</span>
+<span class="sd">    of their own they would have no height to show in. Scans of different</span>
+<span class="sd">    lengths -- one stopped part way -- are padded at the end: X and Y with</span>
+<span class="sd">    their own last value, which keeps the coordinates finite, the colour with</span>
+<span class="sd">    NaN, which draws nothing.</span>
+
+<span class="sd">    Returns a dict with ``x``, ``y`` and ``z`` (2D, one row per scan),</span>
+<span class="sd">    ``x_name``, ``y_name``, ``scans`` (for each row, the scan numbers that</span>
+<span class="sd">    went into it), ``averaged`` (how many scans were folded into another's</span>
+<span class="sd">    row) and ``skipped`` (``(file name, reason)`` for each scan left out).</span>
+<span class="sd">    ``x``/``y``/``z`` are ``None`` when no scan could be used.</span>
+<span class="sd">    """</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">skipped</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">parameter</span> <span class="o">=</span> <span class="n">parameter</span> <span class="ow">or</span> <span class="n">SERIES_INDEX</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="p">[</span><span class="n">x_field</span><span class="p">,</span> <span class="n">value_field</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">monitor_field</span><span class="p">:</span>
+            <span class="n">wanted</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">monitor_field</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">read_stream</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">wanted</span><span class="p">,</span> <span class="n">stream</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"cannot be read (</span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">)"</span><span class="p">))</span>
+            <span class="k">continue</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"has no </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">stream</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">name</span><span class="p">])</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">length</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"has no points"</span><span class="p">))</span>
+            <span class="k">continue</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">value_field</span><span class="p">][:</span><span class="n">length</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">monitor_field</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">absorption</span><span class="p">(</span>
+                <span class="n">values</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">monitor_field</span><span class="p">][:</span><span class="n">length</span><span class="p">],</span> <span class="n">transmission</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">parameter</span> <span class="o">==</span> <span class="n">SERIES_INDEX</span><span class="p">:</span>
+            <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">parameter</span> <span class="o">==</span> <span class="n">SERIES_SCAN_NUMBER</span><span class="p">:</span>
+            <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">scan_number</span><span class="p">(</span><span class="n">path</span><span class="p">)))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">y</span> <span class="o">=</span> <span class="n">_series_parameter</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">parameter</span><span class="p">,</span> <span class="n">stream</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">y</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">skipped</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"did not record </span><span class="si">{</span><span class="n">parameter</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+                <span class="k">continue</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">y</span><span class="p">))</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span>
+                <span class="n">scan_number</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">x_field</span><span class="p">][:</span><span class="n">length</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"x"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"y"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"z"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"x_name"</span><span class="p">:</span> <span class="n">x_field</span><span class="p">,</span>
+        <span class="s2">"y_name"</span><span class="p">:</span> <span class="n">SERIES_AXIS_LABELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parameter</span><span class="p">,</span> <span class="n">parameter</span><span class="p">),</span>
+        <span class="s2">"scans"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"averaged"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">"skipped"</span><span class="p">:</span> <span class="n">skipped</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">result</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">row</span><span class="p">:</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">_average_equal_rows</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+    <span class="n">result</span><span class="p">[</span><span class="s2">"averaged"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">stack</span><span class="p">(</span><span class="n">column</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">pad_with_edge</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">width</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="n">column</span><span class="p">]</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)]</span> <span class="o">=</span> <span class="n">values</span>
+            <span class="k">if</span> <span class="n">pad_with_edge</span><span class="p">:</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="n">result</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+        <span class="n">x</span><span class="o">=</span><span class="n">stack</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+        <span class="n">y</span><span class="o">=</span><span class="n">stack</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+        <span class="n">z</span><span class="o">=</span><span class="n">stack</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
+        <span class="n">scans</span><span class="o">=</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="c1"># How much finer than the scans' own step a shared X axis may be, at most,</span>
+<span class="c1"># relative to the longest scan: a guard against one scan with a tiny step</span>
+<span class="c1"># blowing a series of 41-point scans up into a 10**5-column map.</span>
+<span class="n">SERIES_GRID_MAX_FACTOR</span> <span class="o">=</span> <span class="mi">4</span>
+
+
+<div class="viewcode-block" id="series_grid">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.series_grid">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">series_grid</span><span class="p">(</span><span class="n">series</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A :func:`read_series_map` result as a mesh-style grid, or ``None``.</span>
+
+<span class="sd">    The shape :func:`read_grid` gives and the viewer's colour maps draw: one</span>
+<span class="sd">    shared, increasing X axis, one Y per row, ``z`` with a row per Y. A</span>
+<span class="sd">    series' scans each have their own X -- readbacks that never repeat</span>
+<span class="sd">    exactly, a relative scan centred wherever the motor was -- so the rows</span>
+<span class="sd">    are read onto one axis. Where every row already samples the same X (to a</span>
+<span class="sd">    quarter of a step) that axis is their mean and nothing is interpolated;</span>
+<span class="sd">    otherwise it spans all of them at the scans' typical step, and each row</span>
+<span class="sd">    is blank outside the range it covered.</span>
+
+<span class="sd">    ``None`` when the series has no usable row, or no X span to draw.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">series</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"z"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">series</span><span class="p">[</span><span class="s2">"x"</span><span class="p">],</span> <span class="n">series</span><span class="p">[</span><span class="s2">"y"</span><span class="p">],</span> <span class="n">series</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">z</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="c1"># The padding read_series_map adds repeats a row's last X; cells it</span>
+    <span class="c1"># covers are NaN in z, which is what marks them as padding here.</span>
+    <span class="n">measured</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">z</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">ok</span><span class="p">]))</span> <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">ok</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">measured</span><span class="p">)]</span>
+    <span class="p">)</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">steps</span><span class="p">[</span><span class="n">steps</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">steps</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">steps</span><span class="p">))</span>
+    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">measured</span><span class="p">])),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">measured</span><span class="p">]))</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">same</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">ok</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">for</span> <span class="n">ok</span> <span class="ow">in</span> <span class="n">measured</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">step</span> <span class="o">/</span> <span class="mi">4</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">same</span><span class="p">:</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span>
+        <span class="n">axis</span><span class="p">,</span> <span class="n">grid_z</span> <span class="o">=</span> <span class="n">axis</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">z</span><span class="p">[:,</span> <span class="n">order</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span><span class="p">)</span> <span class="o">/</span> <span class="n">step</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">SERIES_GRID_MAX_FACTOR</span> <span class="o">*</span> <span class="n">width</span><span class="p">))</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+        <span class="n">grid_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">_on_x</span><span class="p">(</span><span class="n">axis</span><span class="p">,</span> <span class="n">row_x</span><span class="p">,</span> <span class="n">row_z</span><span class="p">)</span> <span class="k">for</span> <span class="n">row_x</span><span class="p">,</span> <span class="n">row_z</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">z</span><span class="p">)]</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"x"</span><span class="p">:</span> <span class="n">axis</span><span class="p">,</span>
+        <span class="s2">"y"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="s2">"z"</span><span class="p">:</span> <span class="n">grid_z</span><span class="p">,</span>
+        <span class="s2">"x_name"</span><span class="p">:</span> <span class="n">series</span><span class="p">[</span><span class="s2">"x_name"</span><span class="p">],</span>
+        <span class="s2">"y_name"</span><span class="p">:</span> <span class="n">series</span><span class="p">[</span><span class="s2">"y_name"</span><span class="p">],</span>
+    <span class="p">}</span></div>
+
+
+
 <div class="viewcode-block" id="lone_dropouts">
 <a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.lone_dropouts">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">lone_dropouts</span><span class="p">(</span><span class="n">monitor</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -1913,6 +2259,75 @@
     <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">_score</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">scored</span><span class="p">]</span>
     <span class="n">_TREND_FIELD_CACHE</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">fields</span>
     <span class="k">return</span> <span class="n">fields</span></div>
+
+
+
+<span class="c1"># The least a field must move across a series to count as stepped, in its</span>
+<span class="c1"># own units, whatever its noise says. The noise bar alone is relative to the</span>
+<span class="c1"># value, and so all but vanishes near zero: huber_hp_sample_tilt read</span>
+<span class="c1"># -0.000301, -0.000303, -0.000303 over scans 210-212 of Kb_comm/NdFeB with no</span>
+<span class="c1"># spread inside any of them, which is three readings of one setting and was</span>
+<span class="c1"># being offered as the thing they were plotted against.</span>
+<span class="n">SERIES_STEP_MIN</span> <span class="o">=</span> <span class="mf">1e-5</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stepped</span><span class="p">(</span><span class="n">readings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""How clearly a field was stepped across scans, or ``None`` if not.</span>
+
+<span class="sd">    *readings* is one ``(value, spread within the scan)`` per scan. The</span>
+<span class="sd">    score is the move across the scans over the larger of that spread and</span>
+<span class="sd">    BASELINE_TREND_NOISE of the value, and it must clear BASELINE_TREND_SNR:</span>
+<span class="sd">    the bar :func:`baseline_trend_fields` sets, so a field held still in</span>
+<span class="sd">    each scan and moved between them passes, and the scanned motor -- whose</span>
+<span class="sd">    spread inside one scan is its whole range -- does not. A move under</span>
+<span class="sd">    :data:`SERIES_STEP_MIN` is not a step at all.</span>
+<span class="sd">    """</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">value</span> <span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">_spread</span> <span class="ow">in</span> <span class="n">readings</span><span class="p">]</span>
+    <span class="n">across</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">-</span> <span class="nb">min</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">across</span> <span class="o">&lt;</span> <span class="n">SERIES_STEP_MIN</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">within</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">spread</span> <span class="k">for</span> <span class="n">_value</span><span class="p">,</span> <span class="n">spread</span> <span class="ow">in</span> <span class="n">readings</span><span class="p">)</span>
+    <span class="n">floor</span> <span class="o">=</span> <span class="n">within</span> <span class="o">+</span> <span class="n">BASELINE_TREND_NOISE</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">floor</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+    <span class="n">score</span> <span class="o">=</span> <span class="n">across</span> <span class="o">/</span> <span class="n">floor</span>
+    <span class="k">return</span> <span class="n">score</span> <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;</span> <span class="n">BASELINE_TREND_SNR</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<div class="viewcode-block" id="series_parameters">
+<a class="viewcode-back" href="../../api/polartools/scan_analysis/index.html#polartools.scan_analysis.series_parameters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">series_parameters</span><span class="p">(</span>
+    <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="n">stream</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">PRIMARY_STREAM</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""What a series of scans could be plotted against, best first.</span>
+
+<span class="sd">    The fields of *stream* and of the baseline that were stepped from one</span>
+<span class="sd">    scan to the next -- held still inside each, moved between them -- as</span>
+<span class="sd">    ``(name, source)``, source being *stream* or ``"baseline"``. Both are</span>
+<span class="sd">    scored alike (see :func:`_stepped`) and merged by score, so whichever</span>
+<span class="sd">    motor was deliberately driven leads wherever it was recorded. A name in</span>
+<span class="sd">    both is offered once, from the stream, which is read point by point.</span>
+<span class="sd">    Fewer than two scans gives ``[]``.</span>
+<span class="sd">    """</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">scored</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">baselines</span> <span class="o">=</span> <span class="p">[</span><span class="n">_baseline_numbers</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">baselines</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="o">*</span><span class="n">baselines</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span><span class="n">reading</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">reading</span> <span class="ow">in</span> <span class="n">baselines</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="n">_stepped</span><span class="p">([((</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">score</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">scored</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="s2">"baseline"</span><span class="p">)</span>
+    <span class="n">streams</span> <span class="o">=</span> <span class="p">[</span><span class="n">stream_statistics</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">stream</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">set</span><span class="p">(</span><span class="n">streams</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="o">*</span><span class="n">streams</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="n">score</span> <span class="o">=</span> <span class="n">_stepped</span><span class="p">([</span><span class="n">reading</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="k">for</span> <span class="n">reading</span> <span class="ow">in</span> <span class="n">streams</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">score</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">scored</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="n">stream</span><span class="p">)</span>
+    <span class="n">ranked</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">scored</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">_score</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span> <span class="ow">in</span> <span class="n">ranked</span><span class="p">]</span></div>
 
 
 

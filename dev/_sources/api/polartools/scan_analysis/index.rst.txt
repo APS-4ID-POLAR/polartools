@@ -47,6 +47,12 @@ Attributes
    polartools.scan_analysis.BASELINE_TREND_NOISE
    polartools.scan_analysis.BASELINE_TREND_SNR
    polartools.scan_analysis.GRID_LEVEL_MARGIN
+   polartools.scan_analysis.SERIES_INDEX
+   polartools.scan_analysis.SERIES_SCAN_NUMBER
+   polartools.scan_analysis.SERIES_AXIS_LABELS
+   polartools.scan_analysis.SERIES_SAME_FRACTION
+   polartools.scan_analysis.SERIES_GRID_MAX_FACTOR
+   polartools.scan_analysis.SERIES_STEP_MIN
    polartools.scan_analysis.PEAK_MIX_FIXED
    polartools.scan_analysis.PEAK_SHAPES
    polartools.scan_analysis.PEAK_MODELS
@@ -68,6 +74,10 @@ Functions
    polartools.scan_analysis.merge_grids
    polartools.scan_analysis.read_grid
    polartools.scan_analysis.read_dichro_grid
+   polartools.scan_analysis.parse_scan_selection
+   polartools.scan_analysis.format_scan_selection
+   polartools.scan_analysis.read_series_map
+   polartools.scan_analysis.series_grid
    polartools.scan_analysis.lone_dropouts
    polartools.scan_analysis.grid_stats
    polartools.scan_analysis.step_groups
@@ -82,6 +92,7 @@ Functions
    polartools.scan_analysis.reduce_lockin
    polartools.scan_analysis.xncd_partner
    polartools.scan_analysis.baseline_trend_fields
+   polartools.scan_analysis.series_parameters
    polartools.scan_analysis.lockin_groups
    polartools.scan_analysis.scan_signature
    polartools.scan_analysis.sample_atol
@@ -315,6 +326,160 @@ Module Contents
    :meth:`HdfViewer._plot_grids` already consumes, or ``None`` when the
    scan is not a dichro mesh -- no second motor, no retarder, only one
    retarder setting, or missing detector/monitor columns.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: SERIES_INDEX
+   :value: '(index)'
+
+
+.. py:data:: SERIES_SCAN_NUMBER
+   :value: '(scan number)'
+
+
+.. py:data:: SERIES_AXIS_LABELS
+
+.. py:function:: parse_scan_selection(text: str) -> list[int]
+
+   
+   Scan numbers from a typed selection, in the order given.
+
+   The convention of :func:`polartools.diffraction.plot_2d`: ``from, to,
+   step`` triplets, as many as wanted, separated by commas or spaces, each
+   inclusive of both ends. ``"69, 98, 1, 104, 109, 5"`` is 69..98, 104 and
+   109. A number given twice is kept once, at its first place.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: format_scan_selection(numbers) -> str
+
+   
+   Scan numbers as ``from, to, step`` triplets, for the Scans box.
+
+   The inverse of :func:`parse_scan_selection`, in the shortest form it
+   finds: each run at a constant step becomes one triplet, so 69..98 is
+   ``69, 98, 1`` and 104, 109, 114 is ``104, 114, 5``. Two numbers apart by
+   more than one stay single (``n, n, 1``) -- a step taken from two points
+   is a coincidence, not a series. Sorted, with repeats dropped.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: SERIES_SAME_FRACTION
+   :value: 0.001
+
+
+.. py:function:: read_series_map(paths: list[pathlib.Path], value_field: str, x_field: str, monitor_field: str = '', stream: str = PRIMARY_STREAM, transmission: bool = False, parameter: str = '') -> dict
+
+   
+   A series of 1D scans stacked into a map: one row per scan.
+
+   The viewer's answer to :func:`polartools.diffraction.plot_2d` for a
+   series, read from the master files rather than a catalog. X is
+   *x_field* of each scan, the colour *value_field* -- divided by
+   *monitor_field*, or ``log(monitor/value)`` with *transmission*, as
+   :func:`read_grid` does -- and Y is *parameter*: a field of the stream,
+   of ``primary`` or of the baseline (see :func:`_series_parameter`);
+   :data:`SERIES_SCAN_NUMBER` for the scan numbers; or :data:`SERIES_INDEX`
+   -- also what an empty *parameter* means -- for 1, 2, 3 in the order of
+   *paths*, the way plot_2d numbers a series it is given no variable for.
+
+   Rows are sorted by their Y so that each cell reaches halfway to its
+   neighbours, wherever the scans were in the selection. Scans at the same
+   Y -- a field stepped between two values, a repeat -- are averaged into
+   one row, the others read onto the first one's X by interpolation, as
+   the viewer averages a mesh cell measured more than once: drawn as rows
+   of their own they would have no height to show in. Scans of different
+   lengths -- one stopped part way -- are padded at the end: X and Y with
+   their own last value, which keeps the coordinates finite, the colour with
+   NaN, which draws nothing.
+
+   Returns a dict with ``x``, ``y`` and ``z`` (2D, one row per scan),
+   ``x_name``, ``y_name``, ``scans`` (for each row, the scan numbers that
+   went into it), ``averaged`` (how many scans were folded into another's
+   row) and ``skipped`` (``(file name, reason)`` for each scan left out).
+   ``x``/``y``/``z`` are ``None`` when no scan could be used.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: SERIES_GRID_MAX_FACTOR
+   :value: 4
+
+
+.. py:function:: series_grid(series: dict) -> dict | None
+
+   
+   A :func:`read_series_map` result as a mesh-style grid, or ``None``.
+
+   The shape :func:`read_grid` gives and the viewer's colour maps draw: one
+   shared, increasing X axis, one Y per row, ``z`` with a row per Y. A
+   series' scans each have their own X -- readbacks that never repeat
+   exactly, a relative scan centred wherever the motor was -- so the rows
+   are read onto one axis. Where every row already samples the same X (to a
+   quarter of a step) that axis is their mean and nothing is interpolated;
+   otherwise it spans all of them at the scans' typical step, and each row
+   is blank outside the range it covered.
+
+   ``None`` when the series has no usable row, or no X span to draw.
 
 
 
@@ -790,6 +955,40 @@ Module Contents
    altogether, correctly -- somewhere in those 146 it was moving *during* a
    scan, and a field that will not hold still inside one scan cannot be the
    axis that scan sits at.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: SERIES_STEP_MIN
+   :value: 1e-05
+
+
+.. py:function:: series_parameters(paths: list[pathlib.Path], stream: str = PRIMARY_STREAM) -> list[tuple[str, str]]
+
+   
+   What a series of scans could be plotted against, best first.
+
+   The fields of *stream* and of the baseline that were stepped from one
+   scan to the next -- held still inside each, moved between them -- as
+   ``(name, source)``, source being *stream* or ``"baseline"``. Both are
+   scored alike (see :func:`_stepped`) and merged by score, so whichever
+   motor was deliberately driven leads wherever it was recorded. A name in
+   both is offered once, from the stream, which is read point by point.
+   Fewer than two scans gives ``[]``.
 
 
 

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=118fa284"></script>
+    <script src="../../../_static/documentation_options.js?v=acdd4d6f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post69+gbc230ac39" />
+  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -791,34 +791,37 @@ behind each default – still speak of the viewer’s behaviour.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.read_metadata" title="polartools.master_file.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>(path) → dict[str, object]</p></td>
 <td><p>Every run-start metadata key of <em>path</em>, sorted, as Python values.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.baseline_values" title="polartools.master_file.baseline_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_values</span></code></a>(path, fields) → dict[str, float]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.stream_statistics" title="polartools.master_file.stream_statistics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_statistics</span></code></a>(path[, stream]) → dict[str, tuple[float, float]]</p></td>
+<td><p>Mean and spread (max - min) of every 1-D numeric field of <em>stream</em>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.baseline_values" title="polartools.master_file.baseline_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_values</span></code></a>(path, fields) → dict[str, float]</p></td>
 <td><p>The mean of each named baseline field's before and after reading.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.recorded_detector_file" title="polartools.master_file.recorded_detector_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_detector_file</span></code></a>(master[, detector]) → str | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.recorded_detector_file" title="polartools.master_file.recorded_detector_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_detector_file</span></code></a>(master[, detector]) → str | None</p></td>
 <td><p>The file <em>master</em> records for <em>detector</em>, exactly as written.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.image_path_for_master" title="polartools.master_file.image_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.image_path_for_master" title="polartools.master_file.image_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
 <td><p>The image file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_image" title="polartools.master_file.master_path_for_image"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_image</span></code></a>(image) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_image" title="polartools.master_file.master_path_for_image"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_image</span></code></a>(image) → pathlib.Path | None</p></td>
 <td><p>The master file this image file belongs to, beside it or one level up.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.is_image_file" title="polartools.master_file.is_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_image_file</span></code></a>(path) → bool</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.is_image_file" title="polartools.master_file.is_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_image_file</span></code></a>(path) → bool</p></td>
 <td><p>Whether <em>path</em> is itself an image file (i.e. it holds an image stack).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.resolve_image_file" title="polartools.master_file.resolve_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_image_file</span></code></a>(path) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.resolve_image_file" title="polartools.master_file.resolve_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_image_file</span></code></a>(path) → pathlib.Path | None</p></td>
 <td><p>The image file to open for <em>path</em>, which may be a master or an image file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.spectrum_path_for_master" title="polartools.master_file.spectrum_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.spectrum_path_for_master" title="polartools.master_file.spectrum_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
 <td><p>The spectrum file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.is_spectrum_file" title="polartools.master_file.is_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_spectrum_file</span></code></a>(path) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.is_spectrum_file" title="polartools.master_file.is_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_spectrum_file</span></code></a>(path) → bool</p></td>
 <td><p>Whether <em>path</em> is itself a spectrum file (a 3-D MCA cube).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.resolve_spectrum_file" title="polartools.master_file.resolve_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_spectrum_file</span></code></a>(path) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.resolve_spectrum_file" title="polartools.master_file.resolve_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_spectrum_file</span></code></a>(path) → pathlib.Path | None</p></td>
 <td><p>The spectrum file to open for <em>path</em>, master or spectrum file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_spectrum" title="polartools.master_file.master_path_for_spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_spectrum</span></code></a>(spectrum) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_spectrum" title="polartools.master_file.master_path_for_spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_spectrum</span></code></a>(spectrum) → pathlib.Path | None</p></td>
 <td><p>The master whose scan wrote <em>spectrum</em>, one directory up.</p></td>
 </tr>
 </tbody>
@@ -1247,6 +1250,20 @@ other text as text. A file without the metadata group gives <code class="docutil
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="polartools.master_file.stream_statistics">
+<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">stream_statistics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">PRIMARY_STREAM</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#stream_statistics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.stream_statistics" title="Link to this definition">#</a></dt>
+<dd><p>Mean and spread (max - min) of every 1-D numeric field of <em>stream</em>.</p>
+<p>What a scan says about each of its fields as a whole: where it sat, and
+how far it moved while the scan ran – the stream’s answer to the
+before/after pair <code class="xref py py-func docutils literal notranslate"><span class="pre">_baseline_numbers()</span></code> keeps, and ranked the same
+way by <a class="reference internal" href="../scan_analysis/index.html#polartools.scan_analysis.series_parameters" title="polartools.scan_analysis.series_parameters"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.scan_analysis.series_parameters()</span></code></a>. Only 1-D
+numeric <code class="docutils literal notranslate"><span class="pre">value</span></code> datasets are read, by shape before contents, so an
+area detector’s frames are never loaded. Fields with no finite value
+are left out. Remembered per (path, mtime, size, stream); <code class="docutils literal notranslate"><span class="pre">OSError</span></code>
+gives <code class="docutils literal notranslate"><span class="pre">{}</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="polartools.master_file.baseline_values">
 <span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">baseline_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#baseline_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.baseline_values" title="Link to this definition">#</a></dt>
 <dd><p>The mean of each named baseline field’s before and after reading.</p>
@@ -1520,6 +1537,7 @@ Only wanted for the scan point count, so a miss costs nothing but the
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.mesh_step_count"><code class="docutils literal notranslate"><span class="pre">mesh_step_count()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.read_baseline"><code class="docutils literal notranslate"><span class="pre">read_baseline()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.read_metadata"><code class="docutils literal notranslate"><span class="pre">read_metadata()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.stream_statistics"><code class="docutils literal notranslate"><span class="pre">stream_statistics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.baseline_values"><code class="docutils literal notranslate"><span class="pre">baseline_values()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.IMAGE_DATA_PATH"><code class="docutils literal notranslate"><span class="pre">IMAGE_DATA_PATH</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.PVA_STREAMING_PATH"><code class="docutils literal notranslate"><span class="pre">PVA_STREAMING_PATH</span></code></a></li>

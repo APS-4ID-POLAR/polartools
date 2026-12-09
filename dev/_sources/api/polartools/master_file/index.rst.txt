@@ -89,6 +89,7 @@ Functions
    polartools.master_file.mesh_step_count
    polartools.master_file.read_baseline
    polartools.master_file.read_metadata
+   polartools.master_file.stream_statistics
    polartools.master_file.baseline_values
    polartools.master_file.recorded_detector_file
    polartools.master_file.image_path_for_master
@@ -928,6 +929,37 @@ Module Contents
    written and is parsed back into one (see :class:`_MetadataLoader`);
    should that fail the raw text is kept. Numbers come back as numbers and
    other text as text. A file without the metadata group gives ``{}``.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: stream_statistics(path: pathlib.Path, stream: str = PRIMARY_STREAM) -> dict[str, tuple[float, float]]
+
+   
+   Mean and spread (max - min) of every 1-D numeric field of *stream*.
+
+   What a scan says about each of its fields as a whole: where it sat, and
+   how far it moved while the scan ran -- the stream's answer to the
+   before/after pair :func:`_baseline_numbers` keeps, and ranked the same
+   way by :func:`polartools.scan_analysis.series_parameters`. Only 1-D
+   numeric ``value`` datasets are read, by shape before contents, so an
+   area detector's frames are never loaded. Fields with no finite value
+   are left out. Remembered per (path, mtime, size, stream); ``OSError``
+   gives ``{}``.
 
 
 
