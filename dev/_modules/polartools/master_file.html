@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=acdd4d6f"></script>
+    <script src="../../_static/documentation_options.js?v=41691edf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post82+gb2ca989fc" />
+  <meta name="docsearch:version" content="0.7.0.post84+gc367dc94b" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1119,6 +1119,32 @@
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">counts</span><span class="p">)])</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_stream_rows</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Rows in a stream, from the shape of its first field: no data read."""</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">group</span><span class="p">:</span>
+        <span class="n">item</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Group</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"value"</span> <span class="ow">in</span> <span class="n">item</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span><span class="o">.</span><span class="n">ndim</span> <span class="k">else</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_recorded_points</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""How many of the planned points the open master file *f* holds.</span>
+
+<span class="sd">    Counted in the plan's own points, so it can stand beside "num_points":</span>
+<span class="sd">    ``dichro_monitor`` where the scan has it, one row per energy or</span>
+<span class="sd">    position, since ``primary`` holds two or four of each there (one per</span>
+<span class="sd">    helicity, and field) -- Kb_comm/NdFeB 218, 861 positions, is 1722 rows</span>
+<span class="sd">    of primary and 861 of dichro_monitor. Everywhere else, primary's rows.</span>
+<span class="sd">    A scan stopped before its first point has no primary at all: 0.</span>
+<span class="sd">    """</span>
+    <span class="n">reduced</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">STREAMS_PATH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">DICHRO_STREAM</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">reduced</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_stream_rows</span><span class="p">(</span><span class="n">reduced</span><span class="p">)</span>
+    <span class="n">primary</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">PRIMARY_PATH</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_stream_rows</span><span class="p">(</span><span class="n">primary</span><span class="p">)</span> <span class="k">if</span> <span class="n">primary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
+
+
 <div class="viewcode-block" id="read_scan_info">
 <a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.read_scan_info">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_scan_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -1161,6 +1187,8 @@
         <span class="s2">"started"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
         <span class="s2">"plan_args"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
         <span class="s2">"uid"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="c1"># How many of "points" the file holds -- see _recorded_points.</span>
+        <span class="s2">"recorded"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">}</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
@@ -1195,6 +1223,8 @@
                 <span class="n">info</span><span class="p">[</span><span class="s2">"plan_args"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"plan_args"</span><span class="p">)</span>
                 <span class="n">info</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"run_start_uid"</span><span class="p">)</span>
 
+            <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"is_scan"</span><span class="p">]:</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"recorded"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_recorded_points</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
             <span class="n">primary</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">PRIMARY_PATH</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">primary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">for</span> <span class="n">motor</span> <span class="ow">in</span> <span class="n">info</span><span class="p">[</span><span class="s2">"motors"</span><span class="p">]:</span>
