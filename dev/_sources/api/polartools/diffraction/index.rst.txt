@@ -31,9 +31,6 @@ Attributes
 .. autoapisummary::
 
    polartools.diffraction.rng
-   polartools.diffraction.DICHRO_X_FIELD
-   polartools.diffraction.DICHRO_XAS_FIELD
-   polartools.diffraction.DICHRO_XMCD_FIELD
    polartools.diffraction.PR_FIELDS
 
 
@@ -292,46 +289,37 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:data:: DICHRO_X_FIELD
-   :value: 'dichro_positioner1'
-
-
-.. py:data:: DICHRO_XAS_FIELD
-   :value: 'dichro_xas'
-
-
-.. py:data:: DICHRO_XMCD_FIELD
-   :value: 'dichro_xmcd'
-
-
-.. py:function:: load_dichro_series(scan_series, source=None, log=False, var_series=None, **kwargs)
+.. py:function:: load_dichro_series(scan_series, source=None, log=False, var_series=None, positioner=None, detector=None, monitor=None, transmission=True, **kwargs)
 
    
-   Load the dichro stream of a series of dichro scans for plot_2d.
+   Load a series of dichro scans for plot_2d, as XAS and XMCD maps.
 
-   Each scan's dichro stream (``dichro_monitor``) holds one XAS and one
-   XMCD value per point, already reduced from the two helicities that
-   ``primary`` records separately. The x axis is ``dichro_positioner1``.
+   Each scan is reduced from ``primary`` by
+   :func:`polartools.absorption.load_dichro`, which takes the four
+   helicity points measured at each position (+--+) to one XAS and one
+   XMCD value.
 
    :Parameters:
 
        **scan_series** : list
            start, stop, step, [start2, stop2, step2, ... ,startn, stopn, stepn]
 
-       **source** : databroker catalog
-           Only catalogs carry a dichro stream.
+       **source** : databroker database, name of the spec file, 'csv' or 'hdf5'
+           Note that applicable kwargs depend on this selection.
 
        **log** : boolean
            If True, XAS is returned as log10 (XMCD, which changes sign, is not).
 
        **var_series** : string or list, optional
-           As in :func:`load_series`. A field name is read from the dichro
-           stream if it is there, otherwise from ``primary`` averaged to one
-           value per dichro point. A name starting with '#' is read from the
-           baseline. None numbers the scans from zero.
+           As in :func:`load_series`. A field name is read from ``primary`` and
+           averaged to one value per dichro point. A name starting with '#' is
+           read from the baseline. None numbers the scans from zero.
+
+       **positioner, detector, monitor, transmission**
+           Passed to :func:`polartools.absorption.load_dichro`.
 
        **kwargs**
-           Passed to the loaders (e.g. query). ``stream`` is ignored.
+           Passed to the loaders (e.g. folder, query).
 
 
 
@@ -526,7 +514,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: plot_2d(scans, source=None, var_series=None, positioner=None, detector=None, monitor=None, normalize=False, log=False, scale=None, mrange='reduced', direction=[1, 1], output=False, xcut=None, ycut=None, plot2=None, scale2=None, dichro_stream=None, **kwargs)
+.. py:function:: plot_2d(scans, source=None, var_series=None, positioner=None, detector=None, monitor=None, normalize=False, log=False, scale=None, mrange='reduced', direction=[1, 1], output=False, xcut=None, ycut=None, plot2=None, scale2=None, dichro=None, transmission=True, **kwargs)
 
    
    Plot 2d:
@@ -605,15 +593,20 @@ Module Contents
        **plot2** : list, int
            same as scans. Only z-values are taken. x and y used from scans
 
-       **dichro_stream** : boolean or None, optional
-           Series of 1D scans only. If True, read the dichro stream
-           (``dichro_monitor``) of each scan and plot two maps, XAS and XMCD,
-           against ``dichro_positioner1``; ``scale`` sets the XAS limits and
-           ``scale2`` the XMCD limits. detector, monitor and normalize are not
-           used. If None (default), this is done when the first scan has a
-           dichro stream, no ``stream`` kwarg is given and plot2 is not used.
-           If False, ``primary`` is read as before, which for a dichro scan
-           holds each point twice (once per helicity).
+       **dichro** : boolean or None, optional
+           Series of 1D scans only. If True, reduce each scan with
+           :func:`polartools.absorption.load_dichro` and plot two maps, XAS and
+           XMCD; ``detector``, ``monitor`` and ``transmission`` select the
+           channels, ``scale`` sets the XAS limits and ``scale2`` the XMCD
+           limits, and normalize is not used. If None (default), this is done
+           when the first scan's metadata hints it is a dichro scan
+           (databroker and hdf5 only) and plot2 is not used. If False,
+           ``primary`` is plotted as is, which for a dichro scan holds each
+           point four times (+--+).
+
+       **transmission** : boolean, optional
+           Dichro series only: ln(monitor/detector) if True, detector/monitor
+           if False.
 
        **kwargs:**
            The necessary kwargs are passed to the loading and fitting functions

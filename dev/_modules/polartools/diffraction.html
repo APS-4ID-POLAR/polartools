@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=41691edf"></script>
+    <script src="../../_static/documentation_options.js?v=5e431304"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post84+gc367dc94b" />
+  <meta name="docsearch:version" content="0.7.0.post85+g516181b99" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -585,9 +585,11 @@
     <span class="n">is_Bluesky_specfile</span><span class="p">,</span>
     <span class="n">collect_meta</span><span class="p">,</span>
     <span class="n">load_databroker</span><span class="p">,</span>
+    <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">DICHRO_STREAM</span><span class="p">,</span> <span class="n">_grid_axis_candidates</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">_grid_axis_candidates</span><span class="p">,</span> <span class="n">read_scan_info</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">PR_ATOL</span><span class="p">,</span> <span class="n">collect_uniques</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dichro</span>
 
 <span class="c1"># Defined in peak_models, which the scan viewer imports without pyplot, and</span>
 <span class="c1"># re-exported here where they have always been.</span>
@@ -1179,36 +1181,6 @@
 
 
 
-<span class="c1"># Fields the beamline writes into the dichro stream (DICHRO_STREAM).</span>
-<span class="n">DICHRO_X_FIELD</span> <span class="o">=</span> <span class="s2">"dichro_positioner1"</span>
-<span class="n">DICHRO_XAS_FIELD</span> <span class="o">=</span> <span class="s2">"dichro_xas"</span>
-<span class="n">DICHRO_XMCD_FIELD</span> <span class="o">=</span> <span class="s2">"dichro_xmcd"</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_is_catalog</span><span class="p">(</span><span class="n">source</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""True for a databroker/tiled source, the only one with named streams."""</span>
-    <span class="k">return</span> <span class="ow">not</span> <span class="p">(</span><span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">SpecDataFile</span><span class="p">)))</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_load_dichro_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The scan's dichro stream as a table, or None if it has none.</span>
-
-<span class="sd">    A dichro scan steps the retarder at every point, so ``primary`` holds</span>
-<span class="sd">    each point once per helicity; the beamline reduces those to one XAS and</span>
-<span class="sd">    one XMCD value per point and writes them to the dichro stream.</span>
-<span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_catalog</span><span class="p">(</span><span class="n">source</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"stream"</span><span class="p">}</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">table</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">stream</span><span class="o">=</span><span class="n">DICHRO_STREAM</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">)</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">DICHRO_XAS_FIELD</span> <span class="ow">in</span> <span class="n">table</span> <span class="ow">and</span> <span class="n">DICHRO_XMCD_FIELD</span> <span class="ow">in</span> <span class="n">table</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">table</span>
-    <span class="k">return</span> <span class="kc">None</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">_per_point</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">npoints</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Reduce a primary-stream column to one value per dichro point.</span>
 
@@ -1248,30 +1220,36 @@
     <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">log</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">var_series</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">positioner</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">monitor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Load the dichro stream of a series of dichro scans for plot_2d.</span>
+<span class="sd">    Load a series of dichro scans for plot_2d, as XAS and XMCD maps.</span>
 
-<span class="sd">    Each scan's dichro stream (``dichro_monitor``) holds one XAS and one</span>
-<span class="sd">    XMCD value per point, already reduced from the two helicities that</span>
-<span class="sd">    ``primary`` records separately. The x axis is ``dichro_positioner1``.</span>
+<span class="sd">    Each scan is reduced from ``primary`` by</span>
+<span class="sd">    :func:`polartools.absorption.load_dichro`, which takes the four</span>
+<span class="sd">    helicity points measured at each position (+--+) to one XAS and one</span>
+<span class="sd">    XMCD value.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    scan_series : list</span>
 <span class="sd">        start, stop, step, [start2, stop2, step2, ... ,startn, stopn, stepn]</span>
-<span class="sd">    source : databroker catalog</span>
-<span class="sd">        Only catalogs carry a dichro stream.</span>
+<span class="sd">    source : databroker database, name of the spec file, 'csv' or 'hdf5'</span>
+<span class="sd">        Note that applicable kwargs depend on this selection.</span>
 <span class="sd">    log : boolean</span>
 <span class="sd">        If True, XAS is returned as log10 (XMCD, which changes sign, is not).</span>
 <span class="sd">    var_series : string or list, optional</span>
-<span class="sd">        As in :func:`load_series`. A field name is read from the dichro</span>
-<span class="sd">        stream if it is there, otherwise from ``primary`` averaged to one</span>
-<span class="sd">        value per dichro point. A name starting with '#' is read from the</span>
-<span class="sd">        baseline. None numbers the scans from zero.</span>
+<span class="sd">        As in :func:`load_series`. A field name is read from ``primary`` and</span>
+<span class="sd">        averaged to one value per dichro point. A name starting with '#' is</span>
+<span class="sd">        read from the baseline. None numbers the scans from zero.</span>
+<span class="sd">    positioner, detector, monitor, transmission :</span>
+<span class="sd">        Passed to :func:`polartools.absorption.load_dichro`.</span>
 <span class="sd">    kwargs :</span>
-<span class="sd">        Passed to the loaders (e.g. query). ``stream`` is ignored.</span>
+<span class="sd">        Passed to the loaders (e.g. folder, query).</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1283,7 +1261,6 @@
             <span class="sa">f</span><span class="s2">"expected 3*n=</span><span class="si">{</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scan_series</span><span class="p">)</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="si">}</span><span class="s2"> arguments, got "</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">scan_series</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
-    <span class="n">_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"stream"</span><span class="p">}</span>
     <span class="n">rows_x</span><span class="p">,</span> <span class="n">rows_y</span><span class="p">,</span> <span class="n">rows_xas</span><span class="p">,</span> <span class="n">rows_xmcd</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">for</span> <span class="n">series</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">scan_series</span><span class="p">),</span> <span class="mi">3</span><span class="p">):</span>
@@ -1292,39 +1269,48 @@
         <span class="n">step</span> <span class="o">=</span> <span class="n">scan_series</span><span class="p">[</span><span class="n">series</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"Intervals: </span><span class="si">{}</span><span class="s2"> to </span><span class="si">{}</span><span class="s2"> with step </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">step</span><span class="p">))</span>
         <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">stop</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
-            <span class="n">table</span> <span class="o">=</span> <span class="n">_load_dichro_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">table</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">x</span><span class="p">,</span> <span class="n">xas</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span>
+                <span class="n">scan</span><span class="p">,</span>
+                <span class="n">source</span><span class="p">,</span>
+                <span class="n">positioner</span><span class="o">=</span><span class="n">positioner</span><span class="p">,</span>
+                <span class="n">detector</span><span class="o">=</span><span class="n">detector</span><span class="p">,</span>
+                <span class="n">monitor</span><span class="o">=</span><span class="n">monitor</span><span class="p">,</span>
+                <span class="n">transmission</span><span class="o">=</span><span class="n">transmission</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="c1"># A map or a magneto-chiral scan sweeps x more than once; stacked</span>
+            <span class="c1"># as one row it would draw over itself.</span>
+            <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">steps</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="ow">and</span> <span class="p">(</span><span class="n">steps</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Scan </span><span class="si">{</span><span class="n">scan</span><span class="si">}</span><span class="s2"> has no </span><span class="si">{</span><span class="n">DICHRO_STREAM</span><span class="si">}</span><span class="s2"> stream with "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">DICHRO_XAS_FIELD</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">DICHRO_XMCD_FIELD</span><span class="si">}</span><span class="s2">; it is not "</span>
-                    <span class="s2">"a dichro scan. Plot it with dichro_stream=False, or "</span>
-                    <span class="s2">"leave it out of the series."</span>
+                    <span class="sa">f</span><span class="s2">"Scan </span><span class="si">{</span><span class="n">scan</span><span class="si">}</span><span class="s2"> is not a 1D scan: its x runs back and forth "</span>
+                    <span class="s2">"(a map or a magneto-chiral scan). Leave it out of the "</span>
+                    <span class="s2">"series."</span>
                 <span class="p">)</span>
-            <span class="n">npoints</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+            <span class="n">npoints</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">size</span>
             <span class="k">if</span> <span class="n">var_series</span> <span class="ow">and</span> <span class="n">var_series</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"#"</span><span class="p">:</span>
                 <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span>
                     <span class="n">npoints</span><span class="p">,</span>
                     <span class="nb">float</span><span class="p">(</span>
                         <span class="n">load_info</span><span class="p">(</span>
-                            <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="n">var_series</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span>
+                            <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="n">var_series</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
                         <span class="p">)</span>
                     <span class="p">),</span>
                 <span class="p">)</span>
             <span class="k">elif</span> <span class="n">var_series</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">var_series</span> <span class="ow">in</span> <span class="n">table</span><span class="p">:</span>
-                    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">var_series</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">primary</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">)</span>
-                    <span class="n">y</span> <span class="o">=</span> <span class="n">_per_point</span><span class="p">(</span><span class="n">primary</span><span class="p">[</span><span class="n">var_series</span><span class="p">],</span> <span class="n">npoints</span><span class="p">)</span>
+                <span class="n">primary</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                <span class="c1"># load_dichro drops a stopped scan's incomplete quadruplet.</span>
+                <span class="n">y</span> <span class="o">=</span> <span class="n">_per_point</span><span class="p">(</span><span class="n">primary</span><span class="p">[</span><span class="n">var_series</span><span class="p">][:</span> <span class="n">npoints</span> <span class="o">*</span> <span class="mi">4</span><span class="p">],</span> <span class="n">npoints</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">npoints</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">index</span><span class="p">))</span>
-            <span class="n">xas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">DICHRO_XAS_FIELD</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="n">xas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xas</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">log</span><span class="p">:</span>
                 <span class="n">xas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">xas</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">xas</span><span class="p">))</span>
-            <span class="n">rows_x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">DICHRO_X_FIELD</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+            <span class="n">rows_x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
             <span class="n">rows_y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
             <span class="n">rows_xas</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">xas</span><span class="p">)</span>
-            <span class="n">rows_xmcd</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">DICHRO_XMCD_FIELD</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+            <span class="n">rows_xmcd</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xmcd</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
             <span class="n">index</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="p">(</span>
         <span class="n">_pad_rows</span><span class="p">(</span><span class="n">rows_x</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="s2">"edge"</span><span class="p">),</span>
@@ -1396,6 +1382,19 @@
     <span class="k">if</span> <span class="n">source</span> <span class="o">==</span> <span class="s2">"csv"</span><span class="p">:</span>
         <span class="k">pass</span>
         <span class="c1"># to be implemented for csv</span>
+    <span class="k">elif</span> <span class="n">source</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"hdf5"</span><span class="p">,</span> <span class="s2">"h5"</span><span class="p">,</span> <span class="s2">"hdf"</span><span class="p">):</span>
+        <span class="n">fname_format</span> <span class="o">=</span> <span class="n">_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"fname_format"</span><span class="p">,</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">)</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="n">read_scan_info</span><span class="p">(</span><span class="n">join</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">fname_format</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">scan_id</span><span class="p">)))</span>
+        <span class="n">hints</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"hints"</span><span class="p">]</span>
+        <span class="n">axes</span> <span class="o">=</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"dimensions"</span><span class="p">]</span>
+        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"plan"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span>
+        <span class="c1"># ``polarization: dichro|lockin|fixed`` -- see master_file.reduce_mode.</span>
+        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"scan_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hints</span><span class="p">[</span><span class="s2">"polarization"</span><span class="p">]</span> <span class="ow">or</span> <span class="kc">None</span>
+        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">]</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">axes</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">]</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">axes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"shape"</span><span class="p">])</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">scan_info</span><span class="p">[</span><span class="s2">"xint"</span><span class="p">],</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"yint"</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"shape"</span><span class="p">]</span>
+        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span> <span class="o">=</span> <span class="n">detector</span> <span class="ow">or</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">hints</span><span class="p">[</span><span class="s2">"detectors"</span><span class="p">]),</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">SpecDataFile</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">path</span> <span class="o">=</span> <span class="n">join</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
@@ -1459,7 +1458,11 @@
                         <span class="ow">or</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"plan_name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"rel_grid_scan"</span>
                     <span class="p">):</span>
                         <span class="n">scan_info</span><span class="p">[</span><span class="s2">"motor1"</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"dimensions"</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-                        <span class="n">scan_info</span><span class="p">[</span><span class="s2">"scan_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scan_type"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="c1"># Older runs hint scan_type, current ones polarization.</span>
+                    <span class="n">hints</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">scan_info</span><span class="p">[</span><span class="s2">"scan_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hints</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                        <span class="s2">"scan_type"</span>
+                    <span class="p">)</span> <span class="ow">or</span> <span class="n">hints</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"polarization"</span><span class="p">)</span>
                     <span class="n">scan_info</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
                         <span class="n">detector</span> <span class="k">if</span> <span class="n">detector</span> <span class="k">else</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"detectors"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
                     <span class="p">)</span>
@@ -1714,7 +1717,8 @@
     <span class="n">ycut</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">plot2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">scale2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">dichro_stream</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">dichro</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
@@ -1779,15 +1783,19 @@
 <span class="sd">        plot 1D cuts for y-axis values</span>
 <span class="sd">    plot2 : list, int</span>
 <span class="sd">        same as scans. Only z-values are taken. x and y used from scans</span>
-<span class="sd">    dichro_stream : boolean or None, optional</span>
-<span class="sd">        Series of 1D scans only. If True, read the dichro stream</span>
-<span class="sd">        (``dichro_monitor``) of each scan and plot two maps, XAS and XMCD,</span>
-<span class="sd">        against ``dichro_positioner1``; ``scale`` sets the XAS limits and</span>
-<span class="sd">        ``scale2`` the XMCD limits. detector, monitor and normalize are not</span>
-<span class="sd">        used. If None (default), this is done when the first scan has a</span>
-<span class="sd">        dichro stream, no ``stream`` kwarg is given and plot2 is not used.</span>
-<span class="sd">        If False, ``primary`` is read as before, which for a dichro scan</span>
-<span class="sd">        holds each point twice (once per helicity).</span>
+<span class="sd">    dichro : boolean or None, optional</span>
+<span class="sd">        Series of 1D scans only. If True, reduce each scan with</span>
+<span class="sd">        :func:`polartools.absorption.load_dichro` and plot two maps, XAS and</span>
+<span class="sd">        XMCD; ``detector``, ``monitor`` and ``transmission`` select the</span>
+<span class="sd">        channels, ``scale`` sets the XAS limits and ``scale2`` the XMCD</span>
+<span class="sd">        limits, and normalize is not used. If None (default), this is done</span>
+<span class="sd">        when the first scan's metadata hints it is a dichro scan</span>
+<span class="sd">        (databroker and hdf5 only) and plot2 is not used. If False,</span>
+<span class="sd">        ``primary`` is plotted as is, which for a dichro scan holds each</span>
+<span class="sd">        point four times (+--+).</span>
+<span class="sd">    transmission : boolean, optional</span>
+<span class="sd">        Dichro series only: ln(monitor/detector) if True, detector/monitor</span>
+<span class="sd">        if False.</span>
 <span class="sd">    kwargs:</span>
 <span class="sd">        The necessary kwargs are passed to the loading and fitting functions</span>
 <span class="sd">        defined by the `source` argument:</span>
@@ -1804,7 +1812,7 @@
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
-    <span class="n">dichro</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">dichro_mesh</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">scan_series</span> <span class="o">=</span> <span class="p">[</span><span class="n">scans</span><span class="p">,</span> <span class="n">scans</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
@@ -1823,7 +1831,7 @@
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">is_mesh</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"scan_type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"dichro"</span><span class="p">:</span>
-            <span class="n">dichro</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">dichro_mesh</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="p">(</span>
                 <span class="n">datax</span><span class="p">,</span>
                 <span class="n">datay</span><span class="p">,</span>
@@ -1863,25 +1871,25 @@
                 <span class="p">)</span>
 
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">dichro_stream</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">dichro_stream</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="ow">not</span> <span class="n">plot2</span>
-                <span class="ow">and</span> <span class="s2">"stream"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span>
-                <span class="ow">and</span> <span class="n">_load_dichro_table</span><span class="p">(</span><span class="n">scan_series</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-                <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">dichro_stream</span> <span class="ow">and</span> <span class="n">plot2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"plot2 cannot be combined with dichro_stream."</span><span class="p">)</span>
-    <span class="n">series_dichro</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">dichro_stream</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_mesh</span>
+        <span class="k">if</span> <span class="n">dichro</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">dichro</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">plot2</span> <span class="ow">and</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"scan_type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"dichro"</span>
+        <span class="k">elif</span> <span class="n">dichro</span> <span class="ow">and</span> <span class="n">plot2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"plot2 cannot be combined with dichro."</span><span class="p">)</span>
+    <span class="n">series_dichro</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">dichro</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_mesh</span>
     <span class="k">if</span> <span class="n">series_dichro</span><span class="p">:</span>
+        <span class="n">positioner</span> <span class="o">=</span> <span class="n">positioner</span> <span class="ow">or</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">]</span>
         <span class="n">datax</span><span class="p">,</span> <span class="n">datay</span><span class="p">,</span> <span class="n">dataz</span><span class="p">,</span> <span class="n">dataz2</span> <span class="o">=</span> <span class="n">load_dichro_series</span><span class="p">(</span>
             <span class="n">scan_series</span><span class="p">,</span>
             <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
             <span class="n">log</span><span class="o">=</span><span class="n">log</span><span class="p">,</span>
             <span class="n">var_series</span><span class="o">=</span><span class="n">var_series</span><span class="p">,</span>
+            <span class="n">positioner</span><span class="o">=</span><span class="n">positioner</span><span class="p">,</span>
+            <span class="n">detector</span><span class="o">=</span><span class="n">detector</span><span class="p">,</span>
+            <span class="n">monitor</span><span class="o">=</span><span class="n">monitor</span><span class="p">,</span>
+            <span class="n">transmission</span><span class="o">=</span><span class="n">transmission</span><span class="p">,</span>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">positioner</span> <span class="o">=</span> <span class="n">positioner</span> <span class="ow">or</span> <span class="n">scan_info</span><span class="p">[</span><span class="s2">"motor0"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">DICHRO_X_FIELD</span>
+        <span class="n">positioner</span> <span class="o">=</span> <span class="n">positioner</span> <span class="ow">or</span> <span class="s2">"energy"</span>
         <span class="n">detector</span> <span class="o">=</span> <span class="s2">"XAS"</span>
     <span class="k">elif</span> <span class="ow">not</span> <span class="n">is_mesh</span><span class="p">:</span>
         <span class="n">datax</span><span class="p">,</span> <span class="n">datay</span><span class="p">,</span> <span class="n">dataz</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">positioner</span> <span class="o">=</span> <span class="n">load_series</span><span class="p">(</span>
@@ -1969,7 +1977,7 @@
         <span class="n">ax</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span>
             <span class="n">ncols</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">gridspec_kw</span><span class="o">=</span><span class="p">{</span><span class="s2">"width_ratios"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">]}</span>
         <span class="p">)</span>
-    <span class="k">elif</span> <span class="n">dichro</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">dichro_mesh</span><span class="p">:</span>
         <span class="n">fig</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span>
             <span class="n">num</span><span class="o">=</span><span class="s2">"Plot_2d - dichro"</span><span class="p">,</span>
             <span class="n">clear</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -2082,7 +2090,7 @@
         <span class="n">z_label2</span> <span class="o">=</span> <span class="s2">"XMCD"</span>
         <span class="n">nlabel2</span> <span class="o">=</span> <span class="n">nlabel</span>
 
-    <span class="k">if</span> <span class="n">dichro</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">dichro_mesh</span><span class="p">:</span>
         <span class="n">scale</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">dataz2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">dataz2</span><span class="p">,</span> <span class="mi">99</span><span class="p">))</span>
         <span class="n">vmin</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">scale</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
         <span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">scale</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
@@ -2136,15 +2144,15 @@
 
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">z_label</span> <span class="o">+</span> <span class="n">nlabel</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">35</span><span class="p">:</span>
         <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label</span><span class="p">,</span> <span class="n">nlabel</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro_mesh</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
             <span class="n">ax</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label2</span><span class="p">,</span> <span class="n">nlabel2</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">z_label</span> <span class="o">+</span> <span class="n">nlabel</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">45</span><span class="p">:</span>
         <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label</span><span class="p">,</span> <span class="n">nlabel</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro_mesh</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
             <span class="n">ax</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label2</span><span class="p">,</span> <span class="n">nlabel2</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label</span><span class="p">,</span> <span class="n">nlabel</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">plot2</span> <span class="ow">or</span> <span class="n">dichro_mesh</span> <span class="ow">or</span> <span class="n">series_dichro</span><span class="p">:</span>
             <span class="n">ax</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">z_label2</span><span class="p">,</span> <span class="n">nlabel2</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
     <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="n">x_label</span><span class="p">)</span>
     <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="n">y_label</span><span class="p">)</span>

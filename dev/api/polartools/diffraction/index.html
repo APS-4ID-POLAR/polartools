@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=41691edf"></script>
+    <script src="../../../_static/documentation_options.js?v=5e431304"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post84+gc367dc94b" />
+  <meta name="docsearch:version" content="0.7.0.post85+g516181b99" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -620,7 +620,7 @@
 <td><p>Load series of scans as function of variable like temperature of field which can be spaced unequally.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichro_series" title="polartools.diffraction.load_dichro_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichro_series</span></code></a>(scan_series[, source, ...])</p></td>
-<td><p>Load the dichro stream of a series of dichro scans for plot_2d.</p></td>
+<td><p>Load a series of dichro scans for plot_2d, as XAS and XMCD maps.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.get_type" title="polartools.diffraction.get_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_type</span></code></a>(scan_id[, source])</p></td>
 <td><p>get_type returns type of scan and scan parameters.</p></td>
@@ -653,16 +653,7 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.rng" title="polartools.diffraction.rng"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rng</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.DICHRO_X_FIELD" title="polartools.diffraction.DICHRO_X_FIELD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DICHRO_X_FIELD</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.DICHRO_XAS_FIELD" title="polartools.diffraction.DICHRO_XAS_FIELD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DICHRO_XAS_FIELD</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.DICHRO_XMCD_FIELD" title="polartools.diffraction.DICHRO_XMCD_FIELD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DICHRO_XMCD_FIELD</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.PR_FIELDS" title="polartools.diffraction.PR_FIELDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PR_FIELDS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.PR_FIELDS" title="polartools.diffraction.PR_FIELDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PR_FIELDS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -682,8 +673,8 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.load_series" title="polartools.diffraction.load_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_series</span></code></a>(scan_series[, source, log, var_series, ...])</p></td>
 <td><p>Load series of scans as function of variable like temperature of field</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichro_series" title="polartools.diffraction.load_dichro_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichro_series</span></code></a>(scan_series[, source, log, var_series])</p></td>
-<td><p>Load the dichro stream of a series of dichro scans for plot_2d.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.diffraction.load_dichro_series" title="polartools.diffraction.load_dichro_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_dichro_series</span></code></a>(scan_series[, source, log, ...])</p></td>
+<td><p>Load a series of dichro scans for plot_2d, as XAS and XMCD maps.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.diffraction.get_type" title="polartools.diffraction.get_type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_type</span></code></a>(scan_id[, source])</p></td>
 <td><p>get_type returns type of scan and scan parameters.</p></td>
@@ -906,43 +897,30 @@ passed.</p>
 </dl>
 </dd></dl>
 
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.diffraction.DICHRO_X_FIELD">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">DICHRO_X_FIELD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'dichro_positioner1'</span></span><a class="headerlink" href="#polartools.diffraction.DICHRO_X_FIELD" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.diffraction.DICHRO_XAS_FIELD">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">DICHRO_XAS_FIELD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'dichro_xas'</span></span><a class="headerlink" href="#polartools.diffraction.DICHRO_XAS_FIELD" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.diffraction.DICHRO_XMCD_FIELD">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">DICHRO_XMCD_FIELD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'dichro_xmcd'</span></span><a class="headerlink" href="#polartools.diffraction.DICHRO_XMCD_FIELD" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.load_dichro_series">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichro_series</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_series</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_series</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichro_series"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichro_series" title="Link to this definition">#</a></dt>
-<dd><p>Load the dichro stream of a series of dichro scans for plot_2d.</p>
-<p>Each scan’s dichro stream (<code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code>) holds one XAS and one
-XMCD value per point, already reduced from the two helicities that
-<code class="docutils literal notranslate"><span class="pre">primary</span></code> records separately. The x axis is <code class="docutils literal notranslate"><span class="pre">dichro_positioner1</span></code>.</p>
+<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">load_dichro_series</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scan_series</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_series</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#load_dichro_series"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.load_dichro_series" title="Link to this definition">#</a></dt>
+<dd><p>Load a series of dichro scans for plot_2d, as XAS and XMCD maps.</p>
+<p>Each scan is reduced from <code class="docutils literal notranslate"><span class="pre">primary</span></code> by
+<a class="reference internal" href="../absorption/index.html#polartools.absorption.load_dichro" title="polartools.absorption.load_dichro"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.absorption.load_dichro()</span></code></a>, which takes the four
+helicity points measured at each position (+–+) to one XAS and one
+XMCD value.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>scan_series</strong><span class="classifier">list</span></dt><dd><p>start, stop, step, [start2, stop2, step2, … ,startn, stopn, stepn]</p>
 </dd>
-<dt><strong>source</strong><span class="classifier">databroker catalog</span></dt><dd><p>Only catalogs carry a dichro stream.</p>
+<dt><strong>source</strong><span class="classifier">databroker database, name of the spec file, ‘csv’ or ‘hdf5’</span></dt><dd><p>Note that applicable kwargs depend on this selection.</p>
 </dd>
 <dt><strong>log</strong><span class="classifier">boolean</span></dt><dd><p>If True, XAS is returned as log10 (XMCD, which changes sign, is not).</p>
 </dd>
-<dt><strong>var_series</strong><span class="classifier">string or list, optional</span></dt><dd><p>As in <a class="reference internal" href="#polartools.diffraction.load_series" title="polartools.diffraction.load_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_series()</span></code></a>. A field name is read from the dichro
-stream if it is there, otherwise from <code class="docutils literal notranslate"><span class="pre">primary</span></code> averaged to one
-value per dichro point. A name starting with ‘#’ is read from the
-baseline. None numbers the scans from zero.</p>
+<dt><strong>var_series</strong><span class="classifier">string or list, optional</span></dt><dd><p>As in <a class="reference internal" href="#polartools.diffraction.load_series" title="polartools.diffraction.load_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_series()</span></code></a>. A field name is read from <code class="docutils literal notranslate"><span class="pre">primary</span></code> and
+averaged to one value per dichro point. A name starting with ‘#’ is
+read from the baseline. None numbers the scans from zero.</p>
 </dd>
-<dt><strong>kwargs</strong></dt><dd><p>Passed to the loaders (e.g. query). <code class="docutils literal notranslate"><span class="pre">stream</span></code> is ignored.</p>
+<dt><strong>positioner, detector, monitor, transmission</strong></dt><dd><p>Passed to <a class="reference internal" href="../absorption/index.html#polartools.absorption.load_dichro" title="polartools.absorption.load_dichro"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.absorption.load_dichro()</span></code></a>.</p>
+</dd>
+<dt><strong>kwargs</strong></dt><dd><p>Passed to the loaders (e.g. folder, query).</p>
 </dd>
 </dl>
 </dd>
@@ -1094,7 +1072,7 @@ passed.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.diffraction.plot_2d">
-<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">plot_2d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scans</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_series</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[1,</span> <span class="pre">1]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xcut</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ycut</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dichro_stream</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#plot_2d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.plot_2d" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.diffraction.</span></span><span class="sig-name descname"><span class="pre">plot_2d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scans</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_series</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mrange</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'reduced'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[1,</span> <span class="pre">1]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xcut</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ycut</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dichro</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transmission</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/diffraction.html#plot_2d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.diffraction.plot_2d" title="Link to this definition">#</a></dt>
 <dd><p>Plot 2d:</p>
 <p>Creates 2D plot from individual 1D scans as function of variable parameter
 or  plots a 2D mesh scan.</p>
@@ -1165,14 +1143,18 @@ data are not normalized.</p>
 </dd>
 <dt><strong>plot2</strong><span class="classifier">list, int</span></dt><dd><p>same as scans. Only z-values are taken. x and y used from scans</p>
 </dd>
-<dt><strong>dichro_stream</strong><span class="classifier">boolean or None, optional</span></dt><dd><p>Series of 1D scans only. If True, read the dichro stream
-(<code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code>) of each scan and plot two maps, XAS and XMCD,
-against <code class="docutils literal notranslate"><span class="pre">dichro_positioner1</span></code>; <code class="docutils literal notranslate"><span class="pre">scale</span></code> sets the XAS limits and
-<code class="docutils literal notranslate"><span class="pre">scale2</span></code> the XMCD limits. detector, monitor and normalize are not
-used. If None (default), this is done when the first scan has a
-dichro stream, no <code class="docutils literal notranslate"><span class="pre">stream</span></code> kwarg is given and plot2 is not used.
-If False, <code class="docutils literal notranslate"><span class="pre">primary</span></code> is read as before, which for a dichro scan
-holds each point twice (once per helicity).</p>
+<dt><strong>dichro</strong><span class="classifier">boolean or None, optional</span></dt><dd><p>Series of 1D scans only. If True, reduce each scan with
+<a class="reference internal" href="../absorption/index.html#polartools.absorption.load_dichro" title="polartools.absorption.load_dichro"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.absorption.load_dichro()</span></code></a> and plot two maps, XAS and
+XMCD; <code class="docutils literal notranslate"><span class="pre">detector</span></code>, <code class="docutils literal notranslate"><span class="pre">monitor</span></code> and <code class="docutils literal notranslate"><span class="pre">transmission</span></code> select the
+channels, <code class="docutils literal notranslate"><span class="pre">scale</span></code> sets the XAS limits and <code class="docutils literal notranslate"><span class="pre">scale2</span></code> the XMCD
+limits, and normalize is not used. If None (default), this is done
+when the first scan’s metadata hints it is a dichro scan
+(databroker and hdf5 only) and plot2 is not used. If False,
+<code class="docutils literal notranslate"><span class="pre">primary</span></code> is plotted as is, which for a dichro scan holds each
+point four times (+–+).</p>
+</dd>
+<dt><strong>transmission</strong><span class="classifier">boolean, optional</span></dt><dd><p>Dichro series only: ln(monitor/detector) if True, detector/monitor
+if False.</p>
 </dd>
 <dt><strong>kwargs:</strong></dt><dd><p>The necessary kwargs are passed to the loading and fitting functions
 defined by the <cite>source</cite> argument:</p>
@@ -1467,9 +1449,6 @@ chamber 3.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_info"><code class="docutils literal notranslate"><span class="pre">load_info()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.fit_series"><code class="docutils literal notranslate"><span class="pre">fit_series()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_series"><code class="docutils literal notranslate"><span class="pre">load_series()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.DICHRO_X_FIELD"><code class="docutils literal notranslate"><span class="pre">DICHRO_X_FIELD</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.DICHRO_XAS_FIELD"><code class="docutils literal notranslate"><span class="pre">DICHRO_XAS_FIELD</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.DICHRO_XMCD_FIELD"><code class="docutils literal notranslate"><span class="pre">DICHRO_XMCD_FIELD</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.load_dichro_series"><code class="docutils literal notranslate"><span class="pre">load_dichro_series()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.get_type"><code class="docutils literal notranslate"><span class="pre">get_type()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.diffraction.PR_FIELDS"><code class="docutils literal notranslate"><span class="pre">PR_FIELDS</span></code></a></li>
