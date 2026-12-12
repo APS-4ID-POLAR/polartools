@@ -563,3 +563,169 @@ def test_load_dichromesh_grid_scan(monkeypatch, pr_name):
     np.testing.assert_allclose(xi, [0.0, 1.0])
     np.testing.assert_allclose(zl, [[1.0, 5.0]])  # lower retarder setting
     np.testing.assert_allclose(zr, [[4.0, 7.0]])  # (3 + 5) / 2 at x = 0
+
+
+# ---------------------------------------------------------------------------
+# dichro stream series
+# ---------------------------------------------------------------------------
+
+
+def _fake_dichro_catalog(monkeypatch, scans, scan_type="dichro"):
+    """Patch load_table/get_type so ``scans`` look like catalog runs.
+
+    ``scans`` maps scan number -> primary DataFrame.
+    """
+    from polartools import absorption, diffraction
+
+    def load_table(scan, source=None, **kwargs):
+        return scans[scan]
+
+    def get_type(scan_id, source=None, **kwargs):
+        return {
+            "plan_name": "rel_scan",
+            "scan_type": scan_type,
+            "motor0": "energy",
+        }
+
+    monkeypatch.setattr(diffraction, "load_table", load_table)
+    monkeypatch.setattr(absorption, "load_table", load_table)
+    monkeypatch.setattr(diffraction, "get_type", get_type)
+    return object()  # anything that is not a str/SpecDataFile is a catalog
+
+
+def _dichro_scan(n, offset=0.0):
+    """A +--+ dichro scan of n energies: hI1 lower at the + setting."""
+    import pandas as pd
+
+    pr = np.tile([19.6, 10.2, 10.2, 19.6], n)
+    return pd.DataFrame(
+        {
+            "energy": np.repeat(np.linspace(0.0, 1.0, n), 4),
+            "pr2_pzt_localdc": pr,
+            "hI0": np.full(4 * n, 1000.0),
+            "hI1": np.where(pr > 15, 100.0, 110.0) * (1 + offset),
+            "temp": np.tile([10.0, 12.0], 2 * n) + offset,
+        }
+    )
+
+
+def test_load_dichro_series_reduces_primary(monkeypatch):
+    from polartools.absorption import load_dichro
+    from polartools.diffraction import load_dichro_series
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(5), 2: _dichro_scan(5, offset=1.0)}
+    )
+    x, y, xas, xmcd = load_dichro_series([1, 2, 1], source=cat)
+    assert x.shape == y.shape == xas.shape == xmcd.shape == (2, 5)
+    np.testing.assert_allclose(x[0], np.linspace(0, 1, 5))
+    np.testing.assert_allclose(y[:, 0], [0.0, 1.0])
+    _, xas2, xmcd2 = load_dichro(2, cat)
+    np.testing.assert_allclose(xas[1], xas2)
+    np.testing.assert_allclose(xmcd[1], xmcd2)
+    assert (xmcd[0] > 0).all()  # ln(I0/I1) is larger where I1 is lower
+
+
+def test_load_dichro_series_var_series_from_primary(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(3), 2: _dichro_scan(3, offset=5.0)}
+    )
+    _, y, _, _ = load_dichro_series([1, 2, 1], source=cat, var_series="temp")
+    # primary has four rows per dichro point; they are averaged
+    np.testing.assert_allclose(y, [[11.0] * 3, [16.0] * 3])
+
+
+def test_load_dichro_series_pads_a_short_scan(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    short = _dichro_scan(3).iloc[:-2]  # stopped inside its last quadruplet
+    cat = _fake_dichro_catalog(monkeypatch, {1: _dichro_scan(5), 2: short})
+    x, y, xas, _ = load_dichro_series([1, 2, 1], source=cat, var_series="temp")
+    assert xas.shape == (2, 5)
+    assert np.isnan(xas[1, 2:]).all() and np.isfinite(xas[1, :2]).all()
+    assert np.isfinite(x).all() and np.isfinite(y).all()
+
+
+def test_load_dichro_series_rejects_a_map(monkeypatch):
+    from polartools.diffraction import load_dichro_series
+
+    sweep = _dichro_scan(6)
+    # the energy sweep run twice, as a map or a magneto-chiral scan does
+    sweep["energy"] = np.repeat(np.tile(np.linspace(0, 1, 3), 2), 4)
+    cat = _fake_dichro_catalog(monkeypatch, {1: _dichro_scan(6), 2: sweep})
+    with pytest.raises(ValueError, match="Scan 2 is not a 1D scan"):
+        load_dichro_series([1, 2, 1], source=cat)
+
+
+def test_plot_2d_reduces_a_dichro_series_by_default(monkeypatch):
+    from polartools.diffraction import plot_2d
+
+    cat = _fake_dichro_catalog(
+        monkeypatch, {1: _dichro_scan(5), 2: _dichro_scan(5, offset=1.0)}
+    )
+    plot_2d([1, 2, 1], source=cat, xcut=[0.5], ycut=[1])
+    titles = [a.get_title() for a in plt.gcf().axes if a.get_title()]
+    assert titles == ["XAS, #1-2", "XMCD, #1-2"]
+    plt.close("all")
+
+
+def test_plot_2d_plots_primary_unless_hinted_dichro(monkeypatch):
+    from polartools.diffraction import plot_2d
+
+    cat = _fake_dichro_catalog(
+        monkeypatch,
+        {1: _dichro_scan(5), 2: _dichro_scan(5, offset=1.0)},
+        scan_type="fixed",
+    )
+    from polartools import diffraction
+
+    grid = np.arange(6.0).reshape(2, 3)
+    monkeypatch.setattr(
+        diffraction,
+        "load_series",
+        lambda **kwargs: (grid, grid, grid, "hI1", "energy"),
+    )
+    plot_2d([1, 2, 1], source=cat)
+    titles = [a.get_title() for a in plt.gcf().axes if a.get_title()]
+    assert titles == ["hI1, #1-2"]
+    plt.close("all")
+
+
+def test_get_type_reads_hdf5_hints(make_master):
+    path = make_master(
+        "scan_000007_master.hdf",
+        primary={"energy": [7.0, 7.1]},
+        metadata={
+            "plan_name": "rel_scan",
+            "hints": {
+                "dimensions": [[["energy"], "primary"]],
+                "detectors": ["hI1"],
+                "polarization": "dichro",
+            },
+        },
+    )
+    info = get_type(7, source="hdf5", folder=str(path.parent))
+    assert info["plan_name"] == "rel_scan"
+    assert info["scan_type"] == "dichro"
+    assert info["motor0"] == "energy"
+    assert info["detector"] == "hI1"
+
+
+def test_nearest_cut_with_repeated_positions():
+    from xarray import DataArray
+    from polartools.diffraction import _nearest_cut
+
+    # primary of a dichro scan repeats every x, which sel(method="nearest")
+    # cannot index
+    x = np.repeat([0.0, 0.5, 1.0], 2)
+    data = DataArray(
+        np.arange(12.0).reshape(2, 6),
+        dims=("y_label", "x_label"),
+        coords={"x_label": x, "y_label": [0.0, 1.0]},
+    )
+    np.testing.assert_allclose(_nearest_cut(data, "x_label", 0.45), [2.0, 8.0])
+    np.testing.assert_allclose(
+        _nearest_cut(data, "y_label", 0.9), np.arange(6.0, 12.0)
+    )

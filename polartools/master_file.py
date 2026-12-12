@@ -449,6 +449,7 @@ _SCAN_HKL_CACHE: dict[tuple, tuple | None] = {}
 _SCAN_INFO_CACHE: dict[tuple, dict] = {}
 _REDUCE_CACHE: dict[tuple, list[str]] = {}
 _BASELINE_CACHE: dict[tuple, dict[str, tuple[float, float]]] = {}
+_STREAM_STATS_CACHE: dict[tuple, dict[str, tuple[float, float]]] = {}
 
 
 def scan_hkl(path: Path):
@@ -522,6 +523,32 @@ def _dwell(seconds: np.ndarray) -> float | None:
     return float(values[np.argmax(counts)])
 
 
+def _stream_rows(group) -> int:
+    """Rows in a stream, from the shape of its first field: no data read."""
+    for name in group:
+        item = group[name]
+        if isinstance(item, h5py.Group) and "value" in item:
+            return int(item["value"].shape[0]) if item["value"].ndim else 1
+    return 0
+
+
+def _recorded_points(f) -> int:
+    """How many of the planned points the open master file *f* holds.
+
+    Counted in the plan's own points, so it can stand beside "num_points":
+    ``dichro_monitor`` where the scan has it, one row per energy or
+    position, since ``primary`` holds two or four of each there (one per
+    helicity, and field) -- Kb_comm/NdFeB 218, 861 positions, is 1722 rows
+    of primary and 861 of dichro_monitor. Everywhere else, primary's rows.
+    A scan stopped before its first point has no primary at all: 0.
+    """
+    reduced = f.get(f"{STREAMS_PATH}/{DICHRO_STREAM}")
+    if reduced is not None:
+        return _stream_rows(reduced)
+    primary = f.get(PRIMARY_PATH)
+    return _stream_rows(primary) if primary is not None else 0
+
+
 def read_scan_info(path: Path) -> dict:
     """What the scan was: plan, points, motors and the range they covered.
 
@@ -562,6 +589,8 @@ def read_scan_info(path: Path) -> dict:
         "started": "",
         "plan_args": "",
         "uid": "",
+        # How many of "points" the file holds -- see _recorded_points.
+        "recorded": None,
     }
     try:
         with h5py.File(path, "r") as f:
@@ -596,6 +625,8 @@ def read_scan_info(path: Path) -> dict:
                 info["plan_args"] = _meta_text(meta, "plan_args")
                 info["uid"] = _meta_text(meta, "run_start_uid")
 
+            if info["is_scan"]:
+                info["recorded"] = _recorded_points(f)
             primary = f.get(PRIMARY_PATH)
             if primary is not None:
                 for motor in info["motors"]:
@@ -1179,6 +1210,53 @@ def _baseline_numbers(path: Path) -> dict[str, tuple[float, float]]:
     if key is not None:
         _BASELINE_CACHE[key] = numbers
     return numbers
+
+
+def stream_statistics(
+    path: Path, stream: str = PRIMARY_STREAM
+) -> dict[str, tuple[float, float]]:
+    """Mean and spread (max - min) of every 1-D numeric field of *stream*.
+
+    What a scan says about each of its fields as a whole: where it sat, and
+    how far it moved while the scan ran -- the stream's answer to the
+    before/after pair :func:`_baseline_numbers` keeps, and ranked the same
+    way by :func:`polartools.scan_analysis.series_parameters`. Only 1-D
+    numeric ``value`` datasets are read, by shape before contents, so an
+    area detector's frames are never loaded. Fields with no finite value
+    are left out. Remembered per (path, mtime, size, stream); ``OSError``
+    gives ``{}``.
+    """
+    path = Path(path)
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime, stat.st_size, stream)
+    except OSError:
+        key = None
+    if key is not None and key in _STREAM_STATS_CACHE:
+        return _STREAM_STATS_CACHE[key]
+    stats: dict[str, tuple[float, float]] = {}
+    try:
+        with h5py.File(path, "r") as f:
+            group = f.get(f"{STREAMS_PATH}/{stream}")
+            for name in group.keys() if group is not None else ():
+                item = group[name]
+                if not isinstance(item, h5py.Group) or "value" not in item:
+                    continue
+                value = item["value"]
+                if value.ndim != 1 or value.dtype.kind not in "biuf":
+                    continue
+                data = np.asarray(value[()], dtype=float)
+                data = data[np.isfinite(data)]
+                if data.size:
+                    stats[name] = (
+                        float(data.mean()),
+                        float(data.max() - data.min()),
+                    )
+    except OSError:
+        stats = {}
+    if key is not None:
+        _STREAM_STATS_CACHE[key] = stats
+    return stats
 
 
 def baseline_values(path: Path, fields: tuple[str, ...]) -> dict[str, float]:

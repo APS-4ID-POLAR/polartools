@@ -50,6 +50,9 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   which is how a knife edge or an absorption edge becomes measurable.
 - **Log X / Log Y** — beside the plot toolbar, put either axis on a log
   scale (the right-hand Y axes too). Points at or below zero are left out.
+  On a colour map (grid scans, Plot 2D) Log Y puts the colour scale on a
+  log scale instead — symmetric for signed maps such as XMCD — and Log X
+  is switched off.
 - **XMCD panels** — reduces the selected scans to XAS, XMCD, XMuCD and XNCD
   against energy, grouping each energy's points into the four
   (polarization, field) quadrants. Lock-in XMCD and XNCD are half the
@@ -68,6 +71,34 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   two motors — a map finished by a second scan started where the first
   stopped — go on one map, and a cell measured by more than one of them is
   their average.
+- **Plot 2D** — the row under the field table stacks a series of 1D scans
+  into a colour map in the main plot, drawn like a grid scan: one row per
+  scan, X the ticked X field, the colour each ticked Y field (normalized as
+  in the plot), and Y the **Parameter** — the field that was stepped from
+  scan to scan, such as a temperature, a magnet field or a motor. Opening
+  the Parameter drop-down lists the fields of the stream and of the baseline
+  that vary across the chosen scans (holding still inside each), most
+  clearly stepped first; left empty, Plot 2D takes the first of them. The
+  list always ends with **(index)** — rows 1, 2, 3 in the order of the
+  Scans box, used when nothing varies, e.g. repeats of one scan — and
+  **(scan number)**. **Scans** takes
+  `from, to, step` triplets as `plot_2d` does (`69, 98, 1, 104, 109, 5`);
+  selecting scans in the listing writes them into the box, and they join
+  its history once Plot 2D is pressed; picking an entry from the history
+  selects those scans in the listing. Clip map scale, Colour and Center on
+  0 apply as to any map, changing the ticks redraws it, and clicking a scan
+  in the listing goes back to plotting the selection. Scans at the same
+  parameter value (to 0.1% of its span) are averaged into one row; relative
+  scans centred in different places share one X axis. On `dichro_monitor`
+  this maps XAS and XMCD. Like `plot_2d` for a series, but read from the
+  master files.
+- **Text size** — Ctrl+= (or Ctrl++) and Ctrl+- make all the text larger or
+  smaller, widgets and plots together, the window growing or shrinking with
+  it, and Ctrl+0 goes back to normal. The
+  size is remembered between sessions. Buttons and headings are bold; the
+  rest, the plots included, is normal weight.
+- **Pts** in the listing shows the planned points, and for a scan stopped
+  early how many were recorded: `13/89`, or `16/101x101` for a grid.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
   be left open during a run. A scan whose file is still being written gets a
   row with blank cells rather than being dropped.

@@ -687,3 +687,237 @@ def test_read_contrast_columns_drops_lone_dropouts(make_master):
     )
     kept, _, none = sa.read_contrast_columns([path], MODE_DICHRO, "det", "mon")
     assert none == 0 and kept["detector"].size == 8
+
+
+# ---------------------------------------------------------------------------
+# 2D series map (the scan viewer's "Plot 2D" row)
+# ---------------------------------------------------------------------------
+
+
+def test_parse_scan_selection():
+    # plot_2d's from, to, step triplets
+    assert sa.parse_scan_selection("69, 72, 1, 90, 98, 4") == [
+        69,
+        70,
+        71,
+        72,
+        90,
+        94,
+        98,
+    ]
+    assert sa.parse_scan_selection("5 5 1  3,5,1") == [5, 3, 4]  # once each
+    assert sa.parse_scan_selection("  ") == []
+    for bad in ("69, 98", "69, x, 1", "9, 3, 1", "3, 9, 0", "69-98"):
+        with pytest.raises(ValueError):
+            sa.parse_scan_selection(bad)
+
+
+def _series_scan(make_master, number, temp, points=5, offset=0.0):
+    x = np.linspace(0.0, 1.0, points)
+    return make_master(
+        f"s_{number:05d}_master.hdf",
+        primary={
+            "mu": x,
+            "det": 10 * (x + offset + 1),
+            "mon": np.full(points, 2.0),
+        },
+        baseline={"temp": (temp - 0.5, temp + 0.5)},
+    )
+
+
+def test_read_series_map_rows_by_scan_number(make_master):
+    paths = [
+        _series_scan(make_master, n, 10.0 + n, offset=n) for n in (3, 1, 2)
+    ]
+    m = sa.read_series_map(
+        paths, "det", "mu", monitor_field="mon", parameter=sa.SERIES_SCAN_NUMBER
+    )
+    assert m["y_name"] == "scan number"
+    assert m["z"].shape == (3, 5)
+    # sorted by Y, which here is the scan number
+    np.testing.assert_allclose(m["y"][:, 0], [1.0, 2.0, 3.0])
+    np.testing.assert_allclose(m["z"][0], 5 * (np.linspace(0, 1, 5) + 2))
+    assert m["averaged"] == 0 and m["skipped"] == []
+
+
+def test_read_series_map_index_in_the_order_given(make_master):
+    # Repeats with nothing stepped between them: 1, 2, 3 as given, which is
+    # also what no parameter at all means.
+    paths = [_series_scan(make_master, n, 10.0, offset=n) for n in (3, 1, 2)]
+    for parameter in ("", sa.SERIES_INDEX):
+        m = sa.read_series_map(paths, "det", "mu", parameter=parameter)
+        assert m["y_name"] == "scan index"
+        np.testing.assert_allclose(m["y"][:, 0], [1.0, 2.0, 3.0])
+        assert [row for row in m["scans"]] == [["00003"], ["00001"], ["00002"]]
+        assert m["averaged"] == 0
+
+
+def test_read_series_map_baseline_parameter_and_repeats(make_master):
+    paths = [
+        _series_scan(make_master, 1, 20.0, offset=0.0),
+        _series_scan(make_master, 2, 10.0, offset=1.0),
+        _series_scan(make_master, 3, 20.0, offset=2.0),
+    ]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    np.testing.assert_allclose(m["y"][:, 0], [10.0, 20.0])
+    assert m["averaged"] == 1
+    assert [sorted(s) for s in m["scans"]] == [["00002"], ["00001", "00003"]]
+    # scans 1 and 3 at 20 K are averaged: offsets 0 and 2 -> 1
+    np.testing.assert_allclose(m["z"][1], 10 * (np.linspace(0, 1, 5) + 2))
+
+
+def test_read_series_map_pads_short_scans_and_skips_others(make_master):
+    paths = [
+        _series_scan(make_master, 1, 10.0, points=5),
+        _series_scan(make_master, 2, 20.0, points=3),
+        make_master("s_00003_master.hdf", primary={"mu": [0.0, 1.0]}),
+    ]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    assert m["z"].shape == (2, 5)
+    assert np.isnan(m["z"][1, 3:]).all()
+    assert np.isfinite(m["x"]).all() and np.isfinite(m["y"]).all()
+    assert [name for name, _ in m["skipped"]] == ["s_00003_master.hdf"]
+
+
+def test_read_series_map_parameter_from_primary_on_reduced_stream(make_master):
+    # A reduced stream (dichro_monitor) has none of primary's channels; a
+    # parameter logged in primary at two rows per reduced point is averaged.
+    paths = []
+    for n, temp in ((1, 10.0), (2, 30.0)):
+        paths.append(
+            make_master(
+                f"d_{n:05d}_master.hdf",
+                primary={"T": np.repeat([temp - 1, temp + 1], 3)},
+                streams={
+                    "dichro_monitor": {
+                        "dichro_positioner1": [0.0, 0.5, 1.0],
+                        "dichro_xmcd": [n, n, n],
+                    }
+                },
+            )
+        )
+    m = sa.read_series_map(
+        paths,
+        "dichro_xmcd",
+        "dichro_positioner1",
+        stream="dichro_monitor",
+        parameter="T",
+    )
+    np.testing.assert_allclose(m["y"], [[9.0, 10.0, 11.0], [29.0, 30.0, 31.0]])
+
+
+def test_read_series_map_nothing_usable(make_master):
+    m = sa.read_series_map(
+        [make_master(primary={"mu": [0.0, 1.0]})], "det", "mu"
+    )
+    assert m["z"] is None and len(m["skipped"]) == 1
+
+
+def test_read_series_map_merges_readback_jitter(make_master):
+    # A readback never repeats exactly: three scans at one setting read
+    # 0.89962, 0.89960, 0.89959 and the fourth sits at 1.1.
+    temps = (0.89962, 0.89960, 0.89959, 1.1)
+    paths = [_series_scan(make_master, n, t) for n, t in enumerate(temps, 1)]
+    m = sa.read_series_map(paths, "det", "mu", parameter="temp")
+    assert m["z"].shape[0] == 2 and m["averaged"] == 2
+
+
+def test_series_grid_same_x_is_not_interpolated(make_master):
+    paths = [_series_scan(make_master, n, 10.0 * n) for n in (1, 2, 3)]
+    g = sa.series_grid(sa.read_series_map(paths, "det", "mu", parameter="temp"))
+    np.testing.assert_allclose(g["x"], np.linspace(0, 1, 5))
+    np.testing.assert_allclose(g["y"], [10.0, 20.0, 30.0])
+    assert g["z"].shape == (3, 5) and np.isfinite(g["z"]).all()
+
+
+def test_series_grid_shifted_scans_share_one_axis(make_master):
+    # relative scans centred in different places: 0..1 and 0.5..1.5
+    paths = []
+    for n, start in ((1, 0.0), (2, 0.5)):
+        x = np.linspace(start, start + 1.0, 5)
+        paths.append(
+            make_master(
+                f"r_{n:05d}_master.hdf",
+                primary={"mu": x, "det": x},
+                baseline={"temp": (n, n)},
+            )
+        )
+    g = sa.series_grid(sa.read_series_map(paths, "det", "mu", parameter="temp"))
+    assert g["x"][0] == 0.0 and g["x"][-1] == 1.5
+    np.testing.assert_allclose(np.diff(g["x"]), 0.25)
+    # each row is blank outside what its own scan covered
+    assert np.isnan(g["z"][0, g["x"] > 1.0]).all()
+    assert np.isnan(g["z"][1, g["x"] < 0.5]).all()
+    np.testing.assert_allclose(g["z"][1, g["x"] >= 0.5], g["x"][g["x"] >= 0.5])
+
+
+def test_series_grid_nothing_usable():
+    assert sa.series_grid({"z": None}) is None
+
+
+def test_format_scan_selection_round_trips():
+    cases = {
+        (634, 635, 636, 647): "634, 636, 1, 647, 647, 1",
+        (104, 109, 114): "104, 114, 5",
+        (9, 5): "5, 5, 1, 9, 9, 1",  # two points make no step
+        (3, 3, 1, 2): "1, 3, 1",
+        (): "",
+    }
+    for numbers, text in cases.items():
+        assert sa.format_scan_selection(numbers) == text
+        assert sa.parse_scan_selection(text) == sorted(set(numbers))
+
+
+def test_stream_statistics_reads_1d_numbers_only(make_master):
+    from polartools.master_file import stream_statistics
+
+    path = make_master(
+        primary={
+            "mu": [0.0, 1.0, 2.0],
+            "frames": np.zeros((3, 4, 4)),  # an area detector: never read
+            "T": [10.0, np.nan, 12.0],
+        }
+    )
+    stats = stream_statistics(path)
+    assert set(stats) == {"mu", "T"}
+    assert stats["mu"] == (1.0, 2.0)
+    assert stats["T"] == (11.0, 2.0)
+
+
+def test_series_parameters_ranks_what_was_stepped(make_master):
+    paths = []
+    for n in range(1, 5):
+        x = np.linspace(0.0, 1.0, 5)
+        paths.append(
+            make_master(
+                f"p_{n:05d}_master.hdf",
+                primary={
+                    "mu": x,  # the scanned motor: moves inside every scan
+                    "field": np.full(5, 0.5 * n),  # stepped, in the stream
+                    "det": x * n,
+                },
+                baseline={
+                    "temp": (10.0 * n, 10.0 * n + 0.01),  # stepped
+                    "slit": (1.0, 1.0),  # never moved
+                    "drift": (n * 1e-6, n * 1e-6 + 1.0),  # moves within
+                },
+            )
+        )
+    found = sa.series_parameters(paths)
+    assert {name for name, _ in found} == {"field", "temp"}
+    assert dict(found) == {"field": "primary", "temp": "baseline"}
+    assert sa.series_parameters(paths[:1]) == []
+
+
+def test_series_parameters_ignores_jitter_near_zero(make_master):
+    # huber_hp_sample_tilt over Kb_comm/NdFeB 210-212: one setting read three
+    # times, with no spread inside any scan.
+    paths = [
+        make_master(
+            f"j_{n:05d}_master.hdf",
+            primary={"mu": np.linspace(0, 1, 5), "det": np.ones(5)},
+            baseline={"tilt": (tilt, tilt)},
+        )
+        for n, tilt in ((1, -0.000301), (2, -0.000303), (3, -0.000303))
+    ]
+    assert sa.series_parameters(paths) == []
