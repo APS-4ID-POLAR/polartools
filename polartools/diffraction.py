@@ -28,9 +28,11 @@ from .load_data import (
     is_Bluesky_specfile,
     collect_meta,
     load_databroker,
+    HDF_DEFAULT_FNAME_FORMAT,
 )
-from .master_file import DICHRO_STREAM, _grid_axis_candidates
+from .master_file import _grid_axis_candidates, read_scan_info
 from .scan_analysis import PR_ATOL, collect_uniques
+from .absorption import load_dichro
 
 # Defined in peak_models, which the scan viewer imports without pyplot, and
 # re-exported here where they have always been.
@@ -613,36 +615,6 @@ def load_series(
     return datax, datay, dataz, detector, positioner
 
 
-# Fields the beamline writes into the dichro stream (DICHRO_STREAM).
-DICHRO_X_FIELD = "dichro_positioner1"
-DICHRO_XAS_FIELD = "dichro_xas"
-DICHRO_XMCD_FIELD = "dichro_xmcd"
-
-
-def _is_catalog(source):
-    """True for a databroker/tiled source, the only one with named streams."""
-    return not (source is None or isinstance(source, (str, SpecDataFile)))
-
-
-def _load_dichro_table(scan, source=None, **kwargs):
-    """The scan's dichro stream as a table, or None if it has none.
-
-    A dichro scan steps the retarder at every point, so ``primary`` holds
-    each point once per helicity; the beamline reduces those to one XAS and
-    one XMCD value per point and writes them to the dichro stream.
-    """
-    if not _is_catalog(source):
-        return None
-    _kwargs = {k: v for k, v in kwargs.items() if k != "stream"}
-    try:
-        table = load_table(scan, source=source, stream=DICHRO_STREAM, **_kwargs)
-    except (ValueError, KeyError):
-        return None
-    if DICHRO_XAS_FIELD in table and DICHRO_XMCD_FIELD in table:
-        return table
-    return None
-
-
 def _per_point(values, npoints):
     """Reduce a primary-stream column to one value per dichro point.
 
@@ -680,30 +652,36 @@ def load_dichro_series(
     source=None,
     log=False,
     var_series=None,
+    positioner=None,
+    detector=None,
+    monitor=None,
+    transmission=True,
     **kwargs,
 ):
     """
-    Load the dichro stream of a series of dichro scans for plot_2d.
+    Load a series of dichro scans for plot_2d, as XAS and XMCD maps.
 
-    Each scan's dichro stream (``dichro_monitor``) holds one XAS and one
-    XMCD value per point, already reduced from the two helicities that
-    ``primary`` records separately. The x axis is ``dichro_positioner1``.
+    Each scan is reduced from ``primary`` by
+    :func:`polartools.absorption.load_dichro`, which takes the four
+    helicity points measured at each position (+--+) to one XAS and one
+    XMCD value.
 
     Parameters
     ----------
     scan_series : list
         start, stop, step, [start2, stop2, step2, ... ,startn, stopn, stepn]
-    source : databroker catalog
-        Only catalogs carry a dichro stream.
+    source : databroker database, name of the spec file, 'csv' or 'hdf5'
+        Note that applicable kwargs depend on this selection.
     log : boolean
         If True, XAS is returned as log10 (XMCD, which changes sign, is not).
     var_series : string or list, optional
-        As in :func:`load_series`. A field name is read from the dichro
-        stream if it is there, otherwise from ``primary`` averaged to one
-        value per dichro point. A name starting with '#' is read from the
-        baseline. None numbers the scans from zero.
+        As in :func:`load_series`. A field name is read from ``primary`` and
+        averaged to one value per dichro point. A name starting with '#' is
+        read from the baseline. None numbers the scans from zero.
+    positioner, detector, monitor, transmission :
+        Passed to :func:`polartools.absorption.load_dichro`.
     kwargs :
-        Passed to the loaders (e.g. query). ``stream`` is ignored.
+        Passed to the loaders (e.g. folder, query).
 
     Returns
     -------
@@ -715,7 +693,6 @@ def load_dichro_series(
             f"expected 3*n={3 * (len(scan_series) // 3)} arguments, got "
             f"{len(scan_series)}"
         )
-    _kwargs = {k: v for k, v in kwargs.items() if k != "stream"}
     rows_x, rows_y, rows_xas, rows_xmcd = [], [], [], []
     index = 0
     for series in range(1, len(scan_series), 3):
@@ -724,39 +701,48 @@ def load_dichro_series(
         step = scan_series[series + 1]
         print("Intervals: {} to {} with step {}".format(start, stop, step))
         for scan in range(start, stop + 1, step):
-            table = _load_dichro_table(scan, source=source, **_kwargs)
-            if table is None:
+            x, xas, xmcd = load_dichro(
+                scan,
+                source,
+                positioner=positioner,
+                detector=detector,
+                monitor=monitor,
+                transmission=transmission,
+                **kwargs,
+            )
+            x = np.asarray(x, dtype=float)
+            # A map or a magneto-chiral scan sweeps x more than once; stacked
+            # as one row it would draw over itself.
+            steps = np.sign(np.diff(x))
+            if (steps > 0).any() and (steps < 0).any():
                 raise ValueError(
-                    f"Scan {scan} has no {DICHRO_STREAM} stream with "
-                    f"{DICHRO_XAS_FIELD} and {DICHRO_XMCD_FIELD}; it is not "
-                    "a dichro scan. Plot it with dichro_stream=False, or "
-                    "leave it out of the series."
+                    f"Scan {scan} is not a 1D scan: its x runs back and forth "
+                    "(a map or a magneto-chiral scan). Leave it out of the "
+                    "series."
                 )
-            npoints = len(table)
+            npoints = x.size
             if var_series and var_series[0][0] == "#":
                 y = np.full(
                     npoints,
                     float(
                         load_info(
-                            scan, source=source, info=var_series, **_kwargs
+                            scan, source=source, info=var_series, **kwargs
                         )
                     ),
                 )
             elif var_series:
-                if var_series in table:
-                    y = np.asarray(table[var_series], dtype=float)
-                else:
-                    primary = load_table(scan, source=source, **_kwargs)
-                    y = _per_point(primary[var_series], npoints)
+                primary = load_table(scan, source=source, **kwargs)
+                # load_dichro drops a stopped scan's incomplete quadruplet.
+                y = _per_point(primary[var_series][: npoints * 4], npoints)
             else:
                 y = np.full(npoints, float(index))
-            xas = np.asarray(table[DICHRO_XAS_FIELD], dtype=float)
+            xas = np.asarray(xas, dtype=float)
             if log:
                 xas = np.log10(np.where(xas == 0, 1, xas))
-            rows_x.append(np.asarray(table[DICHRO_X_FIELD], dtype=float))
+            rows_x.append(x)
             rows_y.append(y)
             rows_xas.append(xas)
-            rows_xmcd.append(np.asarray(table[DICHRO_XMCD_FIELD], dtype=float))
+            rows_xmcd.append(np.asarray(xmcd, dtype=float))
             index += 1
     return (
         _pad_rows(rows_x, fill="edge"),
@@ -825,6 +811,19 @@ def get_type(scan_id, source=None, **kwargs):
     if source == "csv":
         pass
         # to be implemented for csv
+    elif source in ("hdf5", "h5", "hdf"):
+        fname_format = _kwargs.pop("fname_format", HDF_DEFAULT_FNAME_FORMAT)
+        info = read_scan_info(join(folder, fname_format.format(scan_id)))
+        hints = info["hints"]
+        axes = hints["dimensions"]
+        scan_info["plan_name"] = info["plan"] or scan_info["plan_name"]
+        # ``polarization: dichro|lockin|fixed`` -- see master_file.reduce_mode.
+        scan_info["scan_type"] = hints["polarization"] or None
+        scan_info["motor0"] = axes[0] if axes else None
+        scan_info["motor1"] = axes[1] if len(axes) > 1 else None
+        if len(info["shape"]) == 2:
+            scan_info["xint"], scan_info["yint"] = info["shape"]
+        scan_info["detector"] = detector or next(iter(hints["detectors"]), None)
     elif isinstance(source, str) or isinstance(source, SpecDataFile):
         if isinstance(source, str):
             path = join(folder, source)
@@ -888,7 +887,11 @@ def get_type(scan_id, source=None, **kwargs):
                         or scan_info["plan_name"] == "rel_grid_scan"
                     ):
                         scan_info["motor1"] = item[0]["dimensions"][1][0][0]
-                        scan_info["scan_type"] = item[0].get("scan_type", None)
+                    # Older runs hint scan_type, current ones polarization.
+                    hints = item[0]
+                    scan_info["scan_type"] = hints.get(
+                        "scan_type"
+                    ) or hints.get("polarization")
                     scan_info["detector"] = (
                         detector if detector else item[0]["detectors"][0]
                     )
@@ -1134,7 +1137,8 @@ def plot_2d(
     ycut=None,
     plot2=None,
     scale2=None,
-    dichro_stream=None,
+    dichro=None,
+    transmission=True,
     **kwargs,
 ):
     """
@@ -1199,15 +1203,19 @@ def plot_2d(
         plot 1D cuts for y-axis values
     plot2 : list, int
         same as scans. Only z-values are taken. x and y used from scans
-    dichro_stream : boolean or None, optional
-        Series of 1D scans only. If True, read the dichro stream
-        (``dichro_monitor``) of each scan and plot two maps, XAS and XMCD,
-        against ``dichro_positioner1``; ``scale`` sets the XAS limits and
-        ``scale2`` the XMCD limits. detector, monitor and normalize are not
-        used. If None (default), this is done when the first scan has a
-        dichro stream, no ``stream`` kwarg is given and plot2 is not used.
-        If False, ``primary`` is read as before, which for a dichro scan
-        holds each point twice (once per helicity).
+    dichro : boolean or None, optional
+        Series of 1D scans only. If True, reduce each scan with
+        :func:`polartools.absorption.load_dichro` and plot two maps, XAS and
+        XMCD; ``detector``, ``monitor`` and ``transmission`` select the
+        channels, ``scale`` sets the XAS limits and ``scale2`` the XMCD
+        limits, and normalize is not used. If None (default), this is done
+        when the first scan's metadata hints it is a dichro scan
+        (databroker and hdf5 only) and plot2 is not used. If False,
+        ``primary`` is plotted as is, which for a dichro scan holds each
+        point four times (+--+).
+    transmission : boolean, optional
+        Dichro series only: ln(monitor/detector) if True, detector/monitor
+        if False.
     kwargs:
         The necessary kwargs are passed to the loading and fitting functions
         defined by the `source` argument:
@@ -1224,7 +1232,7 @@ def plot_2d(
     """
     import matplotlib.pyplot as plt
 
-    dichro = False
+    dichro_mesh = False
     if isinstance(scans, int):
         scan_series = [scans, scans, 1]
     elif isinstance(scans, list):
@@ -1243,7 +1251,7 @@ def plot_2d(
     )
     if is_mesh:
         if scan_info["scan_type"] == "dichro":
-            dichro = True
+            dichro_mesh = True
             (
                 datax,
                 datay,
@@ -1283,25 +1291,25 @@ def plot_2d(
                 )
 
     else:
-        if dichro_stream is None:
-            dichro_stream = (
-                not plot2
-                and "stream" not in kwargs
-                and _load_dichro_table(scan_series[0], source=source, **kwargs)
-                is not None
-            )
-        elif dichro_stream and plot2:
-            raise ValueError("plot2 cannot be combined with dichro_stream.")
-    series_dichro = bool(dichro_stream) and not is_mesh
+        if dichro is None:
+            dichro = not plot2 and scan_info["scan_type"] == "dichro"
+        elif dichro and plot2:
+            raise ValueError("plot2 cannot be combined with dichro.")
+    series_dichro = bool(dichro) and not is_mesh
     if series_dichro:
+        positioner = positioner or scan_info["motor0"]
         datax, datay, dataz, dataz2 = load_dichro_series(
             scan_series,
             source=source,
             log=log,
             var_series=var_series,
+            positioner=positioner,
+            detector=detector,
+            monitor=monitor,
+            transmission=transmission,
             **kwargs,
         )
-        positioner = positioner or scan_info["motor0"] or DICHRO_X_FIELD
+        positioner = positioner or "energy"
         detector = "XAS"
     elif not is_mesh:
         datax, datay, dataz, detector, positioner = load_series(
@@ -1389,7 +1397,7 @@ def plot_2d(
         ax = fig.subplots(
             ncols=4, gridspec_kw={"width_ratios": [1, 0.05, 1, 0.05]}
         )
-    elif dichro:
+    elif dichro_mesh:
         fig = plt.figure(
             num="Plot_2d - dichro",
             clear=True,
@@ -1502,7 +1510,7 @@ def plot_2d(
         z_label2 = "XMCD"
         nlabel2 = nlabel
 
-    if dichro:
+    if dichro_mesh:
         scale = (np.nanpercentile(dataz2, 1), np.nanpercentile(dataz2, 99))
         vmin = float(scale[0])
         vmax = float(scale[1])
@@ -1556,15 +1564,15 @@ def plot_2d(
 
     if len(z_label + nlabel) < 35:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=12)
-        if plot2 or dichro or series_dichro:
+        if plot2 or dichro_mesh or series_dichro:
             ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=12)
     elif len(z_label + nlabel) < 45:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=10)
-        if plot2 or dichro or series_dichro:
+        if plot2 or dichro_mesh or series_dichro:
             ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=10)
     else:
         ax[0].set_title("{}{}".format(z_label, nlabel), fontsize=8)
-        if plot2 or dichro or series_dichro:
+        if plot2 or dichro_mesh or series_dichro:
             ax[2].set_title("{}{}".format(z_label2, nlabel2), fontsize=8)
     ax[0].set_xlabel(x_label)
     ax[0].set_ylabel(y_label)
