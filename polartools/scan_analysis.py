@@ -47,6 +47,7 @@ from .master_file import reduce_mode
 from .master_file import scan_number
 from .master_file import scan_tags
 from .master_file import stream_fields
+from .master_file import stream_statistics
 
 
 # numpy 2 renamed trapz to trapezoid and removed the old spelling. Nothing
@@ -762,6 +763,339 @@ def _dichro_grid_from_cells(
     return [("xas", wrap(xas)), ("xmcd", wrap(xmcd))]
 
 
+# Y axes for a series that are not fields, for when nothing was stepped
+# between its scans -- three repeats of one energy scan, 210 to 212 of
+# Kb_comm/NdFeB. Parenthesised so that no field can be called this. The index
+# counts 1, 2, 3 in the order the scans were given, the default; the scan
+# number is the scans' own.
+SERIES_INDEX = "(index)"
+SERIES_SCAN_NUMBER = "(scan number)"
+SERIES_AXIS_LABELS = {
+    SERIES_INDEX: "scan index",
+    SERIES_SCAN_NUMBER: "scan number",
+}
+
+
+def parse_scan_selection(text: str) -> list[int]:
+    """Scan numbers from a typed selection, in the order given.
+
+    The convention of :func:`polartools.diffraction.plot_2d`: ``from, to,
+    step`` triplets, as many as wanted, separated by commas or spaces, each
+    inclusive of both ends. ``"69, 98, 1, 104, 109, 5"`` is 69..98, 104 and
+    109. A number given twice is kept once, at its first place.
+    """
+    items = [item for item in re.split(r"[,\s]+", text.strip()) if item]
+    if not items:
+        return []
+    try:
+        values = [int(item) for item in items]
+    except ValueError:
+        raise ValueError(
+            f"Cannot read {text.strip()!r}: give from, to, step [, from2, "
+            "to2, step2 ...] as whole numbers, e.g. 69, 98, 1."
+        ) from None
+    if len(values) % 3:
+        raise ValueError(
+            f"Scans take from, to, step triplets: {len(values)} number(s) "
+            "given, e.g. 69, 98, 1 or 69, 80, 1, 85, 98, 1."
+        )
+    numbers: list[int] = []
+    for start, stop, step in zip(values[::3], values[1::3], values[2::3]):
+        if step < 1:
+            raise ValueError(
+                f"The step in {start}, {stop}, {step} must be at least 1."
+            )
+        if stop < start:
+            raise ValueError(
+                f"The triplet {start}, {stop}, {step} runs backwards."
+            )
+        numbers.extend(range(start, stop + 1, step))
+    return list(dict.fromkeys(numbers))
+
+
+def format_scan_selection(numbers) -> str:
+    """Scan numbers as ``from, to, step`` triplets, for the Scans box.
+
+    The inverse of :func:`parse_scan_selection`, in the shortest form it
+    finds: each run at a constant step becomes one triplet, so 69..98 is
+    ``69, 98, 1`` and 104, 109, 114 is ``104, 114, 5``. Two numbers apart by
+    more than one stay single (``n, n, 1``) -- a step taken from two points
+    is a coincidence, not a series. Sorted, with repeats dropped.
+    """
+    values = sorted(set(int(n) for n in numbers))
+    parts = []
+    i = 0
+    while i < len(values):
+        j, step = i, 1
+        if i + 1 < len(values):
+            step = values[i + 1] - values[i]
+            j = i + 1
+            while j + 1 < len(values) and values[j + 1] - values[j] == step:
+                j += 1
+            if j - i < 2 and step != 1:
+                j, step = i, 1
+        parts.append(f"{values[i]}, {values[j]}, {step}")
+        i = j + 1
+    return ", ".join(parts)
+
+
+def _series_parameter(
+    path: Path, parameter: str, stream: str, points: int
+) -> np.ndarray | None:
+    """One value of *parameter* per point of *stream*, or ``None``.
+
+    Looked for in the stream itself first (a field recorded at every point),
+    then in ``primary`` -- a reduced stream such as ``dichro_monitor`` keeps
+    none of the raw channels, so a temperature logged with the counts is only
+    there, at a whole number of rows per reduced point, which are averaged --
+    and last in the baseline, as the mean of its before and after reading:
+    the field stepped from one scan to the next, which is the usual case.
+    """
+    if parameter in stream_fields(path, stream):
+        values = read_stream(path, [parameter], stream).get(parameter)
+        if values is not None:
+            return values[:points]
+    if stream != PRIMARY_STREAM:
+        values = read_stream(path, [parameter], PRIMARY_STREAM).get(parameter)
+        if values is not None and len(values):
+            if len(values) % points == 0:
+                return values.reshape(points, -1).mean(axis=1)
+            return np.full(points, np.nanmean(values))
+    value = baseline_values(path, (parameter,)).get(parameter)
+    if value is not None:
+        return np.full(points, float(value))
+    return None
+
+
+def _on_x(x_ref: np.ndarray, x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """*z* measured at *x*, read at *x_ref*; NaN outside what *x* covers."""
+    finite = np.isfinite(x) & np.isfinite(z)
+    x, z = x[finite], z[finite]
+    if x.size < 2:
+        return np.full(x_ref.shape, np.nan)
+    order = np.argsort(x)
+    return np.interp(x_ref, x[order], z[order], left=np.nan, right=np.nan)
+
+
+# Two scans sit at the same parameter value when they differ by less than this
+# fraction of how far the parameter moves across the whole series. Relative,
+# because a baseline readback is never repeated exactly: scans 634-646 of
+# Kb_comm/NdFeB read huber_hp_z from 0.899595 to 0.899620, one setting, and
+# scan 647 at 1.1004 is the only other one.
+SERIES_SAME_FRACTION = 1e-3
+
+
+def _average_equal_rows(rows: list[tuple]) -> list[tuple]:
+    """Fold sorted series rows sharing one Y into a single averaged row.
+
+    *rows* are ``(mean y, scan, x, y, z)``; what comes back has a list of
+    scans in the second place instead of one. "Sharing" is to within
+    :data:`SERIES_SAME_FRACTION` of the series' span, measured from the
+    first row of each group.
+    """
+    keys = [row[0] for row in rows if np.isfinite(row[0])]
+    span = (max(keys) - min(keys)) if keys else 0.0
+    atol = max(SERIES_SAME_FRACTION * span, 1e-12)
+    merged: list[tuple] = []
+    for key, scan, x, y, z in rows:
+        if merged and abs(key - merged[-1][0]) <= atol:
+            group = merged[-1]
+            group[1].append(scan)
+            group[4].append(_on_x(group[2], x, z))
+        else:
+            merged.append((key, [scan], x, y, [z]))
+    out = []
+    for key, scans, x, y, zs in merged:
+        if len(zs) > 1:
+            with warnings.catch_warnings():
+                # A cell no scan reached is NaN in all of them, and stays so.
+                warnings.simplefilter("ignore", RuntimeWarning)
+                z = np.nanmean(np.vstack(zs), axis=0)
+        else:
+            z = zs[0]
+        out.append((key, scans, x, y, z))
+    return out
+
+
+def read_series_map(
+    paths: list[Path],
+    value_field: str,
+    x_field: str,
+    monitor_field: str = "",
+    stream: str = PRIMARY_STREAM,
+    transmission: bool = False,
+    parameter: str = "",
+) -> dict:
+    """A series of 1D scans stacked into a map: one row per scan.
+
+    The viewer's answer to :func:`polartools.diffraction.plot_2d` for a
+    series, read from the master files rather than a catalog. X is
+    *x_field* of each scan, the colour *value_field* -- divided by
+    *monitor_field*, or ``log(monitor/value)`` with *transmission*, as
+    :func:`read_grid` does -- and Y is *parameter*: a field of the stream,
+    of ``primary`` or of the baseline (see :func:`_series_parameter`);
+    :data:`SERIES_SCAN_NUMBER` for the scan numbers; or :data:`SERIES_INDEX`
+    -- also what an empty *parameter* means -- for 1, 2, 3 in the order of
+    *paths*, the way plot_2d numbers a series it is given no variable for.
+
+    Rows are sorted by their Y so that each cell reaches halfway to its
+    neighbours, wherever the scans were in the selection. Scans at the same
+    Y -- a field stepped between two values, a repeat -- are averaged into
+    one row, the others read onto the first one's X by interpolation, as
+    the viewer averages a mesh cell measured more than once: drawn as rows
+    of their own they would have no height to show in. Scans of different
+    lengths -- one stopped part way -- are padded at the end: X and Y with
+    their own last value, which keeps the coordinates finite, the colour with
+    NaN, which draws nothing.
+
+    Returns a dict with ``x``, ``y`` and ``z`` (2D, one row per scan),
+    ``x_name``, ``y_name``, ``scans`` (for each row, the scan numbers that
+    went into it), ``averaged`` (how many scans were folded into another's
+    row) and ``skipped`` (``(file name, reason)`` for each scan left out).
+    ``x``/``y``/``z`` are ``None`` when no scan could be used.
+    """
+    rows = []
+    skipped: list[tuple[str, str]] = []
+    parameter = parameter or SERIES_INDEX
+    for index, path in enumerate(paths, start=1):
+        wanted = [x_field, value_field]
+        if monitor_field:
+            wanted.append(monitor_field)
+        try:
+            data = read_stream(path, wanted, stream)
+        except OSError as exc:
+            skipped.append((path.name, f"cannot be read ({exc})"))
+            continue
+        missing = [name for name in wanted if name not in data]
+        if missing:
+            skipped.append(
+                (path.name, f"has no {', '.join(missing)} in {stream}")
+            )
+            continue
+        length = min(len(data[name]) for name in wanted)
+        if length == 0:
+            skipped.append((path.name, "has no points"))
+            continue
+        values = data[value_field][:length]
+        if monitor_field:
+            values = absorption(
+                values, data[monitor_field][:length], transmission
+            )
+        if parameter == SERIES_INDEX:
+            y = np.full(length, float(index))
+        elif parameter == SERIES_SCAN_NUMBER:
+            y = np.full(length, float(scan_number(path)))
+        else:
+            y = _series_parameter(path, parameter, stream, length)
+            if y is None:
+                skipped.append((path.name, f"did not record {parameter}"))
+                continue
+        rows.append(
+            (
+                float(np.nanmean(y)) if np.isfinite(y).any() else np.inf,
+                scan_number(path),
+                np.asarray(data[x_field][:length], dtype=float),
+                np.asarray(y, dtype=float),
+                np.asarray(values, dtype=float),
+            )
+        )
+    result = {
+        "x": None,
+        "y": None,
+        "z": None,
+        "x_name": x_field,
+        "y_name": SERIES_AXIS_LABELS.get(parameter, parameter),
+        "scans": [],
+        "averaged": 0,
+        "skipped": skipped,
+    }
+    if not rows:
+        return result
+    rows.sort(key=lambda row: row[0])
+    rows = _average_equal_rows(rows)
+    result["averaged"] = sum(len(row[1]) - 1 for row in rows)
+    width = max(len(row[2]) for row in rows)
+
+    def stack(column: int, pad_with_edge: bool) -> np.ndarray:
+        out = np.full((len(rows), width), np.nan)
+        for i, row in enumerate(rows):
+            values = row[column]
+            out[i, : len(values)] = values
+            if pad_with_edge:
+                out[i, len(values) :] = values[-1]
+        return out
+
+    result.update(
+        x=stack(2, True),
+        y=stack(3, True),
+        z=stack(4, False),
+        scans=[row[1] for row in rows],
+    )
+    return result
+
+
+# How much finer than the scans' own step a shared X axis may be, at most,
+# relative to the longest scan: a guard against one scan with a tiny step
+# blowing a series of 41-point scans up into a 10**5-column map.
+SERIES_GRID_MAX_FACTOR = 4
+
+
+def series_grid(series: dict) -> dict | None:
+    """A :func:`read_series_map` result as a mesh-style grid, or ``None``.
+
+    The shape :func:`read_grid` gives and the viewer's colour maps draw: one
+    shared, increasing X axis, one Y per row, ``z`` with a row per Y. A
+    series' scans each have their own X -- readbacks that never repeat
+    exactly, a relative scan centred wherever the motor was -- so the rows
+    are read onto one axis. Where every row already samples the same X (to a
+    quarter of a step) that axis is their mean and nothing is interpolated;
+    otherwise it spans all of them at the scans' typical step, and each row
+    is blank outside the range it covered.
+
+    ``None`` when the series has no usable row, or no X span to draw.
+    """
+    if series.get("z") is None:
+        return None
+    x, y, z = series["x"], series["y"], series["z"]
+    keep = np.isfinite(np.nanmean(y, axis=1))
+    x, y, z = x[keep], y[keep], z[keep]
+    if not len(z):
+        return None
+    # The padding read_series_map adds repeats a row's last X; cells it
+    # covers are NaN in z, which is what marks them as padding here.
+    measured = np.isfinite(z) & np.isfinite(x)
+    steps = np.concatenate(
+        [np.abs(np.diff(row[ok])) for row, ok in zip(x, measured)]
+    )
+    steps = steps[steps > 0]
+    if not steps.size:
+        return None
+    step = float(np.median(steps))
+    lo, hi = float(np.nanmin(x[measured])), float(np.nanmax(x[measured]))
+    width = x.shape[1]
+    same = all(ok.all() for ok in measured) and np.allclose(
+        x, x[0], rtol=0.0, atol=step / 4
+    )
+    if same:
+        axis = np.nanmean(x, axis=0)
+        order = np.argsort(axis)
+        axis, grid_z = axis[order], z[:, order]
+    else:
+        count = int(round((hi - lo) / step)) + 1
+        count = max(2, min(count, SERIES_GRID_MAX_FACTOR * width))
+        axis = np.linspace(lo, hi, count)
+        grid_z = np.vstack(
+            [_on_x(axis, row_x, row_z) for row_x, row_z in zip(x, z)]
+        )
+    return {
+        "x": axis,
+        "y": np.nanmean(y, axis=1),
+        "z": grid_z,
+        "x_name": series["x_name"],
+        "y_name": series["y_name"],
+    }
+
+
 def lone_dropouts(monitor: np.ndarray) -> np.ndarray:
     """Mask the points where the beam was gone for that point alone.
 
@@ -1303,6 +1637,72 @@ def baseline_trend_fields(paths: list[Path]) -> list[str]:
     fields = [name for _score, name in scored]
     _TREND_FIELD_CACHE[key] = fields
     return fields
+
+
+# The least a field must move across a series to count as stepped, in its
+# own units, whatever its noise says. The noise bar alone is relative to the
+# value, and so all but vanishes near zero: huber_hp_sample_tilt read
+# -0.000301, -0.000303, -0.000303 over scans 210-212 of Kb_comm/NdFeB with no
+# spread inside any of them, which is three readings of one setting and was
+# being offered as the thing they were plotted against.
+SERIES_STEP_MIN = 1e-5
+
+
+def _stepped(readings: list[tuple[float, float]]) -> float | None:
+    """How clearly a field was stepped across scans, or ``None`` if not.
+
+    *readings* is one ``(value, spread within the scan)`` per scan. The
+    score is the move across the scans over the larger of that spread and
+    BASELINE_TREND_NOISE of the value, and it must clear BASELINE_TREND_SNR:
+    the bar :func:`baseline_trend_fields` sets, so a field held still in
+    each scan and moved between them passes, and the scanned motor -- whose
+    spread inside one scan is its whole range -- does not. A move under
+    :data:`SERIES_STEP_MIN` is not a step at all.
+    """
+    values = [value for value, _spread in readings]
+    across = max(values) - min(values)
+    if across < SERIES_STEP_MIN:
+        return None
+    within = max(spread for _value, spread in readings)
+    floor = within + BASELINE_TREND_NOISE * max(abs(v) for v in values)
+    if floor <= 0.0:
+        return np.inf
+    score = across / floor
+    return score if score > BASELINE_TREND_SNR else None
+
+
+def series_parameters(
+    paths: list[Path], stream: str = PRIMARY_STREAM
+) -> list[tuple[str, str]]:
+    """What a series of scans could be plotted against, best first.
+
+    The fields of *stream* and of the baseline that were stepped from one
+    scan to the next -- held still inside each, moved between them -- as
+    ``(name, source)``, source being *stream* or ``"baseline"``. Both are
+    scored alike (see :func:`_stepped`) and merged by score, so whichever
+    motor was deliberately driven leads wherever it was recorded. A name in
+    both is offered once, from the stream, which is read point by point.
+    Fewer than two scans gives ``[]``.
+    """
+    paths = list(paths)
+    if len(paths) < 2:
+        return []
+    scored: dict[str, tuple[float, str]] = {}
+    baselines = [_baseline_numbers(path) for path in paths]
+    for name in set(baselines[0]).intersection(*baselines[1:]):
+        pairs = [reading[name] for reading in baselines]
+        if not all(np.isfinite(a) and np.isfinite(b) for a, b in pairs):
+            continue
+        score = _stepped([((a + b) / 2.0, abs(b - a)) for a, b in pairs])
+        if score is not None:
+            scored[name] = (score, "baseline")
+    streams = [stream_statistics(path, stream) for path in paths]
+    for name in set(streams[0]).intersection(*streams[1:]):
+        score = _stepped([reading[name] for reading in streams])
+        if score is not None:
+            scored[name] = (score, stream)
+    ranked = sorted(scored.items(), key=lambda item: (-item[1][0], item[0]))
+    return [(name, source) for name, (_score, source) in ranked]
 
 
 def lockin_groups(paths: list[Path]) -> list[list[Path]]:

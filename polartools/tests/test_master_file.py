@@ -1128,3 +1128,28 @@ def test_read_stream_skips_text_fields(make_master):
         "rs_text.hdf", primary={"a": [1, 2], "name": [b"x.h5", b"y.h5"]}
     )
     assert set(master_file.read_stream(path, ["a", "name"])) == {"a"}
+
+
+def test_read_scan_info_counts_recorded_points(make_master):
+    import numpy as np
+
+    from polartools.master_file import read_scan_info
+
+    # fixed polarization: one primary row per point, stopped after 3 of 10
+    short = make_master(
+        "a_00001_master.hdf",
+        primary={"mu": np.arange(3.0)},
+        metadata={"num_points": 10},
+    )
+    assert read_scan_info(short)["recorded"] == 3
+    # dichro: primary holds two rows per point; dichro_monitor one
+    dichro = make_master(
+        "a_00002_master.hdf",
+        primary={"energy": np.arange(8.0)},
+        streams={"dichro_monitor": {"dichro_xas": np.ones(4)}},
+        metadata={"num_points": 4},
+    )
+    assert read_scan_info(dichro)["recorded"] == 4
+    # stopped before its first point: no primary at all
+    empty = make_master("a_00003_master.hdf", metadata={"num_points": 5})
+    assert read_scan_info(empty)["recorded"] == 0

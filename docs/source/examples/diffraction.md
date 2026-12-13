@@ -149,6 +149,34 @@ xi, yi, z_low, z_high, x_label, y_label, z_label = load_dichromesh(
 )
 ```
 
+## Series of dichro scans
+
+A dichro 1D scan measures every point four times, stepping the retarder
++--+, so its `primary` stream holds each point four times. For a series of
+such scans, `plot_2d` reduces each one with
+`polartools.absorption.load_dichro` and draws two maps, XAS and XMCD:
+
+```python
+plot_2d([1132, 1135, 1, 1139, 1141, 1], source=cat, ycut=[2])
+
+# The arrays behind it
+from polartools.diffraction import load_dichro_series
+
+x, y, xas, xmcd = load_dichro_series([1132, 1135, 1], source=cat)
+```
+
+This happens automatically when the first scan's metadata hints mark it as
+a dichro scan (databroker catalogs and HDF5 master files, `source="hdf5"`),
+unless `plot2` is given; `dichro=True` or `False` forces either way, and
+SPEC or CSV data need `dichro=True`. In this mode `detector`, `monitor` and
+`transmission` choose how the absorption is computed, as in `load_dichro`;
+`scale` sets the XAS color limits and `scale2` the XMCD limits, `log`
+applies to XAS only, and `normalize` is not used. Cut panels show XAS on
+the left axis and XMCD (dashed) on the right. Every scan in the series must
+be a 1D dichro scan; a map or a magneto-chiral scan, whose x runs back and
+forth, is refused, and a shorter scan (one that was stopped) is padded with
+empty cells.
+
 ## Quick plotting
 
 `load_axes` infers sensible defaults for the positioner/detector/monitor

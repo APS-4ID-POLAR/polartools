@@ -4,7 +4,8 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
 (``callbacks/nexus_data_file_writer.py``), this shows:
 
 - a scan listing on the left -- one row per scan giving its number, plan,
-  motor, range, points and count time -- filled in as the directory is listed,
+  motor, range, points (``13/89`` for one stopped after 13 of its 89 --
+  see :func:`points_cell`) and count time -- filled in as the directory is listed,
   without having to select anything. Only files carrying Bluesky scan metadata
   are listed; the detector image files, whether beside the masters or in a
   per-detector subdirectory, are not. Every column can be
@@ -337,6 +338,56 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   LockAC spans -25852..5567 where both parents sit at 2.6e6, a flat line on
   their axis -- so it too takes the right-hand scale while that scale is
   free, and "Right scale" lists it either way to move it back,
+- a "Plot 2D" row under the field table, stacking a series of 1D scans
+  into a colour map in the main plot, the way
+  :func:`polartools.diffraction.plot_2d` does for a catalog -- read here
+  from the master files with :func:`read_series_map` and put onto one X
+  axis by :func:`series_grid`, so that it is drawn exactly as a grid scan
+  is, with the same colour map, clipping, centring, statistics and export.
+  The ticks, stream, Norm and log(mon/det) are read on every redraw, so
+  re-ticking redraws the series; unticking "2D map" shows its scans as
+  curves; clicking a scan in the listing goes back to the selection (a
+  Refresh does not). "Scans" takes plot_2d's own ``from, to, step``
+  triplets (``69, 98, 1, 104, 109, 5``), so a selection typed there works
+  here too, or, left empty, the scans selected in the listing. Selecting
+  scans in the listing writes them into the box in that form (see
+  :func:`format_scan_selection`); the history takes them only when Plot 2D
+  is pressed, so browsing does not fill it. The other way round, picking a
+  selection from the history -- or pressing Plot 2D -- selects its scans in
+  the listing, which keeps the box's own wording. Changing the scans clears
+  the parameter, which is chosen for the scans it varies across.
+  "Parameter" is the Y axis: a field stepped from one scan to the next.
+  Its drop-down offers, when opened, the fields of the stream and of the
+  baseline that vary across the chosen scans while holding still inside
+  each, most clearly stepped first (:func:`series_parameters`), and after
+  them "(index)", rows 1, 2, 3 in the order given, and "(scan number)";
+  left empty, Plot 2D takes the first field, or the one used last if it
+  varies here, and the index where nothing varies -- repeats of one scan,
+  Kb_comm/NdFeB 210-212. Any
+  field can still be typed in, the primary stream's included (averaged
+  per point on a reduced stream). Worked out on demand rather than on every
+  click, since it reads every file of the series. Scans at the same value
+  -- to 0.1% of the parameter's span, since a readback never repeats
+  exactly -- are averaged into one row:
+  GdTiBi 69-98 are 30 dichro scans at two fields, which as rows of their
+  own have no height to draw in, and Kb_comm/NdFeB 634-646 read huber_hp_z
+  from 0.899595 to 0.899620 at one setting. Relative scans centred in
+  different places share one X axis spanning them all, each row blank
+  outside its own range. The Scans box keeps what was plotted, newest
+  first, in QSettings (``series/scans``); ``series/parameters`` remembers
+  which parameters were used, to prefer them where they vary again,
+- on a colour map -- a grid scan or a Plot 2D series -- Log Y as a
+  logarithmic colour scale (:func:`log_color_norm`; symmetric for a signed
+  map such as XMCD) rather than a log axis, the map's axes being positions;
+  Log X is off while a map is shown,
+- Ctrl+= (or Ctrl++) and Ctrl+- to make all the text larger or smaller --
+  widgets, table rows and plots together, in steps from 80% to 250%, the
+  window growing or shrinking with it in both directions -- and
+  Ctrl+0 to go back to 100%; the size is remembered (QSettings
+  ``font_scale``). For 5K screens, where the default text is hard to read.
+  Under an application stylesheet a font change does not reach widgets
+  already styled, so the sheet is set again with it -- see
+  :meth:`HdfViewer._set_font_scale`,
 - a "Baseline…" button opening a separate window with the
   ``entry/instrument/bluesky/streams/baseline`` stream for one selected file at
   a time, as a before/after table (the baseline stream records each field once
@@ -409,13 +460,18 @@ import numpy as np
 # Before matplotlib, which picks its Qt binding from whatever is already
 # imported -- see the longer note in image_viewer.py.
 from PyQt6 import QtCore
+from PyQt6 import QtGui
 from PyQt6 import QtWidgets
 
 from matplotlib import rcParams
+from matplotlib.colors import LogNorm
+from matplotlib.colors import SymLogNorm
+from matplotlib.collections import QuadMesh
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
+from matplotlib.ticker import NullLocator
 from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox
 
@@ -460,6 +516,8 @@ from ..scan_analysis import PEAK_MIX
 from ..scan_analysis import PEAK_MIX_FIXED
 from ..scan_analysis import PEAK_SHAPES
 from ..scan_analysis import PR_ATOL
+from ..scan_analysis import SERIES_INDEX
+from ..scan_analysis import SERIES_SCAN_NUMBER
 from ..scan_analysis import REDUCE_MONITORS
 from ..scan_analysis import SPLIT_ATOL
 from ..scan_analysis import TEMPERATURE_FIELD
@@ -478,6 +536,7 @@ from ..scan_analysis import contrast_units
 from ..scan_analysis import curve_stats
 from ..scan_analysis import export_table
 from ..scan_analysis import fit_columns
+from ..scan_analysis import format_scan_selection
 from ..scan_analysis import fit_export_columns
 from ..scan_analysis import grid_stats
 from ..scan_analysis import group_curve
@@ -491,9 +550,13 @@ from ..scan_analysis import read_contrast_columns
 from ..scan_analysis import read_dichro_grid
 from ..scan_analysis import read_grid
 from ..scan_analysis import reduce_defaults
+from ..scan_analysis import parse_scan_selection
+from ..scan_analysis import read_series_map
 from ..scan_analysis import reduce_dichro
 from ..scan_analysis import reduce_lockin
 from ..scan_analysis import same_grid
+from ..scan_analysis import series_grid
+from ..scan_analysis import series_parameters
 from ..scan_analysis import scan_groups
 from ..scan_analysis import stack_mean
 from ..scan_analysis import stack_stats
@@ -525,6 +588,41 @@ MODE_LABELS = {
 # are what usually wreck a scale. Type over it when more needs to go -- see
 # clipped_limits for why the amount is asked for rather than worked out.
 COLOR_CLIP_PERCENT = 0.5
+# The h, k, l line under the scan name, and how many scans' values its
+# tooltip lists when several are selected -- see _update_hkl_label.
+HKL_TOOLTIP = (
+    "huber_euler_h/k/l averaged over the scan, with the spread of any\n"
+    "axis that moved. Several scans: the first one's."
+)
+HKL_TOOLTIP_SCANS = 20
+# The text sizes Ctrl+= and Ctrl+- step through, relative to the system's,
+# and the QSettings key that remembers the one chosen. Widgets and plots alike
+# -- see HdfViewer._set_font_scale. For 5K screens, where the default text is
+# hard to read.
+FONT_SCALES = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5)
+FONT_SCALE_KEY = "font_scale"
+# The least a table row may be, in pixels, and what it gets beyond the text.
+ROW_MIN_PX = 18
+ROW_PAD_PX = 4
+
+
+def _base_text_sizes(app) -> tuple[float, float]:
+    """The application's own point size and matplotlib's, before any zoom.
+
+    Recorded on the application the first time it is asked, so that a second
+    window -- or a test building one after another -- does not take a size
+    already zoomed for the base and zoom it again.
+    """
+    stored = app.property("polartools_text_sizes")
+    if stored is None:
+        stored = (app.font().pointSizeF(), float(rcParams["font.size"]))
+        app.setProperty("polartools_text_sizes", stored)
+    return tuple(stored)
+
+
+# How many typed scan selections and parameters the 2D series row keeps in
+# its drop-downs, newest first, across sessions (QSettings "series/...").
+SERIES_HISTORY = 20
 # Half the data from each end is the whole of it, and the two percentiles meet
 # at the median. Stop just short, where there is still a scale left to draw.
 COLOR_CLIP_MAX = 49.0
@@ -609,7 +707,7 @@ FILE_COLUMNS = [
 # Starting widths. Every column is user-resizable from here; the motor name is
 # the one that can run long, so it starts wide and is elided rather than
 # allowed to shove the other columns aside.
-FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 40, 66]
+FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 64, 66]
 # Asked of the list rather than written down, so that inserting a column moves
 # them instead of leaving one quietly pointing at its neighbour.
 IMAGE_COLUMN = FILE_COLUMNS.index("Img")
@@ -618,6 +716,65 @@ SPECTRUM_COLUMN = FILE_COLUMNS.index("Spc")
 HAS_FILE, NO_FILE = "✓", "–"
 FIELD_COLUMNS = ["Field", "X", "Y", "Norm"]
 FIELD_X, FIELD_Y, FIELD_NORM = 1, 2, 3
+
+
+# How far either side of zero a signed map's log colour scale stays linear,
+# as a fraction of its largest magnitude. A symmetric log scale needs some
+# linear stretch through zero, where a pure log has no value to give.
+SYMLOG_LINEAR_FRACTION = 1e-2
+
+
+def log_color_norm(z, low, high, signed: bool):
+    """A logarithmic colour scale for map *z* between *low* and *high*.
+
+    For Log Y on a colour map, where the axes stay linear and the colours
+    take the log instead. A map in a diverging colour map (*signed*, XMCD)
+    gets a symmetric log, both signs kept and zero in the middle; any other
+    a plain log, its cells at or below zero left blank. ``None`` when there
+    is nothing to scale: no positive cell on a plain map, or nothing but
+    zeros on a signed one.
+    """
+    values = np.asarray(z, dtype=float)
+    values = values[np.isfinite(values)]
+    if signed:
+        largest = float(np.max(np.abs(values))) if values.size else 0.0
+        if largest <= 0.0:
+            return None
+        return SymLogNorm(
+            linthresh=SYMLOG_LINEAR_FRACTION * largest,
+            vmin=low if low is not None else -largest,
+            vmax=high if high is not None else largest,
+            base=10,
+        )
+    positive = values[values > 0]
+    if not positive.size:
+        return None
+    vmin = low if low is not None and low > 0 else float(positive.min())
+    vmax = high if high is not None and high > vmin else float(positive.max())
+    return LogNorm(vmin=vmin, vmax=max(vmax, vmin * (1 + 1e-9)))
+
+
+def points_cell(info: dict) -> str:
+    """The Pts cell: the planned points, and how many were recorded.
+
+    ``13/89`` for a scan stopped after 13 of its 89 points -- the planned
+    number alone made Felix_26-3 114-119, stopped after 9 to 15 points
+    each, look like complete 89-point scans -- and the planned number
+    alone for a complete one. A grid gives its raster, ``16/101x101``.
+    """
+    planned = (
+        "x".join(str(n) for n in info["shape"])
+        if len(info["shape"]) == 2
+        else str(info["points"])
+    )
+    recorded = info.get("recorded")
+    try:
+        total = int(info["points"])
+    except (TypeError, ValueError):
+        return planned
+    if recorded is not None and recorded < total:
+        return f"{recorded}/{planned}"
+    return planned
 
 
 def axis_edges(values: np.ndarray) -> np.ndarray:
@@ -797,6 +954,33 @@ def _migrate_settings(settings: QtCore.QSettings):
     settings.sync()
 
 
+def _header_label(label: QtWidgets.QLabel) -> QtWidgets.QLabel:
+    """Mark *label* as a section heading, for a stylesheet to pick out.
+
+    The ``header`` property does nothing by itself; the scan-viewer edition's
+    stylesheet bolds ``QLabel[header="true"]`` along with the buttons.
+    """
+    label.setProperty("header", True)
+    return label
+
+
+class _RefreshingComboBox(QtWidgets.QComboBox):
+    """A combo box that asks for its entries just before it opens.
+
+    For a list that is worth working out only when somebody looks at it:
+    the Plot 2D parameters are read from every file of the series, a second
+    or two on /gdata, which a click in the listing should not have to pay.
+    """
+
+    def __init__(self, refresh, parent=None):
+        super().__init__(parent)
+        self._refresh = refresh
+
+    def showPopup(self):
+        self._refresh()
+        super().showPopup()
+
+
 class HdfViewer(QtWidgets.QMainWindow):
     """Directory-of-HDF5-files browser with a primary-stream plot and baseline table."""
 
@@ -805,8 +989,11 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.setWindowTitle("4ID HDF5 File Viewer")
         self.resize(1400, 900)
 
-        # ~/.config/POLAR/scan-viewer.conf on Linux, holding one key,
-        # "last_directory" -- see _remember_directory for when it is written.
+        # ~/.config/POLAR/scan-viewer.conf on Linux, holding
+        # "last_directory" -- see _remember_directory for when it is written
+        # -- the Plot 2D row's histories, "series/scans" and
+        # "series/parameters" (see _remember), and the text size,
+        # "font_scale" (see _set_font_scale).
         self._settings = QtCore.QSettings("POLAR", "scan-viewer")
         _migrate_settings(self._settings)
         self._directory: Path | None = None
@@ -875,8 +1062,28 @@ class HdfViewer(QtWidgets.QMainWindow):
         # written since the draw would give a file that disagrees with the
         # screen it claims to be.
         self._plotted: dict | None = None
+        # The series the Plot 2D row last asked for -- its scans and
+        # parameter -- while the main plot is showing it, else None. Set by
+        # _plot_series, read by _update_plot in place of the selection, and
+        # dropped by _on_listing_clicked as soon as a scan is clicked in the
+        # listing.
+        self._series_request: dict | None = None
+        # Set while the Scans box is selecting its scans in the listing, so
+        # that the listing does not write its own spelling of them back.
+        self._syncing_series = False
 
+        self._font_scale = 1.0
+        # What the last text-size step asked the window to be, and what it
+        # became -- see _scale_window.
+        self._zoom_asked: tuple[int, int] | None = None
+        self._zoom_got: tuple[int, int] | None = None
         self._build_ui()
+        self._build_zoom_shortcuts()
+        try:
+            remembered_scale = float(self._settings.value(FONT_SCALE_KEY, 1.0))
+        except (TypeError, ValueError):
+            remembered_scale = 1.0
+        self._set_font_scale(remembered_scale, announce=False)
 
         start_dir = initial_directory
         if start_dir is None:
@@ -906,27 +1113,20 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.spectrum_btn.clicked.connect(self._open_spectrum_viewers)
         self.baseline_btn = QtWidgets.QPushButton("Baseline…")
         self.baseline_btn.setToolTip(
-            "Show the baseline (before/after) values for one selected file."
+            "Baseline values (before/after) of one selected scan."
         )
         self.baseline_btn.clicked.connect(self._show_baseline_window)
         self.metadata_btn = QtWidgets.QPushButton("Metadata…")
         self.metadata_btn.setToolTip(
-            "Show the run-start metadata (plan, hints, versions, ...) for one\n"
-            "selected file. Values written as dicts or lists open as trees."
+            "Run-start metadata (plan, hints, versions, ...) of one selected scan."
         )
         self.metadata_btn.clicked.connect(self._show_metadata_window)
         self.export_btn = QtWidgets.QPushButton("Export…")
         self.export_btn.setEnabled(False)
         self.export_btn.setToolTip(
-            "Write what is plotted to a file, which kind decided by the name\n"
-            "given. A .csv, .dat or .txt name writes the numbers -- an X and\n"
-            "a Y column per curve, with the scans, channels and settings in a\n"
-            "commented header, so the file can be read without this window.\n"
-            "A .png, .pdf or .svg name saves the picture instead, as it is on\n"
-            "screen, zoom and all. A colour map saves only as a picture.\n"
-            "Offered in an export folder beside the scans, named data_ or\n"
-            "figure_ and the scan numbers.\n"
-            "Only active while something is plotted."
+            "Save what is plotted. The file name decides what:\n"
+            ".csv / .dat / .txt: the numbers, with a header;\n"
+            ".png / .pdf / .svg: the picture (colour maps only as pictures)."
         )
         self.export_btn.clicked.connect(self._export)
         self.dir_label = QtWidgets.QLabel("No directory selected")
@@ -947,7 +1147,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         left = QtWidgets.QWidget()
         left_layout = QtWidgets.QVBoxLayout(left)
         left_layout.addWidget(
-            QtWidgets.QLabel("HDF5 files (ctrl/shift-click for several):")
+            _header_label(
+                QtWidgets.QLabel("HDF5 files (ctrl/shift-click for several):")
+            )
         )
         self.file_table = QtWidgets.QTableWidget(0, len(FILE_COLUMNS))
         self.file_table.setHorizontalHeaderLabels(FILE_COLUMNS)
@@ -977,6 +1179,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         row_header.setMinimumSectionSize(16)
         row_header.setDefaultSectionSize(18)
         row_header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Fixed)
+        # First, so a click in the listing ends a series map before the
+        # redraw it triggers. Not from _on_selection_changed itself: a
+        # Refresh calls that too, and must not throw the map away.
+        self.file_table.itemSelectionChanged.connect(self._on_listing_clicked)
         self.file_table.itemSelectionChanged.connect(self._on_selection_changed)
         left_layout.addWidget(self.file_table)
 
@@ -1015,20 +1221,22 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         stream_row = QtWidgets.QHBoxLayout()
         stream_row.setContentsMargins(0, 0, 0, 0)
-        stream_row.addWidget(QtWidgets.QLabel("Stream:"))
+        stream_row.addWidget(_header_label(QtWidgets.QLabel("Stream:")))
         self.stream_combo = QtWidgets.QComboBox()
         self.stream_combo.setToolTip(
-            "Which of the scan's streams to plot.\n"
-            "A dichro scan writes the XAS and XMCD it worked out to\n"
-            "dichro_monitor, beside the raw counts in primary, and is\n"
-            "shown on that stream unless you pick another."
+            "Which stream of the scan to plot.\n"
+            "Dichro scans open on dichro_monitor (XAS and XMCD)."
         )
         self.stream_combo.currentTextChanged.connect(self._on_stream_changed)
         stream_row.addWidget(self.stream_combo, 1)
         layout.addLayout(stream_row)
 
         layout.addWidget(
-            QtWidgets.QLabel("Fields — X (one), Y (any number), Norm (one):")
+            _header_label(
+                QtWidgets.QLabel(
+                    "Fields — X (one), Y (any number), Norm (one):"
+                )
+            )
         )
         self.field_table = QtWidgets.QTableWidget(0, len(FIELD_COLUMNS))
         self.field_table.setHorizontalHeaderLabels(FIELD_COLUMNS)
@@ -1052,7 +1260,78 @@ class HdfViewer(QtWidgets.QMainWindow):
         row_header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Fixed)
         self.field_table.itemChanged.connect(self._on_field_item_changed)
         layout.addWidget(self.field_table)
+        layout.addLayout(self._build_series_row())
         return panel
+
+    def _build_series_row(self) -> QtWidgets.QHBoxLayout:
+        """Scans, a parameter and a button: a series of 1D scans as a map.
+
+        Both boxes are editable drop-downs remembering what was plotted,
+        newest first, from one session to the next.
+        """
+        row = QtWidgets.QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(_header_label(QtWidgets.QLabel("Scans:")))
+        self.series_combo = QtWidgets.QComboBox()
+        self.series_combo.setEditable(True)
+        self.series_combo.setInsertPolicy(
+            QtWidgets.QComboBox.InsertPolicy.NoInsert
+        )
+        self.series_combo.addItems(self._history("series/scans"))
+        self.series_combo.setCurrentIndex(-1)
+        self.series_combo.lineEdit().setPlaceholderText(
+            "from, to, step, ... (empty: selected scans)"
+        )
+        self.series_combo.setToolTip(
+            "Scans for the 2D map: from, to, step [, from2, to2, step2 ...],\n"
+            "e.g. 69, 98, 1. Empty: the scans selected in the listing.\n"
+            "Selecting scans fills this box; picking from the history\n"
+            "selects them. Saved to the history when Plot 2D is pressed."
+        )
+        self.series_combo.lineEdit().returnPressed.connect(self._plot_series)
+        # A selection picked from the history is selected in the listing too.
+        self.series_combo.textActivated.connect(self._select_series_scans)
+        # A parameter is chosen for the scans it varies across; other scans
+        # -- typed, picked from the history -- start without one.
+        self.series_combo.editTextChanged.connect(
+            lambda _text: self.parameter_combo.setEditText("")
+        )
+        row.addWidget(self.series_combo, 2)
+
+        row.addWidget(_header_label(QtWidgets.QLabel("Parameter:")))
+        self.parameter_combo = _RefreshingComboBox(self._suggest_parameters)
+        self.parameter_combo.setEditable(True)
+        self.parameter_combo.setInsertPolicy(
+            QtWidgets.QComboBox.InsertPolicy.NoInsert
+        )
+        self.parameter_combo.lineEdit().setPlaceholderText(
+            "▾ what varies across the scans"
+        )
+        self.parameter_combo.setToolTip(
+            "Y axis of the 2D map: the field stepped from scan to scan.\n"
+            "Lists the stream and baseline fields that vary across the\n"
+            "scans, then (index) 1, 2, 3 and (scan number).\n"
+            "Empty: the best field, or (index) if nothing varies.\n"
+            "Scans at the same value are averaged."
+        )
+        self.parameter_combo.lineEdit().returnPressed.connect(self._plot_series)
+        # Baseline names run long (magnet911_ps_target_field); let the box
+        # take the room rather than show the tail of one.
+        self.parameter_combo.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.parameter_combo.setMinimumContentsLength(12)
+        row.addWidget(self.parameter_combo, 3)
+
+        self.series_btn = QtWidgets.QPushButton("Plot 2D")
+        self.series_btn.setToolTip(
+            "Stack the scans into a colour map: X = X field, Y = parameter,\n"
+            "colour = each Y field (normalized as in the plot).\n"
+            "Click a scan in the listing to go back."
+        )
+        self.series_btn.clicked.connect(self._plot_series)
+        row.addWidget(self.series_btn)
+        return row
 
     def _build_primary_panel(self) -> QtWidgets.QWidget:
         panel = QtWidgets.QWidget()
@@ -1070,11 +1349,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.hkl_label.setWordWrap(True)
         self.hkl_label.setStyleSheet("color: gray;")
-        self.hkl_label.setToolTip(
-            "The diffractometer's own huber_euler_h/k/l, averaged over the scan.\n"
-            "A spread is shown for any axis that moved -- on a rocking curve\n"
-            "one of the three sweeps while the others hold still."
-        )
+        self.hkl_label.setToolTip(HKL_TOOLTIP)
         layout.addWidget(self.hkl_label)
 
         axis_row = QtWidgets.QHBoxLayout()
@@ -1084,14 +1359,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.grid_btn.setCheckable(True)
         self.grid_btn.setChecked(True)
         self.grid_btn.setToolTip(
-            "Draw a two-motor grid scan as a colour map -- one per ticked Y\n"
-            "field, side by side, each with its own colour scale.\n"
-            "Untick to plot it as an ordinary X-Y curve instead.\n"
-            "On a dichro mesh scan, choose the dichro_monitor stream to map\n"
-            "the XAS and the XMCD themselves: primary holds both\n"
-            "polarizations at every position, so a map of it can only show\n"
-            "one of them.\n"
-            "Only active when the selected scan is a grid."
+            "Draw a grid scan as colour maps, one per Y field; untick for curves.\n"
+            "Dichro mesh: choose dichro_monitor for XAS/XMCD maps."
         )
         self.grid_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.grid_btn)
@@ -1099,14 +1368,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.clip_btn = QtWidgets.QPushButton("Clip map scale")
         self.clip_btn.setCheckable(True)
         self.clip_btn.setToolTip(
-            "Leave the most extreme cells of each colour map out of its colour\n"
-            "scale, so that a few wild ones -- the corner where the beam ran\n"
-            "off the sample, a detector glitch -- stop flattening everything\n"
-            "else into one shade. Clipped cells saturate, and the colour bar\n"
-            "grows an arrow at each end it cut. How much to leave out is the\n"
-            "box alongside. The statistics below still report the true maximum\n"
-            "and minimum.\n"
-            "Only active while a colour map is shown."
+            "Leave the most extreme cells out of each colour scale,\n"
+            "so a few spikes do not wash out the map."
         )
         self.clip_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.clip_btn)
@@ -1118,11 +1381,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.clip_spin.setSuffix(" %")
         self.clip_spin.setValue(COLOR_CLIP_PERCENT)
         self.clip_spin.setToolTip(
-            "How much of each colour map to leave out at each end of its\n"
-            "scale. A spike or two needs a fraction of a percent; a map that\n"
-            "is still washed out at that can take a good deal more. The two\n"
-            "ends are cut by the same amount, each map by its own cells.\n"
-            "Only active while the map scale is being clipped."
+            "Percentage clipped at each end of each map's colour scale."
         )
         # Re-plotting on every keystroke would redraw the rasters once per
         # digit typed, and "12" would clip at 1% on its way to 12%. Wait for
@@ -1135,12 +1394,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.cmap_combo = QtWidgets.QComboBox()
         self.cmap_combo.addItems([AUTO_COLOR_MAP, *COLOR_MAPS])
         self.cmap_combo.setToolTip(
-            "Which colour map the 2D maps are drawn in. On Automatic each map\n"
-            "picks for itself: a diverging scale for a signed channel like\n"
-            "dichro_xmcd, where which side of zero a cell falls on is the\n"
-            "result, and an ordinary one everywhere else. Naming a map here\n"
-            "applies it to every map shown instead.\n"
-            "Only active while a colour map is shown."
+            "Colour map for 2D maps. Automatic: diverging for signed\n"
+            "channels (e.g. XMCD), ordinary otherwise."
         )
         self.cmap_combo.currentTextChanged.connect(self._update_plot)
         axis_row.addWidget(self.cmap_combo)
@@ -1148,15 +1403,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.center_btn = QtWidgets.QPushButton("Center on 0")
         self.center_btn.setCheckable(True)
         self.center_btn.setChecked(True)
-        self.center_btn.setToolTip(
-            "Put zero in the middle of the colour scale, by widening it to\n"
-            "whichever end reaches further. A diverging map is read by where\n"
-            "its middle colour falls, and fitted to the data that lands\n"
-            "wherever the range happens to centre rather than at zero --\n"
-            "which draws signal as though there were none. Clipped cells\n"
-            "still saturate and the bar keeps the arrows it has earned.\n"
-            "Only active while a diverging colour map is shown."
-        )
+        self.center_btn.setToolTip("Centre the diverging colour scale on zero.")
         self.center_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.center_btn)
 
@@ -1178,18 +1425,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.spike_btn = QtWidgets.QPushButton("Remove spikes")
         self.spike_btn.setCheckable(True)
         self.spike_btn.setToolTip(
-            "Drop the single points where the beam was gone. The monitor\n"
-            "reads a fraction of a percent of its usual there and every\n"
-            "channel goes with it, so the point holds no measurement -- yet\n"
-            "it plots like any other, and in the XMCD panels one such point\n"
-            "takes a whole energy with it: scan 239's XMuCD spans 0.511 with\n"
-            "it and 0.026 without. Removed points leave a gap rather than a\n"
-            "guess, and the panels keep all their energies, the reduction\n"
-            "averaging whichever points of that energy did have beam.\n"
-            "Only runs of a single point go. Where the beam was down for\n"
-            "longer -- scan 244 lost 265 points together -- the scan shows\n"
-            "it, which is not a spike but the run.\n"
-            "Only active while there is a monitor to judge the beam by."
+            "Drop single points where the beam was gone (judged by the\n"
+            "monitor). Longer beam losses stay visible."
         )
         self.spike_btn.toggled.connect(self._update_plot)
         button_row.addWidget(self.spike_btn)
@@ -1197,11 +1434,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.average_btn = QtWidgets.QPushButton("Average repeats")
         self.average_btn.setCheckable(True)
         self.average_btn.setToolTip(
-            "Gather the steps that sat at the same setting into one curve\n"
-            "each, averaging the repeats -- a magnet pattern of\n"
-            "[1, -1, -1, 1] becomes two curves rather than four. A scan\n"
-            "stepping two positioners gathers only steps that agree on both.\n"
-            "Only active when the selected scan steps inner positioners."
+            "Average the steps taken at the same setting into one curve each\n"
+            "(magnet pattern 1, -1, -1, 1 gives two curves)."
         )
         self.average_btn.toggled.connect(self._update_plot)
         button_row.addWidget(self.average_btn)
@@ -1214,19 +1448,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.average_scans_btn = QtWidgets.QPushButton("Average scans")
         self.average_scans_btn.setCheckable(True)
         self.average_scans_btn.setToolTip(
-            "Gather the selected scans that are one measurement repeated\n"
-            "into a single curve each, drawn in place of the repeats. Two\n"
-            "scans are the same measurement when they ran the same plan over\n"
-            "the same motors, the sample sat in the same place at the same\n"
-            "temperature, and they stepped the same points -- 174, 175 and\n"
-            "176 look alike but move the sample 0.2 mm between them, so they\n"
-            "stay three curves. A scan stopped part way is averaged over the\n"
-            "rows it reached. The new curve is named after every scan in it.\n"
-            "With the XMCD panels on it joins the repeats into one reduction\n"
-            "instead, over all four panels at once: 239 to 242 are one\n"
-            "measurement run four times and draw one set of panels rather\n"
-            "than four on top of each other.\n"
-            "Only active while two or more scans are plotted."
+            "Average selected scans that repeat one measurement (same plan,\n"
+            "points, position, temperature) into one curve.\n"
+            "With XMCD panels: one reduction per repeated set."
         )
         self.average_scans_btn.toggled.connect(self._update_plot)
         button_row.addWidget(self.average_scans_btn)
@@ -1236,15 +1460,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         # arrow would make it ragged. setMenu() supplies the indicator.
         self.right_btn = QtWidgets.QPushButton("Right scale")
         self.right_btn.setToolTip(
-            "Draw whole scans against the right-hand Y axis, so that two runs\n"
-            "of one channel can be compared when an offset between them is\n"
-            "wider than either one's own swing: sharing a scale they sit at\n"
-            "two heights in a frame stretched to hold both, and on separate\n"
-            "ones each fills the frame and the shapes superimpose. The menu\n"
-            'lists the scans now selected, and any curve "Add" has made --\n'
-            "a difference is the one that needs this most. Sending every\n"
-            "scan leaves nothing to compare against and so does nothing.\n"
-            "Only active while two or more scans are plotted as curves."
+            "Draw chosen scans against the right-hand Y axis, to compare\n"
+            "shapes when their offset is large."
         )
         self._right_menu = QtWidgets.QMenu(self.right_btn)
         # Rebuilt on every opening, as image_viewer's view menu is: the
@@ -1258,15 +1475,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         # opens, ticking whole scans rather than fields.
         self.invert_btn = QtWidgets.QPushButton("Invert")
         self.invert_btn.setToolTip(
-            "Turn whole scans upside down -- y becomes -y, so a dip reads as\n"
-            "a peak of the same size and the statistics below can find its\n"
-            "centre and width, which on a dip they leave blank. The menu\n"
-            "lists the scans now selected; the ones left unticked are drawn\n"
-            "as they were. Negating throws a scan clear of the one it is\n"
-            "meant to be compared with, so it takes the right-hand scale\n"
-            'when nothing else is using it -- as a tick in "Right scale",\n'
-            "to clear there if the shared scale was wanted after all.\n"
-            "Only active while scans are plotted as curves."
+            "Turn chosen scans upside down (y -> -y), so a dip reads as a peak."
         )
         self._invert_menu = QtWidgets.QMenu(self.invert_btn)
         self._invert_menu.aboutToShow.connect(self._populate_invert_menu)
@@ -1275,16 +1484,8 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         self.add_btn = QtWidgets.QPushButton("Add")
         self.add_btn.setToolTip(
-            "Draw the sum, or the difference, of two scans as a third curve\n"
-            "of its own, keeping both originals. The second is read onto the\n"
-            "first one's X by interpolation -- two runs rarely step quite the\n"
-            "same points -- and where they do not overlap it is left blank.\n"
-            "Both orders of the subtraction are offered, so either sign can\n"
-            'be had. A scan ticked in "Invert" is inverted first. A\n'
-            "difference is far smaller than the scans it came from, so the\n"
-            "new curve takes the right-hand scale when nothing else is\n"
-            'using it; "Right scale" lists it either way, to move it back.\n'
-            "Only active while two or more scans are plotted as curves."
+            "Draw the sum or difference of two scans as an extra curve\n"
+            "(the second interpolated onto the first one's X)."
         )
         self._add_menu = QtWidgets.QMenu(self.add_btn)
         self._add_menu.aboutToShow.connect(self._populate_add_menu)
@@ -1294,13 +1495,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.derivative_btn = QtWidgets.QPushButton("Show dY/dX")
         self.derivative_btn.setCheckable(True)
         self.derivative_btn.setToolTip(
-            "Add the slope of every curve, as a dashed line on a third axis\n"
-            "at the right. The statistics below gain a row per derivative,\n"
-            "under the curve it came from: on a knife edge or an absorption\n"
-            "edge, where the curve itself has no peak to measure, that row is\n"
-            "where the edge sits and how wide it is.\n"
-            "While this is on, Fit works on the derivative instead of the\n"
-            "curve -- which is what makes those edges fittable at all."
+            "Show dY/dX of each curve (dashed, right axis).\n"
+            "While on, Fit works on the derivative -- use it for edges."
         )
         self.derivative_btn.toggled.connect(self._update_plot)
         button_row.addWidget(self.derivative_btn)
@@ -1308,17 +1504,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.integrate_btn = QtWidgets.QPushButton("Integrate")
         self.integrate_btn.setCheckable(True)
         self.integrate_btn.setToolTip(
-            "Add the area under every curve to the statistics below, in two\n"
-            'columns: "Area" as the curve stands, "Net area" above the\n'
-            "straight line joining its first and last points. On a rocking\n"
-            "curve measured several times over, the area is what compares\n"
-            "the repeats -- scans 32 to 38 of TiSe2 spread 21% in peak\n"
-            "height and 15% in area -- and the difference between the two\n"
-            "columns is the sloping background, 9 to 15% there and not the\n"
-            "same share in any two scans. Trapezoidal, over every point\n"
-            'drawn, so a gap left by "Remove spikes" is spanned by a\n'
-            "straight line rather than left out.\n"
-            "Only active while the scans are drawn as curves or panels."
+            "Add each curve's area to the table: Area, and Net area above\n"
+            "the line joining its end points."
         )
         self.integrate_btn.toggled.connect(self._update_plot)
         button_row.addWidget(self.integrate_btn)
@@ -1337,18 +1524,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.xmcd_btn = QtWidgets.QPushButton("XMCD panels")
         self.xmcd_btn.setCheckable(True)
         self.xmcd_btn.setToolTip(
-            "Reduce the scan to XAS, XMCD, XMuCD and XNCD against energy,\n"
-            "four stacked panels, every selected scan overlaid in its own\n"
-            "colour. XNCD is even in the field, so the sample cannot make it\n"
-            "-- whatever shows there is the helicity average failing to\n"
-            "cancel, and the same leakage is in the XMuCD above it, which is\n"
-            "why both are drawn and the status bar gives the two as a pair.\n"
-            "A lock-in scan needs the scan at the opposite field selected\n"
-            "with it: the field is stepped between the two files, not inside\n"
-            "either, and scans at one sample position and temperature are\n"
-            "reduced together as one measurement.\n"
-            "Only active when the scan records the retarder and the magnet,\n"
-            "or the lock-in channels."
+            "Reduce to XAS, XMCD, XMuCD and XNCD panels against energy.\n"
+            "Lock-in: select the scan at the opposite field as well."
         )
         self.xmcd_btn.toggled.connect(self._update_plot)
         reduce_row.addWidget(self.xmcd_btn)
@@ -1358,27 +1535,13 @@ class HdfViewer(QtWidgets.QMainWindow):
         # multi-choice and Norm deliberately starts clear.
         reduce_row.addWidget(QtWidgets.QLabel("Detector:"))
         self.detector_combo = QtWidgets.QComboBox()
-        self.detector_combo.setToolTip(
-            "Which channel the absorption is measured on. It starts on the\n"
-            "pair the scan hints, where both halves of that pair are recorded\n"
-            "and have beam on them, and otherwise walks to the first pair that\n"
-            "gives a finite absorption. The hints need that fallback: scan 96\n"
-            "hints a monitor no stream records, and the early scans here hint\n"
-            "one that read a flat zero for the whole run.\n"
-            "Only active while the XMCD panels are shown."
-        )
+        self.detector_combo.setToolTip("Detector channel for the XMCD panels.")
         self.detector_combo.currentTextChanged.connect(self._on_channel_changed)
         reduce_row.addWidget(self.detector_combo)
 
         reduce_row.addWidget(QtWidgets.QLabel("Monitor:"))
         self.monitor_combo = QtWidgets.QComboBox()
-        self.monitor_combo.setToolTip(
-            "Which channel the detector is taken against. Which one carries\n"
-            "the beam varies between runs -- bI0 reads a flat zero on the\n"
-            "early scans here, where gI0 is the live one -- and a dead monitor\n"
-            "leaves four empty panels and a word in the status bar.\n"
-            "Only active while the XMCD panels are shown."
-        )
+        self.monitor_combo.setToolTip("Monitor channel for the XMCD panels.")
         self.monitor_combo.currentTextChanged.connect(self._on_channel_changed)
         reduce_row.addWidget(self.monitor_combo)
 
@@ -1392,17 +1555,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.transmission_btn = QtWidgets.QPushButton("log(mon/det)")
         self.transmission_btn.setCheckable(True)
         self.transmission_btn.setToolTip(
-            "Take the absorption as log(mon/det), which is what a measurement\n"
-            "through the sample needs. Untick for a plain det/mon instead, the\n"
-            "form a fluorescence channel wants -- the same choice pr_setup\n"
-            "makes with its transmission flag.\n"
-            "Applies to the XMCD panels, and to the ordinary plot wherever a\n"
-            "Norm field is ticked: each Y field is then drawn as\n"
-            "log(Norm / Y) rather than Y / Norm, a colour map with it.\n"
-            "With no Norm ticked this ticks the monitor the scan hints, so a\n"
-            "transmission scan takes one press rather than two.\n"
-            "Only active while the panels are shown, or there is a monitor to\n"
-            "be had -- a Norm tick, or a hint to make one from."
+            "log(mon/det) (transmission) instead of det/mon (fluorescence),\n"
+            "for the XMCD panels and for plots with a Norm field ticked."
         )
         self.transmission_btn.toggled.connect(self._on_transmission_toggled)
         reduce_row.addWidget(self.transmission_btn)
@@ -1417,93 +1571,22 @@ class HdfViewer(QtWidgets.QMainWindow):
         # made knowingly -- the controls are two widgets wide and could not
         # go anywhere else without crowding a row that has nothing to give.
         fit_row = QtWidgets.QHBoxLayout()
-        fit_row.addWidget(QtWidgets.QLabel("Fit:"))
+        fit_row.addWidget(_header_label(QtWidgets.QLabel("Fit:")))
         self.shape_combo = QtWidgets.QComboBox()
         self.shape_combo.addItems(list(PEAK_SHAPES))
         self.shape_combo.setToolTip(
-            "Peak shape fitted to every curve, on a sloping background.\n"
-            "Gauss falls away fastest, a Lorentzian carries the most in its"
-            " tails, and squared sits between them. Pseudo-Voigt blends a"
-            " Gauss and a Lorentzian at one width, for a peak whose core"
-            " and tails disagree about which it is, and fits the"
-            ' proportion as well: "Fit eta" is how much of its area is'
-            " Lorentzian (lmfit's fraction), 1 all of it and 0 none.\n"
-            "That column stands blank where a free mixing would not hold"
-            " -- it starts at equal heights (0.596) and is kept only if it"
-            ' settles clear of either end, since a solver resting on "pure Gauss" or'
-            ' "pure Lorentzian" has not measured a blend, and both of'
-            " those are in this combo already. The fixed equal-height"
-            " shape is fitted alongside in any case and whichever scores"
-            " better is the one drawn, so the extra parameter can only"
-            " help: at two peaks scan 34 goes R2 0.9984 to 0.9994 with it"
-            " and scan 109 keeps the 0.9131 it had without, to the"
-            " figure.\n"
-            "The shape barely moves the fitted centre -- 0.0005 degrees"
-            " across all four on scan 32 -- but it does move the width and"
-            " height, by some 15%.\n"
-            "So it is a width-and-height choice far more than a position one.\n"
-            "Only active while curves are plotted; a colour map has no axis"
-            " to fit along."
+            "Peak shape to fit. Pseudo-Voigt also fits its Lorentzian\n"
+            'share, shown as "Fit eta".'
         )
         self.shape_combo.currentTextChanged.connect(self._update_plot)
         fit_row.addWidget(self.shape_combo)
         self.fit_btn = QtWidgets.QPushButton("Fit")
         self.fit_btn.setCheckable(True)
         self.fit_btn.setToolTip(
-            "Fit the chosen peak shape plus a sloping line to every curve"
-            " shown, and draw the model over it.\n"
-            "Adds the fitted centre, width, height and R2 to the table,"
-            " each value but R2 with its one-sigma uncertainty from lmfit,"
-            ' as "value ± error".\n'
-            "The fitted width disagrees with the FWHM column, and both are"
-            " right: FWHM is a half-max crossing of the curve as it stands,"
-            " while the fit takes the sloping background out from under it"
-            " first -- 0.0421 against 0.0447 on scan 32.\n"
-            "The height is likewise measured above that background, so it"
-            " sits below the curve's own maximum.\n"
-            '"Fit area" is the integrated intensity of the peak alone,'
-            " height x width x a constant of the shape, worked out over"
-            " the whole line rather than summed over the points drawn. It"
-            ' is therefore not "Net area" and will not match it -- 2219'
-            " against 2791 on scan 32 -- and because it does not depend on"
-            " how wide the scan was, it is the one to compare repeats"
-            " with. On a Lorentzian 6 to 11% of it is tail beyond the ends"
-            " of the scan, and on a pseudo-Voigt whatever share of that"
-            " its fitted eta asks for -- 4 to 7% at equal heights.\n"
-            "Read R2 first. A peak model fitted to something that is not a"
-            " peak comes back looking perfectly reasonable and is not: on"
-            " the edge in scan 171 all four shapes report a centre to five"
-            " figures and a width of a few thousandths, and only the R2 of"
-            " 0.11 says the model describes nothing.\n"
-            "A fit too far gone even for that is rejected outright, which"
-            " leaves the row blank and says so in the status bar.\n"
-            "Expect that often on an alignment scan: a step, a plateau or"
-            " a monotonic rise holds no peak to find, and a peak the scan"
-            " stepped over and caught in a single point (scan 25) is"
-            " declined as well, since one sample fixes no width.\n"
-            "With dY/dX shown the fit moves onto the derivative: the curve's"
-            " own row blanks and the model is drawn over the dashed line"
-            " instead. That is what fits a step -- a knife edge through the"
-            " beam, or an absorption edge -- since the step itself holds no"
-            " peak and is declined, while its derivative is the beam profile"
-            " or the edge. Scans 101 to 106 fit at R2 0.99 that way and not"
-            " at all on the curve.\n"
-            "The converse is a trap: the derivative of a peak is a lobe up"
-            " then a lobe down, so the fit takes one lobe, puts the centre"
-            " beside the true one, and flips the height's sign between"
-            " repeats that are otherwise identical (scans 32 to 38, R2 0.52"
-            " to 0.71). Read R2 and the sign together.\n"
-            '"Multi" at two peaks is the way out of it: two lobes are two'
-            " peaks, and fitting them as such takes those same scans to R2"
-            " 0.96 to 0.99, with the heights coming back opposite in sign"
-            " as the two lobes are.\n"
-            "Scan 34 is the one exception, at 0.90, and for a reason worth"
-            " knowing: its curve is itself two peaks, so its derivative"
-            " has four lobes and two components cannot be all of them.\n"
-            "Differentiating also amplifies noise, so a derivative too ragged"
-            " for its own step size is declined outright -- scan 171 is.\n"
-            "Only active while curves are plotted; a colour map has no axis"
-            " to fit along."
+            "Fit a peak on a sloping background to each curve; adds centre,\n"
+            "FWHM, height, area and R2 (with errors) to the table.\n"
+            "Check R2: a poor fit still returns numbers.\n"
+            "With dY/dX on, fits the derivative (for edges)."
         )
         self.fit_btn.toggled.connect(self._update_plot)
         fit_row.addWidget(self.fit_btn)
@@ -1512,88 +1595,20 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.multi_btn = QtWidgets.QPushButton("Multi")
         self.multi_btn.setCheckable(True)
         self.multi_btn.setToolTip(
-            "Fit more than one peak at once, over a single shared sloping"
-            " background.\n"
-            "Three cases it was built for, all in TiSe2: two peaks that"
-            " barely overlap (scan 109, which one peak cannot fit at all"
-            " and two fit at R2 0.92), two that overlap badly (scan 34,"
-            " whose second peak at 44.7406 is a shoulder on the flank of"
-            " the first and shows no maximum of its own -- 0.982 to"
-            " 0.992), and the derivative of a peak (scan 31 with dY/dX"
-            " shown, 0.641 to 0.990).\n"
-            'That last one repairs the trap the "Fit" button warns'
-            " about: the derivative of a peak is a lobe up then a lobe"
-            " down, and fitting two peaks fits both lobes instead of"
-            " locking onto one -- scans 32 to 38 go from R2 0.52-0.71 to"
-            " 0.96-0.99. Scan 34 is the exception at 0.90, being itself"
-            " two peaks, so its derivative has four lobes and two"
-            " components cannot cover them.\n"
-            "Each peak gets a row of its own in the table, numbered from"
-            " the left, and the curve's own row goes blank: a sum of two"
-            " peaks has no one centre or width to put there.\n"
-            "Leave it off unless the curve in front of you needs it."
-            " Asked for two peaks a single peak is divided rather than"
-            " refused, and the division looks perfectly reasonable: scan"
-            " 32 comes back as a broad base of FWHM 0.0914 beneath a"
-            " sharp core of 0.0347, where the peak is really 0.0447 and"
-            " neither number is it.\n"
-            "R2 cannot warn you of that and must not be read as if it"
-            " could -- more peaks always fit better, so it only ever"
-            " rises (scan 32, 0.978 on one peak and 0.998 on two). The"
-            " heights and widths of the separate rows are what tell a"
-            " real second peak from a divided one.\n"
-            "Only active while a fit is being made."
+            "Fit several peaks at once over one background (count at right).\n"
+            "Only when the curve has several peaks: R2 always improves."
         )
         self.multi_btn.toggled.connect(self._update_plot)
         fit_row.addWidget(self.multi_btn)
         self.peaks_combo = QtWidgets.QComboBox()
         self.peaks_combo.addItems(PEAK_COUNTS)
-        self.peaks_combo.setToolTip(
-            "How many peaks are fitted at once.\n"
-            "There is no reading it off the data: the count is the one"
-            " thing a peak finder cannot supply. On scan 34 it finds one"
-            " peak where there are two, because the second is a shoulder"
-            " and not a maximum, and on scan 109 it offers six candidates"
-            " where there are two.\n"
-            'Two answers all three of the cases "Multi" was built for,'
-            " and three does not improve on them. Scan 34 reaches 0.997"
-            " from 0.992 only by cutting its taller peak in two, and scan"
-            " 109 is declined outright: the third component comes back as"
-            " a dip between the two real peaks, and paying for it narrows"
-            " the left one to 0.0197 against a step of 0.0250.\n"
-            "Each peak costs three more parameters, so more of them need"
-            " a longer scan: 7 points for one, then 3 more apiece.\n"
-            "Changing the count mid-series moves every number, so a trend"
-            " across scans has to be made at one setting -- on the knife"
-            " edge, scan 101's width reads 0.0210 at one peak and 0.0234"
-            " at two, which is wider than the drift being looked for.\n"
-            'Only active while "Multi" is on.'
-        )
+        self.peaks_combo.setToolTip("How many peaks Multi fits.")
         self.peaks_combo.currentTextChanged.connect(self._update_plot)
         fit_row.addWidget(self.peaks_combo)
         self.parts_btn = QtWidgets.QPushButton("Parts")
         self.parts_btn.setCheckable(True)
         self.parts_btn.setToolTip(
-            "Draw what the fit is made of, as well as the fit itself.\n"
-            'The sloping background goes in dash-dot, and with "Multi"'
-            " on each peak goes in dots -- drawn on the background, not"
-            " from zero, so a component sits over the part of the curve"
-            " it is claiming. Scan 109's background is around 800 counts,"
-            " and from zero its peaks would be nowhere near the data.\n"
-            "This is how to see a component that is not really there."
-            ' "Multi" divides a single peak rather than refusing it, and'
-            " the division reads perfectly well as a sum -- it is the two"
-            " dotted lines that show one of them lying flat along the"
-            " background, or two of them stacked on the same bump. On"
-            " scan 32 at two peaks they sit at the same place, a broad"
-            " base under a sharp core; on scan 109 they stand over"
-            " separate peaks, which is what a real pair looks like.\n"
-            "A single peak adds the background alone: its one component"
-            " plus that background is the fitted line already drawn.\n"
-            "All of it is drawn in the curve's own colour and left out of"
-            " the legend, which would otherwise grow four entries a"
-            " curve.\n"
-            "Only active while a fit is being made."
+            "Also draw the fit's background and each peak."
         )
         self.parts_btn.toggled.connect(self._update_plot)
         fit_row.addWidget(self.parts_btn)
@@ -1604,25 +1619,11 @@ class HdfViewer(QtWidgets.QMainWindow):
         # are why that combo is pinned to a width a few lines below rather
         # than left to grow to the longest field name it happens to hold,
         # which would put the row over the 1400 on its own.
-        fit_row.addWidget(QtWidgets.QLabel("Plot:"))
+        fit_row.addWidget(_header_label(QtWidgets.QLabel("Plot:")))
         self.trend_combo = QtWidgets.QComboBox()
         self.trend_combo.addItems(list(TREND_QUANTITIES))
         self.trend_combo.setToolTip(
-            "Which fitted quantity the trend plots, the combo after it"
-            " choosing what against.\n"
-            "Height is the peak above the fitted background, FWHM its width,"
-            " centre where it sits, and area the integrated intensity of the"
-            " peak alone.\n"
-            "Area is the one to compare repeats with: it does not depend on"
-            " how wide the scan was, where height alone misses a peak that"
-            " spread out rather than weakened. Centre is the one to watch"
-            " against a baseline axis -- a peak moving as something is"
-            " driven is the measurement scans 32 to 39 were taken for.\n"
-            "Eta is the pseudo-Voigt's fitted mixing, 1 a pure Lorentzian"
-            " and 0 a pure Gauss. It is blank for every other shape, and"
-            " for a peak whose mixing would not stand.\n"
-            "The export at the end of this row writes all of them at once.\n"
-            "Only active while the trend is shown."
+            "Fitted quantity to trend: height, FWHM, centre, area or eta."
         )
         self.trend_combo.currentTextChanged.connect(self._update_plot)
         fit_row.addWidget(self.trend_combo)
@@ -1643,82 +1644,22 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.trend_x_combo.setMinimumContentsLength(16)
         self.trend_x_combo.setToolTip(
-            "What the trend plots against: the scan number, or a baseline"
-            " reading the whole selection shares.\n"
-            "Scans 32 to 39 are the case it was built for, stepping"
-            " huber_euler_ana_eta from 0 to 90 degrees. Against the scan"
-            " number the fitted area is eight points in a row; against eta"
-            " it is the curve those eight were measured to draw.\n"
-            "Only fields that actually moved are offered, the most moved"
-            ' first, and "moved" is judged against how far each drifted'
-            " within a scan. Without that second half the list is headed by"
-            " the beam diagnostics, which wander further than anything"
-            " deliberate here and mean nothing on this axis.\n"
-            "The list is built from the selection, so it changes with it. A"
-            " selection holding nothing that moved offers the scan number"
-            " alone, and a chosen field the next selection does not share"
-            " falls back to it.\n"
-            "Two scans sitting at the same value put two points on the same"
-            " vertical -- scan 39 returns eta to 0 and lands under scan 32 --"
-            " which is the data saying the series closed where it opened.\n"
-            "Only active while the trend is shown."
+            "Trend against the scan number or a baseline field that\n"
+            "moved across the selected scans."
         )
         self.trend_x_combo.currentTextChanged.connect(self._update_plot)
         fit_row.addWidget(self.trend_x_combo)
         self.trend_btn = QtWidgets.QPushButton("Plot")
         self.trend_btn.setCheckable(True)
         self.trend_btn.setToolTip(
-            "Trend the chosen fitted quantity across the selected scans, in"
-            " a second plot sharing the width with the first. The combo"
-            " after the quantity chooses the axis: the scan number, or a"
-            " baseline reading the selection shares.\n"
-            "One line per Y field, over whatever the fit ran on -- so with"
-            " dY/dX shown it trends the derivative's fit, and the axis says"
-            " so.\n"
-            'It plots the fitted numbers only, never the "Center"/"FWHM"'
-            ' crossings or the "Net area" trapezoid: mixing a fitted width'
-            " and a measured one into one line would compare two different"
-            ' measurements. That is why it needs "Fit".\n'
-            "Scans 101 to 127 are the case it was built for: a knife edge"
-            " driven through the beam, whose derivative gives the beam size,"
-            " trended over ten repeats to show it drifting between 0.0198"
-            " and 0.0217.\n"
-            "A scan whose fit was declined leaves a gap rather than a line"
-            " drawn straight across it.\n"
-            'With "Multi" on there is a line per peak as well as per'
-            ' field, named "peak 1", "peak 2" and so on from the left.'
-            " Numbering them by position rather than by height is what"
-            " makes a line follow one peak through a set of repeats, even"
-            " across the scan where the two swap which is the taller.\n"
-            "Make the whole series at one count. Changing it partway moves"
-            " every number, by more than the drift above: the same knife"
-            " edge reads 0.0210 at one peak and 0.0234 at two.\n"
-            "Averaged and combined curves are left out: they keep only their"
-            " first member's file name, so they have no scan number of their"
-            " own to sit at.\n"
-            'Only active while curves are plotted and "Fit" is on.'
+            "Plot a fitted quantity across the selected scans (needs Fit).\n"
+            "With Multi: one line per peak."
         )
         self.trend_btn.toggled.connect(self._update_plot)
         fit_row.addWidget(self.trend_btn)
         self.fit_export_btn = QtWidgets.QPushButton("Export…")
         self.fit_export_btn.setToolTip(
-            "Write the fitted numbers of every selected scan to a file,"
-            " one row per scan, against the axis chosen beside it.\n"
-            "All of them, not only the quantity being plotted: centre,"
-            " FWHM, height and area side by side, since those four are"
-            " read together and four files would have to be joined back"
-            " up. A pseudo-Voigt adds its fitted eta.\n"
-            'With "Multi" on each peak gets its own set of columns,'
-            " named as the trend names its lines.\n"
-            'With "Integrate" on the curve\'s own trapezoids come too,'
-            " as curve_area and curve_net_area -- one pair per Y field,"
-            " since they measure the curve and not a peak of it.\n"
-            "A scan whose fit was declined writes nan, as a gap in the"
-            " plot beside it.\n"
-            'The header is the one the "Export…" at the top writes, so'
-            " the two files say the same thing about where the numbers"
-            " came from. That one writes the curves themselves.\n"
-            "Only active while the trend is shown."
+            "Save the fit results of the selected scans, one row per scan."
         )
         self.fit_export_btn.clicked.connect(self._export_fits)
         fit_row.addWidget(self.fit_export_btn)
@@ -1763,15 +1704,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.log_x_btn = QtWidgets.QPushButton("Log X")
         self.log_x_btn.setCheckable(True)
         self.log_x_btn.setToolTip(
-            "Draw the X axis on a logarithmic scale.\n"
-            "Points at or below zero are left out while it is on."
+            "Logarithmic X axis (points at or below zero hidden).\n"
+            "Off while a colour map is shown."
         )
         self.log_x_btn.toggled.connect(self._toggle_log_scales)
         self.log_y_btn = QtWidgets.QPushButton("Log Y")
         self.log_y_btn.setCheckable(True)
         self.log_y_btn.setToolTip(
-            "Draw the Y axes -- the right-hand ones too -- on a logarithmic\n"
-            "scale. Points at or below zero are left out while it is on."
+            "Logarithmic Y axes (points at or below zero hidden).\n"
+            "On a colour map: a logarithmic colour scale (symmetric for\n"
+            "signed maps such as XMCD)."
         )
         self.log_y_btn.toggled.connect(self._toggle_log_scales)
 
@@ -1820,7 +1762,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         layout.addWidget(self.plot_split, 1)
 
         layout.addWidget(
-            QtWidgets.QLabel("Peak statistics (per plotted curve):")
+            _header_label(
+                QtWidgets.QLabel("Peak statistics (per plotted curve):")
+            )
         )
         self.stats_table = QtWidgets.QTableWidget(0, len(STATS_COLUMNS))
         self.stats_table.setHorizontalHeaderLabels(STATS_COLUMNS)
@@ -1920,6 +1864,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         """
         self._directory = directory
         self.dir_label.setText(str(directory))
+        # Its scans are files of the directory being left.
+        self._series_request = None
         self._reload_file_list()
 
     def _remember_directory(self):
@@ -2015,9 +1961,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             info["plan"],
             motors,
             span,
-            "x".join(str(n) for n in info["shape"])
-            if len(info["shape"]) == 2
-            else str(info["points"]),
+            points_cell(info),
             "" if info["count_time"] is None else f"{info['count_time']:.6g}",
         ]
 
@@ -2477,29 +2421,45 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._update_plot()
 
     def _update_hkl_label(self, paths: list[Path]):
-        """Where the diffractometer was, averaged over each selected scan."""
-        lines = []
-        missing = 0
-        for path in paths:
-            values = scan_hkl(path)
-            if values is None:
-                missing += 1
-                continue
-            text = format_scan_hkl(values)
-            lines.append(
-                text if len(paths) == 1 else f"{scan_number(path)}:  {text}"
-            )
-        if not lines:
-            # Silent when nothing records it, rather than a standing complaint.
-            self.hkl_label.setText(
-                ""
-                if not paths
-                else "huber_euler_h/k/l not recorded in this scan"
-            )
+        """Where the diffractometer was for the first selected scan.
+
+        The first scan only, however many are selected: one line per scan
+        side by side filled the panel once a few dozen peaks were selected,
+        pushing the plot down the window. The others are counted on the
+        line and listed on the tooltip, up to HKL_TOOLTIP_SCANS of them.
+        """
+        if not paths:
+            self.hkl_label.setText("")
+            self.hkl_label.setToolTip(HKL_TOOLTIP)
             return
-        if missing:
-            lines.append(f"({missing} more without huber_euler_h/k/l)")
-        self.hkl_label.setText("        ".join(lines))
+        first = paths[0]
+        several = len(paths) > 1
+        values = scan_hkl(first)
+        if values is None:
+            text = "huber_euler_h/k/l not recorded in this scan"
+            if several:
+                text = f"{scan_number(first)}:  {text}"
+        else:
+            text = format_scan_hkl(values)
+            if several:
+                text = f"{scan_number(first)}:  {text}"
+        if several:
+            text += f"        (+{len(paths) - 1} more selected)"
+        self.hkl_label.setText(text)
+
+        tip = HKL_TOOLTIP
+        if several:
+            lines = []
+            for path in paths[:HKL_TOOLTIP_SCANS]:
+                found = scan_hkl(path)
+                lines.append(
+                    f"{scan_number(path)}:  "
+                    + (format_scan_hkl(found) if found is not None else "—")
+                )
+            if len(paths) > HKL_TOOLTIP_SCANS:
+                lines.append(f"... and {len(paths) - HKL_TOOLTIP_SCANS} more")
+            tip += "\n\n" + "\n".join(lines)
+        self.hkl_label.setToolTip(tip)
 
     def _update_file_label(self, paths: list[Path]):
         """Name the selected file(s) above the plot, by their leading part.
@@ -3195,6 +3155,13 @@ class HdfViewer(QtWidgets.QMainWindow):
         log_x = self.log_x_btn.isChecked()
         log_y = self.log_y_btn.isChecked()
         for main, *twins in self._panels:
+            if any(isinstance(c, QuadMesh) for c in main.collections):
+                # A colour map: its axes are positions, linear either way.
+                # Log Y is taken by its colour scale instead (_plot_grids),
+                # and Log X is switched off while one is shown.
+                main.set_xscale("linear")
+                main.set_yscale("linear")
+                continue
             if autoscale:
                 for axes in (main, *twins):
                     # A toolbar zoom turns autoscale off, and autoscale_view()
@@ -3218,6 +3185,10 @@ class HdfViewer(QtWidgets.QMainWindow):
                 twin.set_xlim(self.ax.get_xlim(), emit=False)
 
     def _toggle_log_scales(self):
+        if self._last_mode == "grid":
+            # A map's log is its colour scale, which is set as it is drawn.
+            self._update_plot()
+            return
         self._apply_log_scales(autoscale=True)
         # The view history holds limits sized for the old scale; Home would
         # go back to them.
@@ -3305,7 +3276,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             self.trend_ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         self.trend_ax.grid(True, alpha=0.3)
         if len(series) > 1:
-            self.trend_ax.legend(fontsize=8)
+            self.trend_ax.legend(fontsize=self._pt(8))
         self.trend_figure.tight_layout()
         self.trend_canvas.draw_idle()
 
@@ -4636,6 +4607,15 @@ class HdfViewer(QtWidgets.QMainWindow):
             and not reducing
             and bool(dichro_stream_scans)
         )
+        # The Plot 2D row's series, while it is on screen: its scans stand in
+        # for the selection, and its map -- read below -- for a grid scan's.
+        # Not a reduction, whatever the XMCD button says: the panels reduce
+        # the selection, which a series map is not drawn from.
+        series = self._series_request
+        if series is not None:
+            reducing = False
+            dichro_stream_view = False
+            paths = series["paths"]
         detector_channel = self.detector_combo.currentText()
         monitor_channel = self.monitor_combo.currentText()
         transmission = self.transmission_btn.isChecked()
@@ -4700,7 +4680,38 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         grid_paths: list[Path] = []
         dichro_grids = None
-        if reducing and paths and is_mesh_scan(paths[0]):
+        series_heading = ""
+        if series is not None:
+            grids, grid_paths, series_heading, skipped = self._series_grids(
+                series,
+                stream,
+                x_field,
+                y_fields,
+                monitor_field,
+                transmission,
+            )
+            if x_field and y_fields and not grids:
+                # Nothing to draw it from: say why, and plot the selection.
+                self._series_request = None
+                self.status.showMessage(
+                    "Plot 2D: no map from these scans"
+                    + (
+                        " -- "
+                        + "; ".join(
+                            f"{name} {why}" for name, why in skipped[:3]
+                        )
+                        if skipped
+                        else ""
+                    )
+                )
+                self._update_plot()
+                return
+            if skipped:
+                self.status.showMessage(
+                    f"Plot 2D: {len(skipped)} scan(s) left out -- "
+                    + "; ".join(f"{name} {why}" for name, why in skipped[:3])
+                )
+        elif reducing and paths and is_mesh_scan(paths[0]):
             # Primary rather than the stream on screen for the same reason
             # :func:`reduce_channels` and :meth:`_read_contrasts` do: the raw
             # per-point retarder values the split needs are only in primary,
@@ -4718,7 +4729,9 @@ class HdfViewer(QtWidgets.QMainWindow):
                     )
                 )
             )
-        if dichro_grids:
+        if series is not None:
+            pass
+        elif dichro_grids:
             grids = dichro_grids
         elif paths and not reducing:
             grids, grid_paths = merged(
@@ -4894,6 +4907,9 @@ class HdfViewer(QtWidgets.QMainWindow):
             self.trend_btn.isEnabled() and self.trend_btn.isChecked()
         )
         self.clip_btn.setEnabled(bool(grids))
+        # A map's axes are positions; Log Y goes to its colour scale and
+        # Log X has nothing to act on. Its tick is kept for the curves.
+        self.log_x_btn.setEnabled(not grids)
         # No amount to set when nothing is being clipped by it.
         self.clip_spin.setEnabled(bool(grids) and self.clip_btn.isChecked())
         self.cmap_combo.setEnabled(bool(grids))
@@ -5368,6 +5384,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                 stream,
                 prev_xlim,
                 prev_ylim,
+                heading=series_heading,
             )
             return
 
@@ -5622,7 +5639,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                     transform=main.transAxes,
                     ha="right",
                     va="top",
-                    fontsize=7,
+                    fontsize=self._pt(7),
                     color="0.45",
                 )
                 # Headroom, so the autoscaled curve stays clear of that note.
@@ -5733,7 +5750,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         top.set_zorder(max(twin.get_zorder() for twin in top_twins) + 1)
         top.patch.set_visible(False)
         if handles:
-            top.legend(handles, labels, fontsize=8, loc="best")
+            top.legend(handles, labels, fontsize=self._pt(8), loc="best")
         self._apply_log_scales()
         if prev_xlim is not None:
             self.ax.set_xlim(prev_xlim)
@@ -5755,7 +5772,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             # that came up empty; the status bar says which of the reasons.
             self.ax.set_title(
                 "Nothing reduced from this selection -- see the status bar.",
-                fontsize=9,
+                fontsize=self._pt(9),
             )
 
         # The gate turns down a fit that does not describe a peak, which
@@ -5900,6 +5917,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         stream,
         prev_xlim,
         prev_ylim,
+        heading: str = "",
     ):
         """Draw each ticked field's raster as a colour map, side by side.
 
@@ -5917,6 +5935,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         carry the data and not its name, so the panel loop's own field name is
         the only identity there is.
 
+        *heading* replaces the file names and grid size at the top: a
+        Plot 2D series names its scans and parameter instead, and its cells
+        are rows of scans rather than a raster of one.
+
         *monitor_field* and *log_norm* name the normalization the cells were
         already given by :func:`read_grid`; nothing is divided here. They are
         passed only so that the title, the colour bar and the pointer readout
@@ -5928,7 +5950,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         names = [path.name for path in grid_paths]
         if len(names) > 3:
             names = [names[0], f"{len(names) - 1} more"]
-        named = (
+        named = heading or (
             f"{' + '.join(names)}  —  "
             f"{len(first['x'])} x {len(first['y'])} grid"
         )
@@ -5950,7 +5972,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         # One map labels itself; several need the heading above them all so
         # that each can say which field it is.
         if len(grids) > 1:
-            self.figure.suptitle(heading, fontsize=9)
+            self.figure.suptitle(heading, fontsize=self._pt(9))
         # A single map is titled on its own axes, which are narrower than the
         # figure by the width of the colour bar, so one long line runs out from
         # over the plot and into the bar's power-of-ten header. The notes go on
@@ -5981,6 +6003,23 @@ class HdfViewer(QtWidgets.QMainWindow):
                 # The widened scale cuts off less than the clipped one did,
                 # so the arrows have to be asked again rather than carried.
                 extend = scale_extend(grid["z"], low, high)
+            # Log Y on a map is a log colour scale: the axes are positions,
+            # and stay linear -- see _apply_log_scales.
+            norm = (
+                log_color_norm(
+                    grid["z"], low, high, cmap in DIVERGING_COLOR_MAPS
+                )
+                if self.log_y_btn.isChecked()
+                else None
+            )
+            scaling = (
+                {"norm": norm}
+                if norm is not None
+                else {
+                    "vmin": low,
+                    "vmax": high,
+                }
+            )
             meshes.append(
                 (
                     main,
@@ -5991,16 +6030,15 @@ class HdfViewer(QtWidgets.QMainWindow):
                         y_edges,
                         grid["z"],
                         shading="flat",
-                        vmin=low,
-                        vmax=high,
                         cmap=cmap,
+                        **scaling,
                     ),
                 )
             )
             main.set_xlabel(grid["x_name"])
             main.set_ylabel(grid["y_name"])
             main.set_title(
-                label if len(grids) > 1 else axes_heading, fontsize=9
+                label if len(grids) > 1 else axes_heading, fontsize=self._pt(9)
             )
             main.grid(False)
             # Side by side the maps share both axes, so only the leftmost
@@ -6062,9 +6100,21 @@ class HdfViewer(QtWidgets.QMainWindow):
             # tick labels are wider than the bar's whole strip -- they ran off
             # the edge of the figure. A shared power above the bar keeps them
             # to a couple of characters. Ordinary ranges are untouched.
-            compact = ScalarFormatter(useMathText=True)
-            compact.set_powerlimits((-3, 4))
-            bar.ax.yaxis.set_major_formatter(compact)
+            # A log scale labels itself in powers of ten -- unless it spans
+            # less than one, where every minor tick got a "4.3 x 10^3" of its
+            # own and they ran over the map (scan 218's XAS, 4150..4325).
+            # There a few plain numbers, the colours staying logarithmic.
+            narrow_log = (
+                isinstance(mesh.norm, LogNorm)
+                and mesh.norm.vmax < 10 * mesh.norm.vmin
+            )
+            if narrow_log:
+                bar.ax.yaxis.set_major_locator(MaxNLocator(5))
+                bar.ax.yaxis.set_minor_locator(NullLocator())
+            if narrow_log or not isinstance(mesh.norm, (LogNorm, SymLogNorm)):
+                compact = ScalarFormatter(useMathText=True)
+                compact.set_powerlimits((-3, 4))
+                bar.ax.yaxis.set_major_formatter(compact)
             # A single map is headed by the file, so its bar says which field
             # the colours are. Side by side each map is already titled with
             # its own, and a second copy on every bar only runs into the map
@@ -6211,6 +6261,473 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._size_stats_table(len(rows), per_curve)
 
     # -- Baseline -------------------------------------------------------
+
+    # -- text size ---------------------------------------------------------
+
+    def _build_zoom_shortcuts(self):
+        """Ctrl+= / Ctrl++ larger, Ctrl+- smaller, Ctrl+0 back to normal."""
+        for keys, step in (
+            (QtGui.QKeySequence.StandardKey.ZoomIn, 1),
+            (QtGui.QKeySequence("Ctrl+="), 1),
+            (QtGui.QKeySequence.StandardKey.ZoomOut, -1),
+            (QtGui.QKeySequence("Ctrl+0"), 0),
+        ):
+            shortcut = QtGui.QShortcut(keys, self)
+            shortcut.activated.connect(lambda step=step: self._step_font(step))
+
+    def _step_font(self, step: int):
+        """One size up (1), one down (-1), or back to 100% (0)."""
+        if step == 0:
+            self._set_font_scale(1.0)
+            return
+        nearest = min(
+            range(len(FONT_SCALES)),
+            key=lambda i: abs(FONT_SCALES[i] - self._font_scale),
+        )
+        index = max(0, min(len(FONT_SCALES) - 1, nearest + step))
+        self._set_font_scale(FONT_SCALES[index])
+
+    def _pt(self, size: float) -> float:
+        """A plot text size in points, scaled with the rest of the text."""
+        return size * self._font_scale
+
+    def _size_rows(self):
+        """Table rows tall enough for the current text, and no taller.
+
+        Measured on the application font itself rather than read back off a
+        widget, which takes the new font up only as the change propagates.
+        """
+        metrics = QtGui.QFontMetrics(QtWidgets.QApplication.instance().font())
+        height = max(ROW_MIN_PX, metrics.height() + ROW_PAD_PX)
+        for table in (self.file_table, self.field_table, self.stats_table):
+            table.verticalHeader().setDefaultSectionSize(height)
+        for column, width in enumerate(FILE_COLUMN_WIDTHS):
+            self.file_table.setColumnWidth(
+                column, round(width * self._font_scale)
+            )
+
+    def _set_font_scale(self, scale: float, announce: bool = True):
+        """Size every text -- widgets and plots -- at *scale* times normal.
+
+        The application font carries it to every widget, the Baseline and
+        Metadata windows and the image and spectrum windows included, and
+        matplotlib's base size to every axis drawn from now on; the plot is
+        redrawn at once so that it does not wait for the next change. The
+        window is resized by the same ratio (see :meth:`_scale_window`). The
+        weight is left as it is. Remembered in QSettings.
+        """
+        scale = max(FONT_SCALES[0], min(FONT_SCALES[-1], float(scale)))
+        previous = self._font_scale
+        self._font_scale = scale
+        # Where the window is to go, worked out before the font changes:
+        # Qt enlarges it to the new minimums the moment setFont lands, and
+        # scaling from that would count the growth twice.
+        target = self._zoom_target(scale / previous)
+        app = QtWidgets.QApplication.instance()
+        base_points, base_mpl = _base_text_sizes(app)
+        font = app.font()
+        font.setPointSizeF(base_points * scale)
+        app.setFont(font)
+        # Under an application stylesheet -- the scan-viewer edition's bold
+        # headings -- widgets already styled keep the font they were given
+        # and setFont alone does not reach them: they stayed at 9 pt in rows
+        # sized for 18. Setting the sheet again restyles every one of them.
+        sheet = app.styleSheet()
+        if sheet:
+            app.setStyleSheet("")
+            app.setStyleSheet(sheet)
+        rcParams["font.size"] = base_mpl * scale
+        self._size_rows()
+        # Once the new fonts have reached the widgets: until then the layout's
+        # minimum sizes are the old ones, and a shrink stops at them.
+        if target is not None:
+            QtCore.QTimer.singleShot(0, lambda: self._scale_window(target))
+        if announce:
+            self._settings.setValue(FONT_SCALE_KEY, scale)
+            self._update_plot()
+            self.status.showMessage(f"Text size {round(scale * 100)}%")
+
+    def _zoom_target(self, ratio: float) -> tuple[int, int] | None:
+        """The window size for a text-size step of *ratio*, or None.
+
+        From what the last step asked for rather than what it got, while the
+        window has not been resized since: a minimum size or the screen edge
+        that held it back then must not carry into this step, or 400 px up
+        and down again comes back as 418. None where the window is not to
+        follow -- no change, or maximized or full screen, where the screen
+        decides.
+        """
+        if ratio == 1.0 or self.isMaximized() or self.isFullScreen():
+            return None
+        got = (self.width(), self.height())
+        start = self._zoom_asked if got == self._zoom_got else got
+        target = (round(start[0] * ratio), round(start[1] * ratio))
+        self._zoom_asked = target
+        return target
+
+    def _scale_window(self, target: tuple[int, int], tries: int = 3):
+        """Grow or shrink the window with the text, to *target*.
+
+        Left alone, Qt widens the window when the widgets' minimum widths
+        outgrow it, never makes it taller, and never gives the room back
+        when the text shrinks again. Kept on the screen it is on. Tried
+        again on the next pass of the event loop, up to *tries* times, while
+        the window is held larger than asked: the smaller fonts' minimum
+        sizes can land a pass after the resize that needs them.
+        """
+        # The layouts cache their minimum sizes; recomputed from the new
+        # fonts, or a shrink would stop at the old ones.
+        for layout in self.findChildren(QtWidgets.QLayout):
+            layout.invalidate()
+        self.layout().activate()
+        width, height = target
+        screen = self.screen() or QtWidgets.QApplication.primaryScreen()
+        if screen is not None:
+            room = screen.availableGeometry()
+            self.resize(min(width, room.width()), min(height, room.height()))
+            # Back onto the screen if growing pushed the frame off its edge.
+            frame = self.frameGeometry()
+            x = min(
+                max(frame.left(), room.left()), room.right() - frame.width()
+            )
+            y = min(
+                max(frame.top(), room.top()), room.bottom() - frame.height()
+            )
+            if (x, y) != (frame.left(), frame.top()):
+                self.move(max(x, room.left()), max(y, room.top()))
+            wanted = (min(width, room.width()), min(height, room.height()))
+        else:
+            self.resize(width, height)
+            wanted = (width, height)
+        self._zoom_got = (self.width(), self.height())
+        held = self.width() > wanted[0] or self.height() > wanted[1]
+        if held and tries > 1:
+            QtCore.QTimer.singleShot(
+                0, lambda: self._scale_window(target, tries - 1)
+            )
+
+    # -- 2D series map ------------------------------------------------------
+
+    def _history(self, key: str) -> list[str]:
+        """The remembered entries under *key*, newest first."""
+        value = self._settings.value(key, [])
+        if isinstance(value, str):  # QSettings hands back a lone entry bare
+            value = [value]
+        return [str(item) for item in (value or []) if str(item).strip()]
+
+    def _remember(self, combo: QtWidgets.QComboBox, key: str, text: str):
+        """Put *text* at the top of *combo* and of the stored history."""
+        text = text.strip()
+        if not text:
+            return
+        entries = [text] + [e for e in self._history(key) if e != text]
+        entries = entries[:SERIES_HISTORY]
+        self._settings.setValue(key, entries)
+        combo.blockSignals(True)
+        current = combo.currentText()
+        combo.clear()
+        combo.addItems(entries)
+        combo.setEditText(current)
+        combo.blockSignals(False)
+
+    def _listed_scans(self) -> dict[int, list[Path]]:
+        """Every listed scan by its number."""
+        scans: dict[int, list[Path]] = {}
+        for row in range(self.file_table.rowCount()):
+            item = self.file_table.item(row, 0)
+            if item is None:
+                continue
+            path = Path(item.data(QtCore.Qt.ItemDataRole.UserRole))
+            try:
+                scans.setdefault(int(scan_number(path)), []).append(path)
+            except ValueError:
+                continue
+        return scans
+
+    def _series_paths(self) -> list[Path]:
+        """The files the Scans box names, or the selection when it is empty.
+
+        Raises ValueError, with a message for the status bar, when the box
+        cannot be read or names a scan that is not listed.
+        """
+        text = self.series_combo.currentText().strip()
+        selected = self._selected_paths()
+        if not text:
+            return selected
+        numbers = parse_scan_selection(text)
+        listed = self._listed_scans()
+        prefix = file_prefix(selected[0]) if selected else None
+        paths, missing = [], []
+        for number in numbers:
+            candidates = listed.get(number, [])
+            if len(candidates) > 1 and prefix is not None:
+                ours = [p for p in candidates if file_prefix(p) == prefix]
+                candidates = ours or candidates
+            if candidates:
+                paths.append(candidates[0])
+            else:
+                missing.append(number)
+        if missing:
+            shown = ", ".join(str(n) for n in missing[:8])
+            more = f" and {len(missing) - 8} more" if len(missing) > 8 else ""
+            raise ValueError(f"Scan(s) {shown}{more} not in this directory.")
+        return paths
+
+    def _parameter_candidates(self, paths: list[Path]) -> list[tuple]:
+        """What *paths* could be plotted against, best first, remembered.
+
+        ``(name, source)`` pairs from :func:`series_parameters` for the
+        stream on show. Kept for the last series and stream asked about, so
+        opening the drop-down again, or pressing Plot 2D after it, does not
+        read every file a second time.
+        """
+        stream = self.stream_combo.currentText() or PRIMARY_STREAM
+        key = (tuple(str(path) for path in paths), stream)
+        cached = getattr(self, "_parameter_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        QtWidgets.QApplication.setOverrideCursor(
+            QtCore.Qt.CursorShape.WaitCursor
+        )
+        try:
+            candidates = series_parameters(paths, stream)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        self._parameter_cache = (key, candidates)
+        return candidates
+
+    def _preferred_parameter(self, candidates: list[tuple]) -> str:
+        """The one to start on: the last one plotted, if it varies here.
+
+        Failing that the most clearly stepped, and where nothing was stepped
+        at all -- repeats of one scan -- the index, 1, 2, 3.
+        """
+        names = [name for name, _source in candidates]
+        for name in self._history("series/parameters"):
+            if name in names:
+                return name
+        return names[0] if names else SERIES_INDEX
+
+    def _suggest_parameters(self):
+        """Fill the drop-down with what varies across the chosen scans.
+
+        The fields that were stepped, best first, then -- always, after a
+        separator -- the two axes that need no field: the index and the
+        scan number.
+        """
+        try:
+            paths = self._series_paths()
+        except ValueError as exc:
+            self.status.showMessage(str(exc))
+            return
+        candidates = self._parameter_candidates(paths)
+        current = self.parameter_combo.currentText().strip()
+        entries = [(name, f"from {source}") for name, source in candidates]
+        fixed = [
+            (SERIES_INDEX, "1, 2, 3, ... in the order of the Scans box"),
+            (SERIES_SCAN_NUMBER, "the scans' own numbers"),
+        ]
+        combo = self.parameter_combo
+        combo.blockSignals(True)
+        combo.clear()
+        for group in (entries, fixed):
+            if group is fixed and entries:
+                combo.insertSeparator(combo.count())
+            for name, tip in group:
+                combo.addItem(name)
+                combo.setItemData(
+                    combo.count() - 1, tip, QtCore.Qt.ItemDataRole.ToolTipRole
+                )
+        names = [name for name, _tip in entries + fixed]
+        combo.setEditText(
+            current
+            if current in names
+            else self._preferred_parameter(candidates)
+        )
+        combo.blockSignals(False)
+        if len(paths) < 2:
+            self.status.showMessage(
+                "Choose at least two scans to see what varies across them."
+            )
+        elif not candidates:
+            self.status.showMessage(
+                "Nothing in the stream or the baseline was stepped across "
+                "these scans; Plot 2D will number the rows 1, 2, 3 (index)."
+            )
+        else:
+            self.status.showMessage(
+                f"{len(candidates)} field(s) vary across these "
+                f"{len(paths)} scans, most clearly stepped first."
+            )
+
+    def _plot_series(self):
+        """Show the series the row describes as a map in the main plot."""
+        # The listing first: selecting there ends any series, so it has to
+        # happen before this one is set up rather than after. Enter in the
+        # box both plots and, as an activation, asks for the selection.
+        if not self._select_series_scans():
+            return
+        parameter = self.parameter_combo.currentText().strip()
+        try:
+            paths = self._series_paths()
+        except ValueError as exc:
+            self.status.showMessage(str(exc))
+            return
+        if len(paths) < 2:
+            self.status.showMessage(
+                "Plot 2D needs at least two scans: type them in the Scans "
+                "box or select them in the listing."
+            )
+            return
+        if not self._x_field() or not self._checked_y_fields():
+            self.status.showMessage(
+                "Plot 2D needs an X field and at least one Y field ticked."
+            )
+            return
+        if not parameter:
+            parameter = self._preferred_parameter(
+                self._parameter_candidates(paths)
+            )
+        self.parameter_combo.setEditText(parameter)
+        self._series_request = {"paths": paths, "parameter": parameter}
+        # A series is a map; the button would otherwise have it drawn as
+        # curves straight away if it was last left off for a 1D scan.
+        self.grid_btn.blockSignals(True)
+        self.grid_btn.setChecked(True)
+        self.grid_btn.blockSignals(False)
+        self._update_plot()
+        if self._series_request is None:
+            return  # nothing usable; _update_plot has said why
+        self._remember(
+            self.series_combo,
+            "series/scans",
+            self.series_combo.currentText(),
+        )
+        self._remember(self.parameter_combo, "series/parameters", parameter)
+
+    def _on_listing_clicked(self):
+        """A selection made in the listing: plot it, and offer it to Plot 2D.
+
+        Ends a series map, and writes the selected scans into the Scans box
+        as ``from, to, step`` triplets, ready to be stacked or edited. Into
+        the box only: the history takes what is plotted, so it is written
+        when Plot 2D is pressed, not on every click. The parameter is
+        cleared, what varied across the last scans being no guide to these;
+        it is chosen again when Plot 2D or the drop-down asks.
+        """
+        self._series_request = None
+        if self._syncing_series:
+            # The box's own scans: it already names them in the user's
+            # words, and its parameter was chosen for them.
+            return
+        self.parameter_combo.setEditText("")
+        numbers = []
+        for path in self._selected_paths():
+            try:
+                numbers.append(int(scan_number(path)))
+            except ValueError:
+                continue
+        self.series_combo.blockSignals(True)
+        self.series_combo.setEditText(format_scan_selection(numbers))
+        self.series_combo.blockSignals(False)
+
+    def _select_series_scans(self, _text: str = "") -> bool:
+        """Select in the listing the scans the Scans box names.
+
+        For a selection picked from the history, so the listing shows what
+        is about to be plotted. One selection change rather than a clear
+        and a select, which would redraw twice. The box keeps its text as
+        written. Returns False, with a message, when the box cannot be read
+        or names a scan that is not listed.
+        """
+        try:
+            paths = self._series_paths()
+        except ValueError as exc:
+            self.status.showMessage(str(exc))
+            return False
+        if not self.series_combo.currentText().strip():
+            return True  # empty means the selection itself
+        if {str(p) for p in paths} == {str(p) for p in self._selected_paths()}:
+            return True
+        wanted = {str(path) for path in paths}
+        model = self.file_table.model()
+        last_column = self.file_table.columnCount() - 1
+        selection = QtCore.QItemSelection()
+        first = None
+        for row in range(self.file_table.rowCount()):
+            item = self.file_table.item(row, 0)
+            if item is None:
+                continue
+            if item.data(QtCore.Qt.ItemDataRole.UserRole) in wanted:
+                selection.select(
+                    model.index(row, 0), model.index(row, last_column)
+                )
+                first = item if first is None else first
+        self._syncing_series = True
+        try:
+            self.file_table.selectionModel().select(
+                selection,
+                QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
+                | QtCore.QItemSelectionModel.SelectionFlag.Rows,
+            )
+        finally:
+            self._syncing_series = False
+        if first is not None:
+            self.file_table.scrollToItem(first)
+        return True
+
+    def _series_grids(
+        self,
+        request: dict,
+        stream: str,
+        x_field: str,
+        y_fields: list[str],
+        monitor_field: str,
+        transmission: bool,
+    ) -> tuple[list[tuple[str, dict]], list[Path], str, list]:
+        """The request's maps, one per Y field, in :meth:`_plot_grids` form.
+
+        Returns ``(grids, paths used, heading, skipped)``. Cached on the
+        request against everything the maps are read from, so the redraws
+        that only restyle them -- clipping, colour map, centring -- do not
+        open every file of the series again.
+        """
+        key = (stream, x_field, tuple(y_fields), monitor_field, transmission)
+        cached = request.get("cache")
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        paths, parameter = request["paths"], request["parameter"]
+        grids, first = [], None
+        for field in y_fields:
+            series = read_series_map(
+                paths,
+                field,
+                x_field,
+                monitor_field=monitor_field,
+                stream=stream,
+                transmission=transmission,
+                parameter=parameter,
+            )
+            first = first or series
+            grid = series_grid(series)
+            if grid is not None:
+                grids.append((field, grid))
+        skipped = first["skipped"] if first else []
+        left_out = {name for name, _why in skipped}
+        used = [path for path in paths if path.name not in left_out]
+        numbers = sorted(int(scan_number(path)) for path in paths)
+        heading = (
+            f"{file_prefix(paths[0])} {numbers[0]}–{numbers[-1]}, "
+            f"{len(paths)} scans against {first['y_name'] if first else ''}"
+        )
+        if grids:
+            rows = len(grids[0][1]["y"])
+            heading += f"  —  {rows} rows"
+            if first["averaged"]:
+                heading += " (repeats averaged)"
+        result = (grids, used, heading, skipped)
+        request["cache"] = (key, result)
+        return result
 
     def _show_baseline_window(self):
         """Open (or raise) the separate baseline window."""
