@@ -464,6 +464,7 @@ from PyQt6 import QtGui
 from PyQt6 import QtWidgets
 
 from matplotlib import rcParams
+from matplotlib.backend_tools import Cursors
 from matplotlib.colors import LogNorm
 from matplotlib.colors import SymLogNorm
 from matplotlib.collections import QuadMesh
@@ -752,6 +753,29 @@ def log_color_norm(z, low, high, signed: bool):
     vmin = low if low is not None and low > 0 else float(positive.min())
     vmax = high if high is not None and high > vmin else float(positive.max())
     return LogNorm(vmin=vmin, vmax=max(vmax, vmin * (1 + 1e-9)))
+
+
+def skip_wait_cursor(canvas) -> None:
+    """Keep matplotlib from putting up its wait cursor on *canvas*.
+
+    Every draw more than a second after the last one sets ``Cursors.WAIT``
+    for its duration. macOS has no native busy cursor, so Qt builds one from
+    an image, and on Qt 6.11's cocoa plugin that intermittently kills the
+    process in ``CGImageCreate`` (``zsh: trace trap``, no traceback). The
+    figure-options dialog hit it on almost every OK -- Felix_26-3 Re scan 514,
+    XMCD map, new Max -- because a person takes longer than a second to type.
+    Idle redraws hit it too, more rarely. Linux draws the themed cursor and
+    is not affected, so this is applied on macOS only.
+
+    Filtered at the public ``set_cursor`` rather than by overriding the
+    toolbar's private ``_wait_cursor_for_draw_cm``, which matplotlib could
+    rename and so silently bring the crash back. The cursor is put back after
+    each draw through the same call, and that one is not WAIT.
+    """
+    set_cursor = canvas.set_cursor
+    canvas.set_cursor = lambda cursor: (
+        None if cursor == Cursors.WAIT else set_cursor(cursor)
+    )
 
 
 def points_cell(info: dict) -> str:
@@ -1681,6 +1705,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         # Gives the standard matplotlib "zoom to rectangle" (drag to zoom),
         # pan, and home/back/forward view-history controls.
         self.toolbar = NavigationToolbar2QT(self.canvas, panel)
+        if sys.platform == "darwin":
+            skip_wait_cursor(self.canvas)
         self._set_panels(1)
 
         # The toolbar's built-in coordinate label lives inside the QToolBar, so
@@ -1738,6 +1764,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.trend_canvas = FigureCanvasQTAgg(self.trend_figure)
         self.trend_ax = self.trend_figure.add_subplot(111)
         self.trend_toolbar = NavigationToolbar2QT(self.trend_canvas, panel)
+        if sys.platform == "darwin":
+            skip_wait_cursor(self.trend_canvas)
         # This one keeps matplotlib's own coordinate label, where the main
         # toolbar's is rerouted to a label below it. The reason there was
         # that readouts carrying field names outgrew the QToolBar and Qt
