@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../_static/documentation_options.js?v=18dd7bd0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  <meta name="docsearch:version" content="0.7.0.post95+g854b3d64c" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -671,7 +671,14 @@ rest, the plots included, is normal weight.</p></li>
 early how many were recorded: <code class="docutils literal notranslate"><span class="pre">13/89</span></code>, or <code class="docutils literal notranslate"><span class="pre">16/101x101</span></code> for a grid.</p></li>
 <li><p><strong>Auto refresh</strong> adds scans to the listing as they land, so the browser can
 be left open during a run. A scan whose file is still being written gets a
-row with blank cells rather than being dropped.</p></li>
+row with blank cells rather than being dropped. While the newest scan is
+the one selected, each new scan is selected and plotted as it arrives.
+Where the beamline database can be reached, a scan that is still running
+is shown live: its file is only written once it ends, so until then it is
+read from the database every 2 s, listed under the name its file will
+have, and replotted as points come in. Once the file is written, it takes
+over. Where the database cannot be reached, Auto refresh says so once
+and works from the files alone.</p></li>
 <li><p><strong>Baseline… / Metadata…</strong> — open windows for one selected file at a time.
 Baseline shows each baseline field before and after the scan. Metadata
 shows the run-start metadata in <code class="docutils literal notranslate"><span class="pre">entry/instrument/bluesky/metadata</span></code> (plan,
@@ -700,8 +707,9 @@ files are looked for where the run recorded them, so <strong>Img</strong> and <s
 work wherever those files are reachable.</p></li>
 </ul>
 <p>An experiment read from the database stays in step with it: <strong>Refresh</strong>,
-<strong>Auto refresh</strong> and reopening it (also after a restart) add new scans. A scan
-that is still running is listed once it ends. Exports go to
+<strong>Auto refresh</strong> and reopening it (also after a restart) add new scans. With
+<strong>Auto refresh</strong> on, a scan that is still running is shown live as well.
+Exports go to
 <code class="docutils literal notranslate"><span class="pre">~/scan-viewer-exports/&lt;experiment&gt;/&lt;folder&gt;</span></code>.</p>
 <p>From Python, the same experiments are listed by
 <code class="docutils literal notranslate"><span class="pre">polartools.load_data.list_experiments</span></code> and opened as a catalog by

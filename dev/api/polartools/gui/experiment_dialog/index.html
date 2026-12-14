@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../../../../_static/documentation_options.js?v=18dd7bd0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  <meta name="docsearch:version" content="0.7.0.post95+g854b3d64c" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -625,6 +625,15 @@ pydiffit lists them. The one chosen last is offered first, else “4id_polar”.
 about 2 s for an experiment of 470 runs; afterwards, on Refresh and Auto
 refresh, only those started or ended since – and registers them in the GUI
 thread, where the browser reads the registry.</p>
+<p><a class="reference internal" href="#polartools.gui.experiment_dialog.LiveScan" title="polartools.gui.experiment_dialog.LiveScan"><code class="xref py py-class docutils literal notranslate"><span class="pre">LiveScan</span></code></a> reads the run going on now, for scan-viewer’s Auto
+refresh: every couple of seconds, in a thread, the newest run of the
+database, and if it is still going and its master belongs in the folder
+being browsed, what it has added since (<code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.db_scans.</span>
+<span class="pre">find_running_run()</span></code>, <a class="reference internal" href="../../db_scans/index.html#polartools.db_scans.DatabaseRun.refresh" title="polartools.db_scans.DatabaseRun.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a>). It
+works for a folder of files as well as for an experiment read from the
+database: during a run its master file does not exist yet anywhere, so the
+database is the only place the run can be seen from. Where no database can
+be reached, it says so once and stays out of the way.</p>
 <p>Kept out of <code class="docutils literal notranslate"><span class="pre">_scan_viewer_base.py</span></code> so the browser itself only gains a
 button, an open method and a Refresh hook.</p>
 <section id="attributes">
@@ -656,6 +665,9 @@ button, an open method and a Refresh hook.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.experiment_dialog.DatabaseFollow" title="polartools.gui.experiment_dialog.DatabaseFollow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseFollow</span></code></a></p></td>
 <td><p>The runs of one experiment, read from the database in the background.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.experiment_dialog.LiveScan" title="polartools.gui.experiment_dialog.LiveScan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LiveScan</span></code></a></p></td>
+<td><p>The run going on now, read from the database, for one folder.</p></td>
 </tr>
 </tbody>
 </table>
@@ -780,6 +792,11 @@ show in the status bar. <code class="docutils literal notranslate"><span class="
 <span class="sig-name descname"><span class="pre">folder</span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.DatabaseFollow.folder" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.DatabaseFollow.still_running">
+<span class="sig-name descname"><span class="pre">still_running</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.DatabaseFollow.still_running" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="polartools.gui.experiment_dialog.DatabaseFollow.label">
 <span class="sig-name descname"><span class="pre">label</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.DatabaseFollow.label" title="Link to this definition">#</a></dt>
@@ -800,6 +817,55 @@ show in the status bar. <code class="docutils literal notranslate"><span class="
 <dt class="sig sig-object py" id="polartools.gui.experiment_dialog.DatabaseFollow.stop">
 <span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">wait_ms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.experiment_dialog.DatabaseFollow.stop" title="Link to this definition">#</a></dt>
 <dd><p>Stop following and forget the runs (leaving the experiment).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.experiment_dialog.</span></span><span class="sig-name descname"><span class="pre">LiveScan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">PyQt6.QtCore.QSettings</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtCore.QObject</span></code></p>
+<p>The run going on now, read from the database, for one folder.</p>
+<p><a class="reference internal" href="#polartools.gui.experiment_dialog.LiveScan.tick" title="polartools.gui.experiment_dialog.LiveScan.tick"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tick()</span></code></a> looks once, in a thread (a look already going is let be):
+while no run is followed, for the newest run of the catalog, taken if it
+is going and writes its master to the folder; while one is, for what it
+has added. <code class="docutils literal notranslate"><span class="pre">updated(run,</span> <span class="pre">new)</span></code> then carries the run – <code class="docutils literal notranslate"><span class="pre">new</span></code> the
+first time – for the viewer to register, list and draw. The run is
+followed until it ends (one more <code class="docutils literal notranslate"><span class="pre">updated</span></code> then) or has been silent
+for <a class="reference internal" href="../../db_scans/index.html#polartools.db_scans.LIVE_STALE_S" title="polartools.db_scans.LIVE_STALE_S"><code class="xref py py-data docutils literal notranslate"><span class="pre">LIVE_STALE_S</span></code></a>.</p>
+<p>The catalog is the one named, else the one the database dialog would
+offer first. A catalog that cannot be read is not asked again: one
+<code class="docutils literal notranslate"><span class="pre">message</span></code> says why, and live display is off for it.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.updated">
+<span class="sig-name descname"><span class="pre">updated</span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.updated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.message">
+<span class="sig-name descname"><span class="pre">message</span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.message" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.run">
+<span class="sig-name descname"><span class="pre">run</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.run" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.running">
+<span class="sig-name descname"><span class="pre">running</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.running" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.tick">
+<span class="sig-name descname"><span class="pre">tick</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalog</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.tick" title="Link to this definition">#</a></dt>
+<dd><p>Look once at the run going on now, for <em>folder</em>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.experiment_dialog.LiveScan.stop">
+<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">wait_ms</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.experiment_dialog.LiveScan.stop" title="Link to this definition">#</a></dt>
+<dd><p>Stop looking, and forget the live run.</p>
 </dd></dl>
 
 </dd></dl>
@@ -879,10 +945,20 @@ show in the status bar. <code class="docutils literal notranslate"><span class="
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.message"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.message</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.source"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.source</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.folder"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.folder</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.still_running"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.still_running</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.label"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.label()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.running"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.running()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.start"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.start()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.DatabaseFollow.stop"><code class="docutils literal notranslate"><span class="pre">DatabaseFollow.stop()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan"><code class="docutils literal notranslate"><span class="pre">LiveScan</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.updated"><code class="docutils literal notranslate"><span class="pre">LiveScan.updated</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.message"><code class="docutils literal notranslate"><span class="pre">LiveScan.message</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.run"><code class="docutils literal notranslate"><span class="pre">LiveScan.run</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.running"><code class="docutils literal notranslate"><span class="pre">LiveScan.running()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.tick"><code class="docutils literal notranslate"><span class="pre">LiveScan.tick()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.experiment_dialog.LiveScan.stop"><code class="docutils literal notranslate"><span class="pre">LiveScan.stop()</span></code></a></li>
 </ul>
 </li>
 </ul>

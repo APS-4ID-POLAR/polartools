@@ -25,6 +25,16 @@ polartools.gui.experiment_dialog
    refresh, only those started or ended since -- and registers them in the GUI
    thread, where the browser reads the registry.
 
+   :class:`LiveScan` reads the run going on now, for scan-viewer's Auto
+   refresh: every couple of seconds, in a thread, the newest run of the
+   database, and if it is still going and its master belongs in the folder
+   being browsed, what it has added since (:func:`polartools.db_scans.
+   find_running_run`, :meth:`~polartools.db_scans.DatabaseRun.refresh`). It
+   works for a folder of files as well as for an experiment read from the
+   database: during a run its master file does not exist yet anywhere, so the
+   database is the only place the run can be seen from. Where no database can
+   be reached, it says so once and stays out of the way.
+
    Kept out of ``_scan_viewer_base.py`` so the browser itself only gains a
    button, an open method and a Refresh hook.
 
@@ -50,6 +60,7 @@ Classes
 
    polartools.gui.experiment_dialog.ExperimentDialog
    polartools.gui.experiment_dialog.DatabaseFollow
+   polartools.gui.experiment_dialog.LiveScan
 
 
 Functions
@@ -201,6 +212,11 @@ Module Contents
    .. py:attribute:: folder
 
 
+   .. py:attribute:: still_running
+      :value: False
+
+
+
    .. py:method:: label() -> str
 
       
@@ -235,6 +251,105 @@ Module Contents
 
       
       Stop following and forget the runs (leaving the experiment).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+.. py:class:: LiveScan(settings: PyQt6.QtCore.QSettings | None = None, parent=None)
+
+   Bases: :py:obj:`PyQt6.QtCore.QObject`
+
+
+   
+   The run going on now, read from the database, for one folder.
+
+   :meth:`tick` looks once, in a thread (a look already going is let be):
+   while no run is followed, for the newest run of the catalog, taken if it
+   is going and writes its master to the folder; while one is, for what it
+   has added. ``updated(run, new)`` then carries the run -- ``new`` the
+   first time -- for the viewer to register, list and draw. The run is
+   followed until it ends (one more ``updated`` then) or has been silent
+   for :data:`~polartools.db_scans.LIVE_STALE_S`.
+
+   The catalog is the one named, else the one the database dialog would
+   offer first. A catalog that cannot be read is not asked again: one
+   ``message`` says why, and live display is off for it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: updated
+
+
+   .. py:attribute:: message
+
+
+   .. py:attribute:: run
+      :value: None
+
+
+
+   .. py:method:: running() -> bool
+
+
+   .. py:method:: tick(folder: pathlib.Path, catalog: str | None = None)
+
+      
+      Look once at the run going on now, for *folder*.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+   .. py:method:: stop(wait_ms: int = 5000)
+
+      
+      Stop looking, and forget the live run.
 
 
 

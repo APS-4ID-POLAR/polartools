@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../../_static/documentation_options.js?v=18dd7bd0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  <meta name="docsearch:version" content="0.7.0.post95+g854b3d64c" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -576,6 +576,13 @@
 <span class="sd">in memory the first time it is opened (:func:`open_master`). Listing a folder</span>
 <span class="sd">of such runs (:func:`list_hdf_files`) lists the runs. Nothing else changes, so</span>
 <span class="sd">a path that is not registered is read from its file exactly as before.</span>
+
+<span class="sd">A run still going has no master file anywhere yet: the beamline writes it</span>
+<span class="sd">once the run ends. Such a run can be registered as *live*</span>
+<span class="sd">(:func:`register_live_run`), in whichever folder its master will be written</span>
+<span class="sd">to. It is listed with that folder's files and read like any database run,</span>
+<span class="sd">until a finished run from the database or the file itself can take over</span>
+<span class="sd">(:func:`prune_live_runs`).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -594,6 +601,8 @@
 <span class="c1"># str(folder) -&gt; the paths registered in it, in name order.</span>
 <span class="n">_DATABASE_RUNS</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
 <span class="n">_DATABASE_FOLDERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="c1"># str(master path) -&gt; a run still going (see register_live_run).</span>
+<span class="n">_LIVE_RUNS</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
 
 
 <div class="viewcode-block" id="register_database_runs">
@@ -627,21 +636,111 @@
 
 
 
+<div class="viewcode-block" id="register_live_run">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.register_live_run">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">register_live_run</span><span class="p">(</span><span class="n">run</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Answer for *run*, a run still going, under its master's path.</span>
+
+<span class="sd">    Listed by :func:`list_hdf_files` with the files of the folder that path</span>
+<span class="sd">    is in, and read as a database run is (see :func:`register_database_runs`</span>
+<span class="sd">    for what a run must have). A finished run registered from the database</span>
+<span class="sd">    under the same path answers instead.</span>
+<span class="sd">    """</span>
+    <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">path</span><span class="p">)]</span> <span class="o">=</span> <span class="n">run</span></div>
+
+
+
+<div class="viewcode-block" id="forget_live_runs">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.forget_live_runs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">forget_live_runs</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Drop the live runs of *folder*, or all of them."""</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">_LIVE_RUNS</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
+            <span class="k">del</span> <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="live_runs">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.live_runs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">live_runs</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The live runs registered in *folder*, or all of them."""</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">run</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+    <span class="p">]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_readable_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">STREAMS_PATH</span> <span class="ow">in</span> <span class="n">f</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+
+<div class="viewcode-block" id="prune_live_runs">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.prune_live_runs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">prune_live_runs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Drop the live runs that have ended and are answered for otherwise:</span>
+<span class="sd">    by a run registered from the database, or by their master file, once it</span>
+<span class="sd">    can be read (it is written after the run ends, and cannot be opened</span>
+<span class="sd">    until it is whole). Returns the paths dropped."""</span>
+    <span class="n">dropped</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="s2">"running"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_DATABASE_RUNS</span> <span class="ow">or</span> <span class="n">_readable_master</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+            <span class="k">del</span> <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="n">dropped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">dropped</span></div>
+
+
+
 <div class="viewcode-block" id="database_run">
 <a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.database_run">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">database_run</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The run registered under *path*, or None for a plain file."""</span>
-    <span class="k">return</span> <span class="n">_DATABASE_RUNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span> <span class="k">if</span> <span class="n">_DATABASE_RUNS</span> <span class="k">else</span> <span class="kc">None</span></div>
+<span class="w">    </span><span class="sd">"""The run registered under *path* (finished, else live), or None for a</span>
+<span class="sd">    plain file."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_DATABASE_RUNS</span> <span class="ow">or</span> <span class="n">_LIVE_RUNS</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_DATABASE_RUNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_live_paths</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_LIVE_RUNS</span>
+        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+    <span class="p">]</span>
 
 
 <div class="viewcode-block" id="database_files">
 <a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.database_files">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">database_files</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The masters registered in *directory*, or None if it is not a</span>
-<span class="sd">    database folder (one registered, even with no run yet, gives a list)."""</span>
+<span class="w">    </span><span class="sd">"""The masters registered in *directory*, live runs included, or None if</span>
+<span class="sd">    it is not a database folder (one registered, even with no run yet, gives</span>
+<span class="sd">    a list)."""</span>
     <span class="n">found</span> <span class="o">=</span> <span class="n">_DATABASE_FOLDERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">))</span>
-    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span></div>
+    <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">with_live_files</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="with_live_files">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.with_live_files">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">with_live_files</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">paths</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""*paths* (a folder's masters) with the live runs of *directory* that</span>
+<span class="sd">    are not among them yet, in name order."""</span>
+    <span class="n">live</span> <span class="o">=</span> <span class="n">_live_paths</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="k">if</span> <span class="n">_LIVE_RUNS</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">live</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">}</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">live</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">])</span></div>
 
 
 
@@ -750,15 +849,19 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">list_hdf_files</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Return the HDF5 files directly inside *directory*, sorted by name.</span>
 
-<span class="sd">    For a folder of runs registered from the database, those runs.</span>
+<span class="sd">    For a folder of runs registered from the database, those runs; live</span>
+<span class="sd">    runs (see :func:`register_live_run`) are listed with either.</span>
 <span class="sd">    """</span>
     <span class="n">registered</span> <span class="o">=</span> <span class="n">database_files</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">registered</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">registered</span>
-    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
-        <span class="n">p</span>
-        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">directory</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">HDF_SUFFIXES</span>
+    <span class="k">return</span> <span class="n">with_live_files</span><span class="p">(</span>
+        <span class="n">directory</span><span class="p">,</span>
+        <span class="nb">sorted</span><span class="p">(</span>
+            <span class="n">p</span>
+            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">HDF_SUFFIXES</span>
+        <span class="p">),</span>
     <span class="p">)</span></div>
 
 

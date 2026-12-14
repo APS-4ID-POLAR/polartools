@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../../_static/documentation_options.js?v=18dd7bd0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  <meta name="docsearch:version" content="0.7.0.post95+g854b3d64c" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -579,6 +579,14 @@
 <span class="sd">  path, they are looked for where they really are: found where that folder</span>
 <span class="sd">  is mounted, absent where it is not.</span>
 
+<span class="sd">A run still going is read the same way, live: :func:`find_running_run`</span>
+<span class="sd">finds it (the newest run of the catalog, if it has not ended and its master</span>
+<span class="sd">belongs in the folder being browsed), and :meth:`DatabaseRun.refresh` reads</span>
+<span class="sd">the events it has added since the last call and rebuilds its master in</span>
+<span class="sd">memory -- the browser registers it with</span>
+<span class="sd">:func:`~polartools.master_file.register_live_run`, its file not being</span>
+<span class="sd">written until the run ends.</span>
+
 <span class="sd">The documents are read straight from the MongoDB collections rather than</span>
 <span class="sd">through databroker's ``run.documents()``, which spends ~0.35 s a run on</span>
 <span class="sd">overhead where the reads themselves take a few ms.</span>
@@ -587,12 +595,15 @@
 <span class="sd">    ~mongo_catalog_names</span>
 <span class="sd">    ~default_catalog</span>
 <span class="sd">    ~files_here</span>
+<span class="sd">    ~find_running_run</span>
 <span class="sd">    ~DatabaseExperiment</span>
 <span class="sd">    ~DatabaseRun</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -635,6 +646,10 @@
 <span class="c1"># Masters built in memory and kept, newest use last (~0.4 MB each).</span>
 <span class="n">IMAGE_CACHE_SIZE</span> <span class="o">=</span> <span class="mi">64</span>
 <span class="n">_IMAGES</span><span class="p">:</span> <span class="s2">"OrderedDict[str, bytes]"</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
+<span class="c1"># A run without a stop document is taken for one still going only if it has</span>
+<span class="c1"># started, or recorded an event, within this many seconds; older, it was cut</span>
+<span class="c1"># off (the session ended without closing it) and is no longer live.</span>
+<span class="n">LIVE_STALE_S</span> <span class="o">=</span> <span class="mi">3600</span>
 
 
 <span class="c1"># -- Which database, and whether it is needed ---------------------------------</span>
@@ -738,6 +753,10 @@
 <span class="sd">    primary stream: the first and last event's data (``first``, ``last``),</span>
 <span class="sd">    the number of events (``n``) and the scaler clocks' readings</span>
 <span class="sd">    (``clocks``: name -&gt; values).</span>
+
+<span class="sd">    Without a stop document the run is still going (``running``): each</span>
+<span class="sd">    :meth:`refresh` reads what it has added and rebuilds its master, and the</span>
+<span class="sd">    scan info and the master are those of the run so far.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">db</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">summary</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -748,6 +767,17 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">uid</span> <span class="o">=</span> <span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">master_path</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_info_of</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># A running run, once refreshed: what has been read of it</span>
+        <span class="c1"># (self._docs) and what was made of that (self._live: the master's</span>
+        <span class="c1"># bytes, the summary and the events per stream).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_docs</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_live</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">running</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the run has not ended (as last read)."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop</span> <span class="ow">is</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="DatabaseRun.metadata_text">
 <a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.DatabaseRun.metadata_text">[docs]</a>
@@ -764,18 +794,23 @@
 <span class="sd">        master, from the documents: the metadata parsed as the file's is,</span>
 <span class="sd">        the points recorded from the stop document, and the motors' travel</span>
 <span class="sd">        and the dwell from the listing aggregation."""</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">live</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_live</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info_of</span> <span class="ow">is</span> <span class="n">live</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info</span>
+        <span class="k">if</span> <span class="n">live</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">summary</span><span class="p">,</span> <span class="n">events</span> <span class="o">=</span> <span class="n">live</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">],</span> <span class="n">live</span><span class="p">[</span><span class="s2">"counts"</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">summary</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span>
+            <span class="n">events</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stop</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_events"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="n">info</span> <span class="o">=</span> <span class="n">blank_scan_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="n">fill_scan_info_metadata</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata_text</span><span class="p">)</span>
         <span class="c1"># plan_args is not read for the listing; see LISTING_FIELDS.</span>
-        <span class="n">events</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stop</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_events"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="n">info</span><span class="p">[</span><span class="s2">"recorded"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
             <span class="n">events</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">DICHRO_STREAM</span><span class="p">)</span> <span class="ow">or</span> <span class="n">events</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">PRIMARY_STREAM</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span>
         <span class="p">)</span>
-        <span class="n">first</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"first"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-        <span class="n">last</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"first"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">last</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">motor</span> <span class="ow">in</span> <span class="n">info</span><span class="p">[</span><span class="s2">"motors"</span><span class="p">]:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">info</span><span class="p">[</span><span class="s2">"ranges"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
@@ -783,14 +818,14 @@
                 <span class="p">)</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
                 <span class="k">continue</span>
-        <span class="n">clocks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clocks"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">clocks</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"clocks"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="k">if</span> <span class="n">clocks</span><span class="p">:</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"count_time"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dwell_time</span><span class="p">(</span><span class="n">clocks</span><span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">clocks</span><span class="p">)[</span><span class="mi">0</span><span class="p">]])</span>
-        <span class="n">stamps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stamps"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">stamps</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stamps"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="k">if</span> <span class="n">stamps</span><span class="p">:</span>
             <span class="n">t0</span> <span class="o">=</span> <span class="n">stamps</span><span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">stamps</span><span class="p">)[</span><span class="mi">0</span><span class="p">]]</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"started"</span><span class="p">]</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">t0</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()[:</span><span class="mi">19</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span> <span class="o">=</span> <span class="n">info</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_info</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_info_of</span> <span class="o">=</span> <span class="n">info</span><span class="p">,</span> <span class="n">live</span>
         <span class="k">return</span> <span class="n">info</span></div>
 
 
@@ -798,7 +833,13 @@
 <a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.DatabaseRun.open">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">open</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""The run's master, built in memory from its documents the first</span>
-<span class="sd">        time (see :class:`_MasterBuilder`), as an open read-only h5py file."""</span>
+<span class="sd">        time (see :class:`_MasterBuilder`), as an open read-only h5py file.</span>
+<span class="sd">        A running run's is the run so far, as last refreshed."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_live</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">running</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">refresh</span><span class="p">()</span>
+        <span class="n">live</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_live</span>
+        <span class="k">if</span> <span class="n">live</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">live</span><span class="p">[</span><span class="s2">"image"</span><span class="p">]),</span> <span class="s2">"r"</span><span class="p">)</span>
         <span class="n">image</span> <span class="o">=</span> <span class="n">_IMAGES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">image</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">image</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build</span><span class="p">()</span>
@@ -809,6 +850,102 @@
             <span class="n">_IMAGES</span><span class="o">.</span><span class="n">move_to_end</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">image</span><span class="p">),</span> <span class="s2">"r"</span><span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="DatabaseRun.refresh">
+<a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.DatabaseRun.refresh">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read what a running run has added since the last call -- its new</span>
+<span class="sd">        events, new streams, and its stop document once it has ended -- and</span>
+<span class="sd">        rebuild its master from all of it. Returns whether anything changed.</span>
+
+<span class="sd">        Only the events newer than the last one read are fetched (the</span>
+<span class="sd">        database indexes events by descriptor and time), so a refresh costs</span>
+<span class="sd">        a few ms plus the build, ~0.2 s.</span>
+<span class="sd">        """</span>
+        <span class="n">db</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_docs</span>
+        <span class="k">if</span> <span class="n">docs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">db</span><span class="p">[</span><span class="s2">"run_start"</span><span class="p">]</span><span class="o">.</span><span class="n">find_one</span><span class="p">({</span><span class="s2">"uid"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+            <span class="n">docs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"start"</span><span class="p">:</span> <span class="n">start</span><span class="p">,</span> <span class="s2">"events"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"seen"</span><span class="p">:</span> <span class="nb">set</span><span class="p">(),</span> <span class="s2">"last"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+        <span class="c1"># The stop document first: events are all written before it, so</span>
+        <span class="c1"># those read after it are the run's last.</span>
+        <span class="n">stop</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop</span>
+        <span class="k">if</span> <span class="n">stop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">stop</span> <span class="o">=</span> <span class="n">db</span><span class="p">[</span><span class="s2">"run_stop"</span><span class="p">]</span><span class="o">.</span><span class="n">find_one</span><span class="p">({</span><span class="s2">"run_start"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+        <span class="n">descriptors</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+            <span class="n">db</span><span class="p">[</span><span class="s2">"event_descriptor"</span><span class="p">]</span>
+            <span class="o">.</span><span class="n">find</span><span class="p">({</span><span class="s2">"run_start"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+            <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"time"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"descriptor"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$in"</span><span class="p">:</span> <span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">]}}</span>
+        <span class="k">if</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"last"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">query</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"$and"</span><span class="p">:</span> <span class="p">[</span><span class="n">query</span><span class="p">,</span> <span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$gte"</span><span class="p">:</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"last"</span><span class="p">]}}]}</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">e</span>
+            <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">db</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"time"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"seen"</span><span class="p">]</span>
+        <span class="p">]</span>
+        <span class="n">unchanged</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_live</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">new</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">descriptors</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">docs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"descriptors"</span><span class="p">,</span> <span class="p">()))</span>
+            <span class="ow">and</span> <span class="p">(</span><span class="n">stop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_docs</span> <span class="o">=</span> <span class="n">docs</span>
+        <span class="k">if</span> <span class="n">unchanged</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">docs</span><span class="p">[</span><span class="s2">"descriptors"</span><span class="p">]</span> <span class="o">=</span> <span class="n">descriptors</span>
+        <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+        <span class="n">docs</span><span class="p">[</span><span class="s2">"seen"</span><span class="p">]</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">new</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]:</span>
+            <span class="n">docs</span><span class="p">[</span><span class="s2">"last"</span><span class="p">]</span> <span class="o">=</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"time"</span><span class="p">]</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">d</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]:</span> <span class="n">d</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">}</span>
+        <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]:</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s2">"descriptor"</span><span class="p">])</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">primary</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span> <span class="k">if</span> <span class="n">d</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="n">PRIMARY_STREAM</span><span class="p">),</span> <span class="kc">None</span>
+        <span class="p">)</span>
+        <span class="n">live</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"image"</span><span class="p">:</span> <span class="n">_build_image</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
+                <span class="n">docs</span><span class="p">[</span><span class="s2">"start"</span><span class="p">],</span>
+                <span class="n">descriptors</span><span class="p">,</span>
+                <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">],</span>
+                <span class="n">stop</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stand_in_stop</span><span class="p">(),</span>
+            <span class="p">),</span>
+            <span class="s2">"summary"</span><span class="p">:</span> <span class="n">_summary_of</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">[</span><span class="s2">"events"</span><span class="p">]</span> <span class="k">if</span> <span class="n">e</span><span class="p">[</span><span class="s2">"descriptor"</span><span class="p">]</span> <span class="o">==</span> <span class="n">primary</span><span class="p">]</span>
+            <span class="p">),</span>
+            <span class="s2">"counts"</span><span class="p">:</span> <span class="n">counts</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="c1"># One assignment each, so a reader in another thread sees the run</span>
+        <span class="c1"># before or after, never half of it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_live</span> <span class="o">=</span> <span class="n">live</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stop</span> <span class="o">=</span> <span class="n">stop</span>
+        <span class="k">return</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="DatabaseRun.last_activity">
+<a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.DatabaseRun.last_activity">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">last_activity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""When the run last recorded something, as far as read: its last</span>
+<span class="sd">        event, else its start (epoch seconds)."""</span>
+        <span class="n">docs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_docs</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">return</span> <span class="n">docs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last"</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)</span> <span class="ow">or</span> <span class="mf">0.0</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stand_in_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""What the writer is given for a stop document while there is none."""</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"uid"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="s2">"run_start"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">uid</span><span class="p">,</span>
+            <span class="s2">"time"</span><span class="p">:</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
+            <span class="s2">"exit_status"</span><span class="p">:</span> <span class="s2">"running"</span><span class="p">,</span>
+            <span class="s2">"reason"</span><span class="p">:</span> <span class="s2">"still running"</span><span class="p">,</span>
+            <span class="s2">"num_events"</span><span class="p">:</span> <span class="p">{},</span>
+        <span class="p">}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_build</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
         <span class="n">db</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db</span>
@@ -826,15 +963,99 @@
             <span class="p">)</span>
             <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"time"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="n">buffer</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>
-        <span class="n">builder</span> <span class="o">=</span> <span class="n">_MasterBuilder</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
-        <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"start"</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">:</span>
-            <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"descriptor"</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
-            <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"event"</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
-        <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"stop"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">buffer</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span></div>
+        <span class="k">return</span> <span class="n">_build_image</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">descriptors</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_image</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">descriptors</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">stop</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A master built in memory from a run's documents (its file's bytes)."""</span>
+    <span class="n">buffer</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>
+    <span class="n">builder</span> <span class="o">=</span> <span class="n">_MasterBuilder</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"start"</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">:</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"descriptor"</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"event"</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">receiver</span><span class="p">(</span><span class="s2">"stop"</span><span class="p">,</span> <span class="n">stop</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">buffer</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_summary_of</span><span class="p">(</span><span class="n">events</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What the listing aggregation (:func:`_summary_pipeline`) gives for a</span>
+<span class="sd">    primary stream, from its events at hand."""</span>
+    <span class="n">events</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_num"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">events</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">events</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"data"</span><span class="p">]</span>
+    <span class="n">clock</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">CLOCK_PATTERN</span><span class="p">)</span>
+    <span class="n">clocks</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">event</span><span class="p">[</span><span class="s2">"data"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">clock</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+                <span class="n">clocks</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"first"</span><span class="p">:</span> <span class="n">first</span><span class="p">,</span>
+        <span class="s2">"last"</span><span class="p">:</span> <span class="n">events</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"data"</span><span class="p">],</span>
+        <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">),</span>
+        <span class="s2">"clocks"</span><span class="p">:</span> <span class="n">clocks</span><span class="p">,</span>
+        <span class="s2">"stamps"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">events</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"timestamps"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">first</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_same_folder</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">b</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+
+<div class="viewcode-block" id="find_running_run">
+<a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.find_running_run">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">find_running_run</span><span class="p">(</span><span class="n">coll</span><span class="p">,</span> <span class="n">db</span><span class="p">,</span> <span class="n">folder</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The run going on now, if its master belongs in ``folder``.</span>
+
+<span class="sd">    ``coll`` is a catalog's run-start collection and ``db`` its database</span>
+<span class="sd">    (``_run_start_collection(cat)``, ``cat._metadatastore_db``). The newest</span>
+<span class="sd">    run of the catalog is taken -- runs follow one another, so only it can</span>
+<span class="sd">    be going -- if it has no stop document, has started or recorded an</span>
+<span class="sd">    event within :data:`LIVE_STALE_S`, and its master is to be written to</span>
+<span class="sd">    ``folder`` (the same path, or the same folder reached another way). Its</span>
+<span class="sd">    ``path`` is then put in ``folder``, as that folder is listed.</span>
+<span class="sd">    """</span>
+    <span class="n">projection</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">LISTING_FIELDS</span><span class="p">}}</span>
+    <span class="n">newest</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">coll</span><span class="o">.</span><span class="n">find</span><span class="p">({},</span> <span class="n">projection</span><span class="p">)</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"time"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">newest</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">newest</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">db</span><span class="p">[</span><span class="s2">"run_stop"</span><span class="p">]</span><span class="o">.</span><span class="n">find_one</span><span class="p">({</span><span class="s2">"run_start"</span><span class="p">:</span> <span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">master_path</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_folder</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">folder</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="p">(</span><span class="n">start</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">LIVE_STALE_S</span><span class="p">:</span>
+        <span class="n">descriptors</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">d</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">db</span><span class="p">[</span><span class="s2">"event_descriptor"</span><span class="p">]</span><span class="o">.</span><span class="n">find</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"run_start"</span><span class="p">:</span> <span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"uid"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+        <span class="n">latest</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+            <span class="n">db</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span>
+            <span class="o">.</span><span class="n">find</span><span class="p">({</span><span class="s2">"descriptor"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$in"</span><span class="p">:</span> <span class="n">descriptors</span><span class="p">}},</span> <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"time"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+            <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"time"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">latest</span> <span class="ow">or</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">latest</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"time"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">LIVE_STALE_S</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">run</span> <span class="o">=</span> <span class="n">DatabaseRun</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">run</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span>
+    <span class="k">return</span> <span class="n">run</span></div>
 
 
 
@@ -1035,9 +1256,10 @@
 <a class="viewcode-back" href="../../api/polartools/db_scans/index.html#polartools.db_scans.DatabaseExperiment.update">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Read the runs not read yet: ``(runs, running)``, the new</span>
-<span class="sd">        :class:`DatabaseRun` objects, oldest first, and whether the newest</span>
-<span class="sd">        run is still going (it is read once it has ended). A run that ended</span>
-<span class="sd">        without a point is left out, as no master is written for it."""</span>
+<span class="sd">        :class:`DatabaseRun` objects, oldest first, and the newest run if it</span>
+<span class="sd">        is still going (None if not; it is among ``runs`` once it has ended).</span>
+<span class="sd">        A run that ended without a point is left out, as no master is</span>
+<span class="sd">        written for it."""</span>
         <span class="n">query</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_query</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_since</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">query</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"$and"</span><span class="p">:</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_query</span><span class="p">,</span> <span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$gte"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_since</span><span class="p">}}]}</span>
@@ -1048,7 +1270,7 @@
             <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">known</span>
         <span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">starts</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">[],</span> <span class="kc">False</span>
+            <span class="k">return</span> <span class="p">[],</span> <span class="kc">None</span>
         <span class="n">uids</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">starts</span><span class="p">]</span>
         <span class="n">stops</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">d</span><span class="p">[</span><span class="s2">"run_start"</span><span class="p">]:</span> <span class="n">d</span>
@@ -1066,7 +1288,7 @@
         <span class="n">summaries</span> <span class="o">=</span> <span class="n">_summaries</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_db</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">primary</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
 
         <span class="n">runs</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">running</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">running</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
             <span class="n">stop</span> <span class="o">=</span> <span class="n">stops</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">])</span>
             <span class="k">if</span> <span class="n">stop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1074,7 +1296,7 @@
                     <span class="c1"># Runs follow one another: only the newest can still be</span>
                     <span class="c1"># going. Look again from it; an older run without an end</span>
                     <span class="c1"># was cut off and never gets a master.</span>
-                    <span class="n">running</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="n">running</span> <span class="o">=</span> <span class="n">DatabaseRun</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_db</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_since</span> <span class="o">=</span> <span class="n">start</span><span class="p">[</span><span class="s2">"time"</span><span class="p">]</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">known</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">])</span>
@@ -1084,7 +1306,7 @@
                 <span class="k">continue</span>
             <span class="n">summary</span> <span class="o">=</span> <span class="n">summaries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">primary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">start</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]))</span>
             <span class="n">runs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">DatabaseRun</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_db</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">stop</span><span class="p">,</span> <span class="n">summary</span><span class="p">))</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">running</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">running</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_since</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"time"</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">runs</span><span class="p">,</span> <span class="n">running</span></div>
 

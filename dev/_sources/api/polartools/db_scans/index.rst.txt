@@ -28,6 +28,14 @@ polartools.db_scans
      path, they are looked for where they really are: found where that folder
      is mounted, absent where it is not.
 
+   A run still going is read the same way, live: :func:`find_running_run`
+   finds it (the newest run of the catalog, if it has not ended and its master
+   belongs in the folder being browsed), and :meth:`DatabaseRun.refresh` reads
+   the events it has added since the last call and rebuilds its master in
+   memory -- the browser registers it with
+   :func:`~polartools.master_file.register_live_run`, its file not being
+   written until the run ends.
+
    The documents are read straight from the MongoDB collections rather than
    through databroker's ``run.documents()``, which spends ~0.35 s a run on
    overhead where the reads themselves take a few ms.
@@ -36,6 +44,7 @@ polartools.db_scans
        ~mongo_catalog_names
        ~default_catalog
        ~files_here
+       ~find_running_run
        ~DatabaseExperiment
        ~DatabaseRun
 
@@ -51,6 +60,7 @@ Attributes
    polartools.db_scans.MASTER_SUFFIX
    polartools.db_scans.LISTING_FIELDS
    polartools.db_scans.IMAGE_CACHE_SIZE
+   polartools.db_scans.LIVE_STALE_S
    polartools.db_scans.CLOCK_PATTERN
 
 
@@ -73,6 +83,7 @@ Functions
    polartools.db_scans.files_here
    polartools.db_scans.master_path
    polartools.db_scans.metadata_text
+   polartools.db_scans.find_running_run
 
 
 Module Contents
@@ -88,6 +99,10 @@ Module Contents
 
 .. py:data:: IMAGE_CACHE_SIZE
    :value: 64
+
+
+.. py:data:: LIVE_STALE_S
+   :value: 3600
 
 
 .. py:function:: mongo_catalog_names()
@@ -225,6 +240,10 @@ Module Contents
    the number of events (``n``) and the scaler clocks' readings
    (``clocks``: name -> values).
 
+   Without a stop document the run is still going (``running``): each
+   :meth:`refresh` reads what it has added and rebuilds its master, and the
+   scan info and the master are those of the run so far.
+
 
 
 
@@ -255,6 +274,32 @@ Module Contents
 
 
    .. py:attribute:: path
+
+
+   .. py:property:: running
+      :type: bool
+
+
+      
+      Whether the run has not ended (as last read).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
 
 
    .. py:method:: metadata_text(key: str) -> str
@@ -292,6 +337,7 @@ Module Contents
       
       The run's master, built in memory from its documents the first
       time (see :class:`_MasterBuilder`), as an open read-only h5py file.
+      A running run's is the run so far, as last refreshed.
 
 
 
@@ -311,6 +357,90 @@ Module Contents
       ..
           !! processed by numpydoc !!
 
+
+   .. py:method:: refresh() -> bool
+
+      
+      Read what a running run has added since the last call -- its new
+      events, new streams, and its stop document once it has ended -- and
+      rebuild its master from all of it. Returns whether anything changed.
+
+      Only the events newer than the last one read are fetched (the
+      database indexes events by descriptor and time), so a refresh costs
+      a few ms plus the build, ~0.2 s.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+   .. py:method:: last_activity() -> float
+
+      
+      When the run last recorded something, as far as read: its last
+      event, else its start (epoch seconds).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+.. py:function:: find_running_run(coll, db, folder)
+
+   
+   The run going on now, if its master belongs in ``folder``.
+
+   ``coll`` is a catalog's run-start collection and ``db`` its database
+   (``_run_start_collection(cat)``, ``cat._metadatastore_db``). The newest
+   run of the catalog is taken -- runs follow one another, so only it can
+   be going -- if it has no stop document, has started or recorded an
+   event within :data:`LIVE_STALE_S`, and its master is to be written to
+   ``folder`` (the same path, or the same folder reached another way). Its
+   ``path`` is then put in ``folder``, as that folder is listed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
 
 .. py:data:: CLOCK_PATTERN
    :value: '^scaler.*_time$'
@@ -359,9 +489,10 @@ Module Contents
 
       
       Read the runs not read yet: ``(runs, running)``, the new
-      :class:`DatabaseRun` objects, oldest first, and whether the newest
-      run is still going (it is read once it has ended). A run that ended
-      without a point is left out, as no master is written for it.
+      :class:`DatabaseRun` objects, oldest first, and the newest run if it
+      is still going (None if not; it is among ``runs`` once it has ended).
+      A run that ended without a point is left out, as no master is
+      written for it.
 
 
 

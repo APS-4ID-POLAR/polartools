@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../../../_static/documentation_options.js?v=18dd7bd0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  <meta name="docsearch:version" content="0.7.0.post95+g854b3d64c" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -628,6 +628,13 @@ paths, recorded relative to the master. As a run keeps its master’s real
 path, they are looked for where they really are: found where that folder
 is mounted, absent where it is not.</p></li>
 </ul>
+<p>A run still going is read the same way, live: <a class="reference internal" href="#polartools.db_scans.find_running_run" title="polartools.db_scans.find_running_run"><code class="xref py py-func docutils literal notranslate"><span class="pre">find_running_run()</span></code></a>
+finds it (the newest run of the catalog, if it has not ended and its master
+belongs in the folder being browsed), and <a class="reference internal" href="#polartools.db_scans.DatabaseRun.refresh" title="polartools.db_scans.DatabaseRun.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DatabaseRun.refresh()</span></code></a> reads
+the events it has added since the last call and rebuilds its master in
+memory – the browser registers it with
+<a class="reference internal" href="../master_file/index.html#polartools.master_file.register_live_run" title="polartools.master_file.register_live_run"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_live_run()</span></code></a>, its file not being
+written until the run ends.</p>
 <p>The documents are read straight from the MongoDB collections rather than
 through databroker’s <code class="docutils literal notranslate"><span class="pre">run.documents()</span></code>, which spends ~0.35 s a run on
 overhead where the reads themselves take a few ms.</p>
@@ -642,10 +649,13 @@ overhead where the reads themselves take a few ms.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.files_here" title="polartools.db_scans.files_here"><code class="xref py py-obj docutils literal notranslate"><span class="pre">files_here</span></code></a>(experiment_path)</p></td>
 <td><p>Whether this computer sees the experiment's master files: its folder exists and holds at least one <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseExperiment" title="polartools.db_scans.DatabaseExperiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a>(cat, folder)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.find_running_run" title="polartools.db_scans.find_running_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_running_run</span></code></a>(coll, db, folder)</p></td>
+<td><p>The run going on now, if its master belongs in <code class="docutils literal notranslate"><span class="pre">folder</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseExperiment" title="polartools.db_scans.DatabaseExperiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a>(cat, folder)</p></td>
 <td><p>The runs of one experiment, read from the database and registered with <a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a> under their masters' paths.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a>(db, start, stop[, summary])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a>(db, start, stop[, summary])</p></td>
 <td><p>One run of the database, standing in for its master file.</p></td>
 </tr>
 </tbody>
@@ -664,7 +674,10 @@ overhead where the reads themselves take a few ms.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.IMAGE_CACHE_SIZE" title="polartools.db_scans.IMAGE_CACHE_SIZE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IMAGE_CACHE_SIZE</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.CLOCK_PATTERN" title="polartools.db_scans.CLOCK_PATTERN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOCK_PATTERN</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.LIVE_STALE_S" title="polartools.db_scans.LIVE_STALE_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LIVE_STALE_S</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.CLOCK_PATTERN" title="polartools.db_scans.CLOCK_PATTERN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOCK_PATTERN</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -704,6 +717,9 @@ overhead where the reads themselves take a few ms.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.metadata_text" title="polartools.db_scans.metadata_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">metadata_text</span></code></a>(value) → str</p></td>
 <td><p>A run-start value as a master's metadata holds it (NXWriter's</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.find_running_run" title="polartools.db_scans.find_running_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_running_run</span></code></a>(coll, db, folder)</p></td>
+<td><p>The run going on now, if its master belongs in <code class="docutils literal notranslate"><span class="pre">folder</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -723,6 +739,11 @@ overhead where the reads themselves take a few ms.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="polartools.db_scans.IMAGE_CACHE_SIZE">
 <span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">IMAGE_CACHE_SIZE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">64</span></span><a class="headerlink" href="#polartools.db_scans.IMAGE_CACHE_SIZE" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.db_scans.LIVE_STALE_S">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">LIVE_STALE_S</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3600</span></span><a class="headerlink" href="#polartools.db_scans.LIVE_STALE_S" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -773,6 +794,9 @@ the stop document, <code class="docutils literal notranslate"><span class="pre">
 primary stream: the first and last event’s data (<code class="docutils literal notranslate"><span class="pre">first</span></code>, <code class="docutils literal notranslate"><span class="pre">last</span></code>),
 the number of events (<code class="docutils literal notranslate"><span class="pre">n</span></code>) and the scaler clocks’ readings
 (<code class="docutils literal notranslate"><span class="pre">clocks</span></code>: name -&gt; values).</p>
+<p>Without a stop document the run is still going (<code class="docutils literal notranslate"><span class="pre">running</span></code>): each
+<a class="reference internal" href="#polartools.db_scans.DatabaseRun.refresh" title="polartools.db_scans.DatabaseRun.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> reads what it has added and rebuilds its master, and the
+scan info and the master are those of the run so far.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.start">
 <span class="sig-name descname"><span class="pre">start</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.start" title="Link to this definition">#</a></dt>
@@ -798,6 +822,12 @@ the number of events (<code class="docutils literal notranslate"><span class="pr
 <span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.path" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.running">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">running</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.running" title="Link to this definition">#</a></dt>
+<dd><p>Whether the run has not ended (as last read).</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.metadata_text">
 <span class="sig-name descname"><span class="pre">metadata_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.metadata_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.metadata_text" title="Link to this definition">#</a></dt>
@@ -816,9 +846,41 @@ and the dwell from the listing aggregation.</p>
 <dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.open">
 <span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.open" title="Link to this definition">#</a></dt>
 <dd><p>The run’s master, built in memory from its documents the first
-time (see <code class="xref py py-class docutils literal notranslate"><span class="pre">_MasterBuilder</span></code>), as an open read-only h5py file.</p>
+time (see <code class="xref py py-class docutils literal notranslate"><span class="pre">_MasterBuilder</span></code>), as an open read-only h5py file.
+A running run’s is the run so far, as last refreshed.</p>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.refresh">
+<span class="sig-name descname"><span class="pre">refresh</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.refresh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.refresh" title="Link to this definition">#</a></dt>
+<dd><p>Read what a running run has added since the last call – its new
+events, new streams, and its stop document once it has ended – and
+rebuild its master from all of it. Returns whether anything changed.</p>
+<p>Only the events newer than the last one read are fetched (the
+database indexes events by descriptor and time), so a refresh costs
+a few ms plus the build, ~0.2 s.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.last_activity">
+<span class="sig-name descname"><span class="pre">last_activity</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.last_activity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.last_activity" title="Link to this definition">#</a></dt>
+<dd><p>When the run last recorded something, as far as read: its last
+event, else its start (epoch seconds).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.find_running_run">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">find_running_run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coll</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#find_running_run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.find_running_run" title="Link to this definition">#</a></dt>
+<dd><p>The run going on now, if its master belongs in <code class="docutils literal notranslate"><span class="pre">folder</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">coll</span></code> is a catalog’s run-start collection and <code class="docutils literal notranslate"><span class="pre">db</span></code> its database
+(<code class="docutils literal notranslate"><span class="pre">_run_start_collection(cat)</span></code>, <code class="docutils literal notranslate"><span class="pre">cat._metadatastore_db</span></code>). The newest
+run of the catalog is taken – runs follow one another, so only it can
+be going – if it has no stop document, has started or recorded an
+event within <a class="reference internal" href="#polartools.db_scans.LIVE_STALE_S" title="polartools.db_scans.LIVE_STALE_S"><code class="xref py py-data docutils literal notranslate"><span class="pre">LIVE_STALE_S</span></code></a>, and its master is to be written to
+<code class="docutils literal notranslate"><span class="pre">folder</span></code> (the same path, or the same folder reached another way). Its
+<code class="docutils literal notranslate"><span class="pre">path</span></code> is then put in <code class="docutils literal notranslate"><span class="pre">folder</span></code>, as that folder is listed.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -852,9 +914,10 @@ run in a thread and the registering where the registry is read.</p>
 <dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment.update">
 <span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseExperiment.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment.update" title="Link to this definition">#</a></dt>
 <dd><p>Read the runs not read yet: <code class="docutils literal notranslate"><span class="pre">(runs,</span> <span class="pre">running)</span></code>, the new
-<a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-class docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a> objects, oldest first, and whether the newest
-run is still going (it is read once it has ended). A run that ended
-without a point is left out, as no master is written for it.</p>
+<a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-class docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a> objects, oldest first, and the newest run if it
+is still going (None if not; it is among <code class="docutils literal notranslate"><span class="pre">runs</span></code> once it has ended).
+A run that ended without a point is left out, as no master is
+written for it.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -923,6 +986,7 @@ without a point is left out, as no master is written for it.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.MASTER_SUFFIX"><code class="docutils literal notranslate"><span class="pre">MASTER_SUFFIX</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.LISTING_FIELDS"><code class="docutils literal notranslate"><span class="pre">LISTING_FIELDS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.IMAGE_CACHE_SIZE"><code class="docutils literal notranslate"><span class="pre">IMAGE_CACHE_SIZE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.LIVE_STALE_S"><code class="docutils literal notranslate"><span class="pre">LIVE_STALE_S</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.mongo_catalog_names"><code class="docutils literal notranslate"><span class="pre">mongo_catalog_names()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.default_catalog"><code class="docutils literal notranslate"><span class="pre">default_catalog()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.files_here"><code class="docutils literal notranslate"><span class="pre">files_here()</span></code></a></li>
@@ -934,11 +998,15 @@ without a point is left out, as no master is written for it.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.summary"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.summary</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.uid"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.uid</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.path"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.path</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.running"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.running</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.metadata_text"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.metadata_text()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.scan_info"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.scan_info()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.open"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.open()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.refresh"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.refresh()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.last_activity"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.last_activity()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.find_running_run"><code class="docutils literal notranslate"><span class="pre">find_running_run()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.CLOCK_PATTERN"><code class="docutils literal notranslate"><span class="pre">CLOCK_PATTERN</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment.folder"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment.folder</span></code></a></li>
