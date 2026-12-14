@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -35,12 +35,12 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=2c3a1bc7"></script>
+    <script src="../../_static/documentation_options.js?v=3ab2006a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post20+g7a87f9df4" />
+  <meta name="docsearch:version" content="0.7.0.post89+g87f3c7b49" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -579,15 +579,18 @@
 <span class="c1"># Copyright (c) 2020-2021, UChicago Argonne, LLC.</span>
 <span class="c1"># See LICENSE file for details.</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span><span class="p">,</span> <span class="n">is_Bluesky_specfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">,</span> <span class="n">load_table</span><span class="p">,</span> <span class="n">is_Bluesky_specfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.master_file</span><span class="w"> </span><span class="kn">import</span> <span class="n">stream_fields</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan_analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">mean_and_error</span><span class="p">,</span> <span class="n">raw_absorption</span><span class="p">,</span> <span class="n">reduce_defaults</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">interp1d</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spec2nexus.spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpecDataFile</span><span class="p">,</span> <span class="n">SpecDataFileNotFound</span><span class="p">,</span> <span class="n">NotASpecDataFile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._larch</span><span class="w"> </span><span class="kn">import</span> <span class="n">finde0</span><span class="p">,</span> <span class="n">index_nearest</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xraydb</span><span class="w"> </span><span class="kn">import</span> <span class="n">xray_line</span><span class="p">,</span> <span class="n">xray_edge</span><span class="p">,</span> <span class="n">material_mu</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">lmfit.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">PolynomialModel</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span><span class="p">,</span> <span class="n">catch_warnings</span><span class="p">,</span> <span class="n">simplefilter</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn</span>
 
 <span class="n">_spec_default_cols</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">positioner</span><span class="o">=</span><span class="s2">"Energy"</span><span class="p">,</span>
@@ -600,8 +603,8 @@
 
 <span class="n">_bluesky_default_cols</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">positioner</span><span class="o">=</span><span class="s2">"energy"</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"4idhI0"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"4idhI"</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="s2">"hI1"</span><span class="p">,</span>
+    <span class="n">monitor</span><span class="o">=</span><span class="s2">"hI0"</span><span class="p">,</span>
     <span class="n">dc_col</span><span class="o">=</span><span class="s2">"LockDC"</span><span class="p">,</span>
     <span class="n">ac_col</span><span class="o">=</span><span class="s2">"LockAC"</span><span class="p">,</span>
     <span class="n">acoff_col</span><span class="o">=</span><span class="s2">"LockACoff"</span><span class="p">,</span>
@@ -614,6 +617,44 @@
     <span class="k">return</span> <span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">],)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="drop_nonfinite">
+<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.drop_nonfinite">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">drop_nonfinite</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="n">ys</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Drop the points where any column is NaN or infinite, then sort by *x*.</span>
+
+<span class="sd">    The ``load_multi_*`` loaders average repeated scans with ``nanmean``, so a</span>
+<span class="sd">    point that is bad in every scan (or in the only scan) is still NaN, and</span>
+<span class="sd">    the lmfit fits in :func:`normalize_absorption` refuse NaN.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    x : iterable</span>
+<span class="sd">        Column to sort by, usually the energy.</span>
+<span class="sd">    *ys : iterable</span>
+<span class="sd">        Columns of the same length, kept in step with *x*.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    x, *ys : numpy.ndarray</span>
+<span class="sd">        The finite points, sorted by *x*.</span>
+<span class="sd">    dropped : int</span>
+<span class="sd">        How many points were dropped.</span>
+<span class="sd">    """</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">]</span>
+    <span class="n">good</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">:</span>
+        <span class="n">good</span> <span class="o">&amp;=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">good</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">x</span><span class="p">[</span><span class="n">good</span><span class="p">][</span><span class="n">order</span><span class="p">],</span>
+        <span class="o">*</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">good</span><span class="p">][</span><span class="n">order</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">),</span>
+        <span class="nb">int</span><span class="p">((</span><span class="o">~</span><span class="n">good</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+    <span class="p">)</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_mean_over_scans</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Average stacked scans (axis 0), skipping non-finite points.</span>
@@ -624,21 +665,84 @@
 <span class="sd">    interpolation onto the common grid) are skipped the same way. A point with</span>
 <span class="sd">    no finite value in any scan stays NaN.</span>
 
-<span class="sd">    Returns the mean and the error of the mean. The error is NaN where fewer</span>
-<span class="sd">    than two scans are finite: one value carries no spread to estimate it</span>
-<span class="sd">    from, and a zero there would read as a perfectly known point.</span>
+<span class="sd">    Returns the mean and the standard error of the mean (sample standard</span>
+<span class="sd">    deviation, ``ddof=1``). The error is NaN where fewer than two scans are</span>
+<span class="sd">    finite: one value carries no spread to estimate it from, and a zero there</span>
+<span class="sd">    would read as a perfectly known point. The arithmetic is</span>
+<span class="sd">    :func:`polartools.scan_analysis.mean_and_error`, which the scan viewer</span>
+<span class="sd">    averages with too.</span>
 <span class="sd">    """</span>
-    <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="n">count</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="k">with</span> <span class="n">catch_warnings</span><span class="p">():</span>
-        <span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="ne">RuntimeWarning</span><span class="p">)</span>  <span class="c1"># all-NaN columns</span>
-        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanstd</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
-    <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">count</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">mean</span><span class="p">,</span> <span class="n">error</span>
+    <span class="k">return</span> <span class="n">mean_and_error</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_multi</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="n">return_mean</span><span class="p">,</span> <span class="n">load_one</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Load several scans onto the first scan's energies, optionally averaged.</span>
+
+<span class="sd">    ``load_one(scan)`` returns ``(energy, signal, ...)``. Each scan is sorted</span>
+<span class="sd">    and de-duplicated in energy, and every scan after the first is linearly</span>
+<span class="sd">    interpolated onto the first scan's energies (NaN outside its range).</span>
+
+<span class="sd">    Returns ``(energy, *signals)``, each signal stacked to shape</span>
+<span class="sd">    ``(len(scans), len(energy))`` (1-D for a single scan). With</span>
+<span class="sd">    ``return_mean`` the signals are averaged over scans and their errors are</span>
+<span class="sd">    appended: ``(energy, *means, *errors)``.</span>
+<span class="sd">    """</span>
+    <span class="n">energy</span><span class="p">,</span> <span class="n">stacks</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
+        <span class="n">e</span><span class="p">,</span> <span class="o">*</span><span class="n">ys</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="o">*</span><span class="n">load_one</span><span class="p">(</span><span class="n">scan</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">energy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">energy</span><span class="p">,</span> <span class="n">stacks</span> <span class="o">=</span> <span class="n">e</span><span class="p">,</span> <span class="p">[[</span><span class="n">y</span><span class="p">]</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">]</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">stack</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">stacks</span><span class="p">,</span> <span class="n">ys</span><span class="p">):</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">interp1d</span><span class="p">(</span>
+                    <span class="n">e</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span>
+                <span class="p">)(</span><span class="n">energy</span><span class="p">)</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">energy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No scans to load."</span><span class="p">)</span>
+    <span class="n">stacks</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">stacks</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">return_mean</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="o">*</span><span class="n">stacks</span><span class="p">)</span>
+    <span class="c1"># One scan goes through the same average, so its error is NaN, not 0.</span>
+    <span class="n">means</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">stacks</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="o">*</span><span class="n">means</span><span class="p">,</span> <span class="o">*</span><span class="n">errors</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_hinted_names</span><span class="p">(</span>
+    <span class="n">scan</span><span class="p">,</span>
+    <span class="n">folder</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
+    <span class="n">fname_format</span><span class="o">=</span><span class="n">HDF_DEFAULT_FNAME_FORMAT</span><span class="p">,</span>
+    <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">_</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Bluesky defaults, with the detector and monitor the scan viewer opens on.</span>
+
+<span class="sd">    Fixed names miss whenever a scan counted other channels, and the ion</span>
+<span class="sd">    chambers have been renamed before (``4idhI0`` became ``hI0``). The hints</span>
+<span class="sd">    say what each scan counted against, but</span>
+<span class="sd">    often name a channel that is dead or unrecorded, so the pair comes from</span>
+<span class="sd">    :func:`polartools.scan_analysis.reduce_defaults`: the hinted pair if it</span>
+<span class="sd">    gives a finite absorption, else the first live pair -- the same channels</span>
+<span class="sd">    the viewer picks for the same scan.</span>
+<span class="sd">    """</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">_bluesky_default_cols</span><span class="p">)</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="n">fname_format</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">scan</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span> <span class="o">=</span> <span class="n">reduce_defaults</span><span class="p">(</span>
+            <span class="n">path</span><span class="p">,</span> <span class="n">stream_fields</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"primary"</span><span class="p">),</span> <span class="n">transmission</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">names</span>
+    <span class="c1"># reduce_defaults answers one channel twice when it has nothing to go on.</span>
+    <span class="k">if</span> <span class="n">detector</span> <span class="ow">and</span> <span class="n">detector</span> <span class="o">!=</span> <span class="n">monitor</span><span class="p">:</span>
+        <span class="n">names</span><span class="p">[</span><span class="s2">"detector"</span><span class="p">],</span> <span class="n">names</span><span class="p">[</span><span class="s2">"monitor"</span><span class="p">]</span> <span class="o">=</span> <span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span>
+    <span class="k">return</span> <span class="n">names</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transmission</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
     <span class="c1"># Select default parameters</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">SpecDataFile</span><span class="p">))</span> <span class="ow">and</span> <span class="n">source</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span>
         <span class="s2">"csv"</span><span class="p">,</span>
@@ -652,8 +756,11 @@
             <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span> <span class="k">if</span> <span class="n">check</span> <span class="k">else</span> <span class="n">_spec_default_cols</span>
         <span class="k">except</span> <span class="p">(</span><span class="n">NotASpecDataFile</span><span class="p">,</span> <span class="n">SpecDataFileNotFound</span><span class="p">):</span>
             <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">source</span> <span class="o">!=</span> <span class="s2">"csv"</span> <span class="ow">and</span> <span class="n">scan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># h5/hdf5/hdf: the master file's hints name the chambers.</span>
+        <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_hinted_names</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">transmission</span><span class="o">=</span><span class="n">transmission</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># csv, h5/hdf5/hdf, or databroker — all use Bluesky column names.</span>
+        <span class="c1"># csv or databroker — Bluesky column names.</span>
         <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_bluesky_default_cols</span>
     <span class="k">return</span> <span class="n">_defaults</span>
 
@@ -684,10 +791,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission : bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
@@ -714,7 +822,7 @@
 <span class="sd">    :func:`polartools.load_data.load_table`</span>
 <span class="sd">    """</span>
 
-    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="n">transmission</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">positioner</span><span class="p">:</span>
         <span class="n">positioner</span> <span class="o">=</span> <span class="n">_defaults</span><span class="p">[</span><span class="s2">"positioner"</span><span class="p">]</span>
@@ -726,16 +834,9 @@
     <span class="c1"># Load data</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">transmission</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">]</span> <span class="o">/</span> <span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">])</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span>
-            <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-            <span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">]</span> <span class="o">/</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">])</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">table</span><span class="p">[</span><span class="n">positioner</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">raw_absorption</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">[</span><span class="n">detector</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">transmission</span>
+    <span class="p">)</span></div>
 
 
 
@@ -797,7 +898,7 @@
 <span class="sd">    :func:`polartools.load_data.load_table`</span>
 <span class="sd">    """</span>
 
-    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">_defaults</span> <span class="o">=</span> <span class="n">_select_default_names</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">scan</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">positioner</span><span class="p">:</span>
         <span class="n">positioner</span> <span class="o">=</span> <span class="n">_defaults</span><span class="p">[</span><span class="s2">"positioner"</span><span class="p">]</span>
@@ -846,9 +947,11 @@
 <span class="sd">        Bluesky. Defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. Defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. Defaults to the ion chamber 5 (for</span>
+<span class="sd">        HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
-<span class="sd">        Name of the monitor detector. Defaults to the ion chamber 4.</span>
+<span class="sd">        Name of the monitor detector. Defaults to the ion chamber 4 (for HDF5</span>
+<span class="sd">        master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor.</span>
@@ -898,21 +1001,21 @@
         <span class="n">monm</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">monitor</span> <span class="o">+</span> <span class="s2">"(-)"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
         <span class="n">detm</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">detector</span> <span class="o">+</span> <span class="s2">"(-)"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
 
-        <span class="k">if</span> <span class="n">transmission</span><span class="p">:</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monp</span> <span class="o">/</span> <span class="n">detp</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monm</span> <span class="o">/</span> <span class="n">detm</span><span class="p">))</span> <span class="o">/</span> <span class="mf">2.0</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monp</span> <span class="o">/</span> <span class="n">detp</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">monm</span> <span class="o">/</span> <span class="n">detm</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">detp</span> <span class="o">/</span> <span class="n">monp</span> <span class="o">+</span> <span class="n">detm</span> <span class="o">/</span> <span class="n">monm</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">detp</span> <span class="o">/</span> <span class="n">monp</span> <span class="o">-</span> <span class="n">detm</span> <span class="o">/</span> <span class="n">monm</span>
+        <span class="n">mup</span> <span class="o">=</span> <span class="n">raw_absorption</span><span class="p">(</span><span class="n">detp</span><span class="p">,</span> <span class="n">monp</span><span class="p">,</span> <span class="n">transmission</span><span class="p">)</span>
+        <span class="n">mum</span> <span class="o">=</span> <span class="n">raw_absorption</span><span class="p">(</span><span class="n">detm</span><span class="p">,</span> <span class="n">monm</span><span class="p">,</span> <span class="n">transmission</span><span class="p">)</span>
+        <span class="n">xanes</span> <span class="o">=</span> <span class="p">(</span><span class="n">mup</span> <span class="o">+</span> <span class="n">mum</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+        <span class="n">xmcd</span> <span class="o">=</span> <span class="n">mup</span> <span class="o">-</span> <span class="n">mum</span>
 
     <span class="k">else</span><span class="p">:</span>
         <span class="n">x0</span><span class="p">,</span> <span class="n">y0</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
             <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">monitor</span><span class="p">,</span> <span class="n">transmission</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
         <span class="p">)</span>
+        <span class="c1"># A scan stopped part way through a +--+ quadruplet leaves up to three</span>
+        <span class="c1"># rows over; they hold no complete XMCD point, so they are dropped.</span>
         <span class="n">size</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">size</span> <span class="o">//</span> <span class="mi">4</span>
 
-        <span class="n">x0</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-        <span class="n">y0</span> <span class="o">=</span> <span class="n">y0</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">x0</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[:</span> <span class="n">size</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="n">y0</span> <span class="o">=</span> <span class="n">y0</span><span class="p">[:</span> <span class="n">size</span> <span class="o">*</span> <span class="mi">4</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
 
         <span class="n">x</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">xanes</span> <span class="o">=</span> <span class="n">y0</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -952,10 +1055,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
@@ -975,62 +1079,33 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_absorption`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span> <span class="o">=</span> <span class="n">load_absorption</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">))</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_absorption</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span>
+            <span class="n">source</span><span class="p">,</span>
+            <span class="n">positioner</span><span class="p">,</span>
+            <span class="n">detector</span><span class="p">,</span>
+            <span class="n">monitor</span><span class="p">,</span>
+            <span class="n">transmission</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1064,10 +1139,11 @@
 <span class="sd">        Bluesky or SPEC. If None is passed, it defauts to the x-ray energy.</span>
 <span class="sd">    detector : string, optional</span>
 <span class="sd">        Detector to be read from this scan, again it needs to be the same name</span>
-<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5.</span>
+<span class="sd">        as in Bluesky. If None is passed, it defaults to the ion chamber 5</span>
+<span class="sd">        (for HDF5 master files, the detector the scan's hints name).</span>
 <span class="sd">    monitor : string, optional</span>
 <span class="sd">        Name of the monitor detector. If None is passed, it defaults to the ion</span>
-<span class="sd">        chamber 4.</span>
+<span class="sd">        chamber 4 (for HDF5 master files, the monitor the scan's hints name).</span>
 <span class="sd">    transmission: bool, optional</span>
 <span class="sd">        Flag to select between transmission mode -&gt; ln(monitor/detector)</span>
 <span class="sd">        or fluorescence mode -&gt; detector/monitor</span>
@@ -1087,88 +1163,40 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xmcd : numpy.array</span>
 <span class="sd">        X-ray magnetic dichroism. It has the same shape as the xanes.</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 <span class="sd">    xmcd_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray magnetic dichroism. This will only be</span>
 <span class="sd">        returned if return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_dichro`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">load_dichro</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span>
-                <span class="n">source</span><span class="p">,</span>
-                <span class="n">positioner</span><span class="p">,</span>
-                <span class="n">detector</span><span class="p">,</span>
-                <span class="n">monitor</span><span class="p">,</span>
-                <span class="n">transmission</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span>
-                <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span>
-            <span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xmcd</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xmcd_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="n">xmcd</span><span class="p">,</span> <span class="n">xmcd_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="n">xanes_std</span><span class="p">,</span> <span class="n">xmcd_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="n">energy</span><span class="p">,</span>
-                <span class="n">xanes</span><span class="p">,</span>
-                <span class="n">xmcd</span><span class="p">,</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-            <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_dichro</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span>
+            <span class="n">source</span><span class="p">,</span>
+            <span class="n">positioner</span><span class="p">,</span>
+            <span class="n">detector</span><span class="p">,</span>
+            <span class="n">monitor</span><span class="p">,</span>
+            <span class="n">transmission</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1224,76 +1252,34 @@
 <span class="sd">    energy : numpy.array</span>
 <span class="sd">        X-ray energy.</span>
 <span class="sd">    xanes : numpy.array</span>
-<span class="sd">        X-ray absorption. If return_mean = True:</span>
-<span class="sd">        xanes.shape = (len(scans), len(energy)), otherwise:</span>
+<span class="sd">        X-ray absorption. If return_mean = False and several scans are</span>
+<span class="sd">        loaded: xanes.shape = (len(scans), len(energy)), otherwise:</span>
 <span class="sd">        xanes.shape = (len(energy))</span>
 <span class="sd">    xmcd : numpy.array</span>
 <span class="sd">        X-ray magnetic dichroism. It has the same shape as the xanes.</span>
 <span class="sd">    xanes_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray absorption. This will only be returned if</span>
 <span class="sd">        return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 <span class="sd">    xmcd_std : numpy.array, optional</span>
 <span class="sd">        Error of the mean of x-ray magnetic dichroism. This will only be</span>
 <span class="sd">        returned if return_mean = True.</span>
+<span class="sd">        NaN where fewer than two scans cover a point, so always NaN for one</span>
+<span class="sd">        scan.</span>
 
 <span class="sd">    See also</span>
 <span class="sd">    --------</span>
 <span class="sd">    :func:`polartools.load_data.load_lockin`</span>
 <span class="sd">    """</span>
 
-    <span class="k">for</span> <span class="n">scan</span> <span class="ow">in</span> <span class="n">scans</span><span class="p">:</span>
-        <span class="k">if</span> <span class="s2">"energy"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">locals</span><span class="p">():</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-            <span class="p">)</span>
-            <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">load_lockin</span><span class="p">(</span>
-                <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-            <span class="p">)</span>
-            <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span> <span class="o">=</span> <span class="n">_sort_and_deduplicate</span><span class="p">(</span>
-                <span class="n">energy_tmp</span><span class="p">,</span> <span class="n">xanes_tmp</span><span class="p">,</span> <span class="n">xmcd_tmp</span>
-            <span class="p">)</span>
-            <span class="n">xanes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xanes</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xanes_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-                <span class="p">(</span>
-                    <span class="n">xmcd</span><span class="p">,</span>
-                    <span class="n">interp1d</span><span class="p">(</span>
-                        <span class="n">energy_tmp</span><span class="p">,</span>
-                        <span class="n">xmcd_tmp</span><span class="p">,</span>
-                        <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-                        <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-                        <span class="n">bounds_error</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                    <span class="p">)(</span><span class="n">energy</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">return_mean</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xanes</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">xanes</span><span class="p">,</span> <span class="n">xanes_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xanes</span><span class="p">)</span>
-            <span class="n">xmcd</span><span class="p">,</span> <span class="n">xmcd_std</span> <span class="o">=</span> <span class="n">_mean_over_scans</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="n">xanes_std</span><span class="p">,</span> <span class="n">xmcd_std</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="n">energy</span><span class="p">,</span>
-                <span class="n">xanes</span><span class="p">,</span>
-                <span class="n">xmcd</span><span class="p">,</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">xanes</span><span class="o">.</span><span class="n">size</span><span class="p">)),</span>
-            <span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">energy</span><span class="p">,</span> <span class="n">xanes</span><span class="p">,</span> <span class="n">xmcd</span></div>
+    <span class="k">return</span> <span class="n">_load_multi</span><span class="p">(</span>
+        <span class="n">scans</span><span class="p">,</span>
+        <span class="n">return_mean</span><span class="p">,</span>
+        <span class="k">lambda</span> <span class="n">scan</span><span class="p">:</span> <span class="n">load_lockin</span><span class="p">(</span>
+            <span class="n">scan</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">positioner</span><span class="p">,</span> <span class="n">dc_col</span><span class="p">,</span> <span class="n">ac_col</span><span class="p">,</span> <span class="n">acoff_col</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+        <span class="p">),</span>
+    <span class="p">)</span></div>
 
 
 
@@ -1900,6 +1886,7 @@
     <span class="n">load_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
     <span class="n">normalization_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(),</span>
     <span class="n">normalization_parameters_minus</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">lockin_factor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Process the XMCD scans of +/- magnetic fields.</span>
@@ -1928,6 +1915,11 @@
 <span class="sd">        If provided, used to normalize the "minus" data independently. When</span>
 <span class="sd">        None (default), the "minus" data is normalized with the same</span>
 <span class="sd">        parameters as the "plus" data.</span>
+<span class="sd">    lockin_factor : float, optional</span>
+<span class="sd">        Conversion factor of the lock-in XMCD signal: for</span>
+<span class="sd">        ``xmcd_kind="lockin"`` the XMCD is divided by it. Ignored for</span>
+<span class="sd">        "dichro". Defaults to 87, as the XMCD GUI uses; lock-in calls that</span>
+<span class="sd">        leave it out warn, because earlier versions did not divide at all.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1943,6 +1935,13 @@
 <span class="sd">    :func:`polartools.absorption.load_multi_dichro`</span>
 <span class="sd">    :func:`polartools.absorption.load_multi_lockin`</span>
 <span class="sd">    :func:`polartools.absorption.normalize_absorption`</span>
+<span class="sd">    :func:`polartools.absorption.normalize_xmcd`</span>
+<span class="sd">    :func:`polartools.absorption.xmcd_average`</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Points that are not finite in the averaged scans are dropped before the</span>
+<span class="sd">    normalization (see :func:`drop_nonfinite`).</span>
 <span class="sd">    """</span>
 
     <span class="k">if</span> <span class="n">xmcd_kind</span> <span class="o">==</span> <span class="s2">"dichro"</span><span class="p">:</span>
@@ -1961,15 +1960,105 @@
         <span class="k">else</span> <span class="n">normalization_parameters_minus</span>
     <span class="p">)</span>
 
-    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans_plus</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
-    <span class="n">plus</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">)</span>
-    <span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)]</span> <span class="o">/</span> <span class="n">plus</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">lockin_factor</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">xmcd_kind</span> <span class="o">==</span> <span class="s2">"lockin"</span><span class="p">:</span>
+            <span class="c1"># A notebook written before the factor existed now gets 1/87 of</span>
+            <span class="c1"># its old numbers; say so rather than change them silently.</span>
+            <span class="n">warn</span><span class="p">(</span>
+                <span class="s2">"process_xmcd now divides lock-in XMCD by lockin_factor=87 "</span>
+                <span class="s2">"by default (it used to divide by nothing). Pass "</span>
+                <span class="s2">"lockin_factor explicitly -- 1.0 for the old numbers -- to "</span>
+                <span class="s2">"silence this warning."</span><span class="p">,</span>
+                <span class="ne">UserWarning</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">lockin_factor</span> <span class="o">=</span> <span class="mf">87.0</span>
+    <span class="n">factor</span> <span class="o">=</span> <span class="n">lockin_factor</span> <span class="k">if</span> <span class="n">xmcd_kind</span> <span class="o">==</span> <span class="s2">"lockin"</span> <span class="k">else</span> <span class="mf">1.0</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">scans</span><span class="p">,</span> <span class="n">parameters</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">scans_plus</span><span class="p">,</span> <span class="n">normalization_parameters</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">scans_minus</span><span class="p">,</span> <span class="n">minus_parameters</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">drop_nonfinite</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">normalize_xmcd</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="n">factor</span><span class="p">,</span> <span class="o">**</span><span class="n">parameters</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">results</span><span class="p">)</span></div>
 
-    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_load_func</span><span class="p">(</span><span class="n">scans_minus</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">**</span><span class="n">load_parameters</span><span class="p">)</span>
-    <span class="n">minus</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">minus_parameters</span><span class="p">)</span>
-    <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)]</span> <span class="o">/</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span>
 
-    <span class="k">return</span> <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span></div>
+
+<div class="viewcode-block" id="normalize_xmcd">
+<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.normalize_xmcd">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalize_xmcd</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">xmcd</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Normalize the XANES and XMCD of one magnetic field direction.</span>
+
+<span class="sd">    The XANES is normalized by :func:`normalize_absorption`, and the XMCD is</span>
+<span class="sd">    divided by the edge step found there (and by *factor*), so both are on the</span>
+<span class="sd">    scale of a unit edge jump.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    energy, mu, xmcd : iterable</span>
+<span class="sd">        Incident energy (eV), raw XANES and raw XMCD, one value per point.</span>
+<span class="sd">    factor : float, optional</span>
+<span class="sd">        Extra divisor of the XMCD, e.g. the lock-in conversion factor.</span>
+<span class="sd">        Defaults to 1.</span>
+<span class="sd">    **normalization_parameters</span>
+<span class="sd">        Passed to :func:`normalize_absorption`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    results : dict</span>
+<span class="sd">        Output of :func:`normalize_absorption`, with "xmcd" added.</span>
+<span class="sd">    """</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">normalize_absorption</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="o">**</span><span class="n">normalization_parameters</span><span class="p">)</span>
+    <span class="n">results</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xmcd</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">energy</span><span class="p">)]</span> <span class="o">/</span> <span class="n">results</span><span class="p">[</span><span class="s2">"edge_step"</span><span class="p">]</span> <span class="o">/</span> <span class="n">factor</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<div class="viewcode-block" id="xmcd_average">
+<a class="viewcode-back" href="../../api/polartools/absorption/index.html#polartools.absorption.xmcd_average">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">xmcd_average</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">minus</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Combine the two magnetic field directions on the "plus" energy grid.</span>
+
+<span class="sd">    The "minus" data is linearly interpolated onto ``plus["energy"]`` (NaN</span>
+<span class="sd">    outside its range), so the two need not share an energy grid.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    plus, minus : dict</span>
+<span class="sd">        Each needs "energy", "norm" and "xmcd", as returned by</span>
+<span class="sd">        :func:`process_xmcd` or :func:`normalize_xmcd`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    results : dict</span>
+<span class="sd">        "energy" (the plus grid), "xanes" (mean of the normalized XANES),</span>
+<span class="sd">        "xmcd" (half the plus - minus difference) and "artifact" (half the</span>
+<span class="sd">        plus + minus sum, which should be zero).</span>
+<span class="sd">    """</span>
+    <span class="n">energy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">energy</span><span class="p">,</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">]):</span>
+        <span class="n">norm</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">minus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">norm</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span>
+                <span class="n">energy</span><span class="p">,</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">],</span> <span class="n">minus</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">left</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"norm"</span><span class="p">,</span> <span class="s2">"xmcd"</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"energy"</span><span class="p">:</span> <span class="n">energy</span><span class="p">,</span>
+        <span class="s2">"xanes"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]</span> <span class="o">+</span> <span class="n">norm</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="s2">"xmcd"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">-</span> <span class="n">xmcd</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="s2">"artifact"</span><span class="p">:</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">+</span> <span class="n">xmcd</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="p">}</span></div>
 
 
 
@@ -2000,6 +2089,7 @@
 <span class="sd">    :func:`polartools.absorption.process_xmcd`</span>
 <span class="sd">    :func:`polartools.absorption.normalize_absorption`</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
     <span class="n">fig</span><span class="p">,</span> <span class="p">((</span><span class="n">ax1</span><span class="p">,</span> <span class="n">ax2</span><span class="p">),</span> <span class="p">(</span><span class="n">ax3</span><span class="p">,</span> <span class="n">ax4</span><span class="p">),</span> <span class="p">(</span><span class="n">ax5</span><span class="p">,</span> <span class="n">ax6</span><span class="p">))</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span>
         <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span>
@@ -2174,7 +2264,9 @@
 <span class="sd">        keys: "energy", "norm", and "xmcd".</span>
 <span class="sd">    minus : dictionary</span>
 <span class="sd">        XMCD taken using the "minus" magnetic field. It needs at least three</span>
-<span class="sd">        keys: "energy", "norm", and "xmcd".</span>
+<span class="sd">        keys: "energy", "norm", and "xmcd". It may be on a different energy</span>
+<span class="sd">        grid; it is interpolated onto the "plus" one (see</span>
+<span class="sd">        :func:`xmcd_average`).</span>
 <span class="sd">    file_name : string</span>
 <span class="sd">        File name (including folder if not current).</span>
 <span class="sd">    header : string, optional</span>
@@ -2189,13 +2281,9 @@
 <span class="sd">    :func:`polartools.absorption.normalize_absorption`</span>
 <span class="sd">    """</span>
 
+    <span class="n">average</span> <span class="o">=</span> <span class="n">xmcd_average</span><span class="p">(</span><span class="n">plus</span><span class="p">,</span> <span class="n">minus</span><span class="p">)</span>
     <span class="n">combined</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
-        <span class="p">(</span>
-            <span class="n">plus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">],</span>
-            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">]</span> <span class="o">+</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"norm"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">-</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-            <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">+</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="p">[</span><span class="n">average</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,</span> <span class="s2">"xanes"</span><span class="p">,</span> <span class="s2">"xmcd"</span><span class="p">,</span> <span class="s2">"artifact"</span><span class="p">)]</span>
     <span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">()</span>
 
     <span class="n">header</span> <span class="o">+=</span> <span class="s2">"Energy</span><span class="se">\t</span><span class="s2">XANES</span><span class="se">\t</span><span class="s2">XMCD</span><span class="se">\t</span><span class="s2">Artifact"</span>
@@ -2230,8 +2318,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">

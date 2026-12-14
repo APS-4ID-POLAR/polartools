@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
@@ -36,12 +36,12 @@
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=2c3a1bc7"></script>
+    <script src="_static/documentation_options.js?v=3ab2006a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post20+g7a87f9df4" />
+  <meta name="docsearch:version" content="0.7.0.post89+g87f3c7b49" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -583,7 +583,7 @@
 <h2>Load a SPEC scan into a DataFrame<a class="headerlink" href="#load-a-spec-scan-into-a-dataframe" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span>
 
-<span class="n">table</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"my_spec_file.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">table</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"my_spec_file.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 <span class="n">table</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
 </pre></div>
 </div>
@@ -603,34 +603,31 @@ a CSV folder, a databroker catalog, or a tiled catalog and it returns a pandas
 </section>
 <section id="process-an-xmcd-scan">
 <h2>Process an XMCD scan<a class="headerlink" href="#process-an-xmcd-scan" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_xmcd</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polartools.absorption</span><span class="w"> </span><span class="kn">import</span> <span class="n">process_xmcd</span>
 
-<span class="n">xmcd</span> <span class="o">=</span> <span class="n">process_xmcd</span><span class="p">(</span>
-    <span class="n">scan_plus</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>  <span class="c1"># +H scan</span>
-    <span class="n">scan_minus</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span>  <span class="c1"># -H scan</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"my_spec_file.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
-    <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span><span class="p">,</span>
-    <span class="n">transmission</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">process_xmcd</span><span class="p">(</span>
+    <span class="p">[</span><span class="mi">10</span><span class="p">],</span>  <span class="c1"># +H scans</span>
+    <span class="p">[</span><span class="mi">11</span><span class="p">],</span>  <span class="c1"># -H scans</span>
+    <span class="s2">"my_spec_file.dat"</span><span class="p">,</span>
+    <span class="n">load_parameters</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span>
+        <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
+        <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
+        <span class="n">detector</span><span class="o">=</span><span class="s2">"IfluorM"</span><span class="p">,</span>
+        <span class="n">transmission</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">),</span>
 <span class="p">)</span>
-<span class="n">xmcd</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s2">"energy"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"xmcd"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">],</span> <span class="p">(</span><span class="n">plus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">]</span> <span class="o">-</span> <span class="n">minus</span><span class="p">[</span><span class="s2">"xmcd"</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="fit-a-bragg-peak">
 <h2>Fit a Bragg peak<a class="headerlink" href="#fit-a-bragg-peak" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peak</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">fit_peak</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span>
 
-<span class="n">result</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"my_spec_file.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">x</span><span class="o">=</span><span class="s2">"th"</span><span class="p">,</span>
-    <span class="n">y</span><span class="o">=</span><span class="s2">"apd"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
-    <span class="n">model</span><span class="o">=</span><span class="s2">"PseudoVoigt"</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"my_spec_file.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span> <span class="n">df</span><span class="p">[</span><span class="s2">"apd"</span><span class="p">]</span> <span class="o">/</span> <span class="n">df</span><span class="p">[</span><span class="s2">"I0"</span><span class="p">],</span> <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">fit_report</span><span class="p">())</span>
 <span class="n">result</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
 </pre></div>
@@ -742,8 +739,8 @@ a CSV folder, a databroker catalog, or a tiled catalog and it returns a pandas
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">

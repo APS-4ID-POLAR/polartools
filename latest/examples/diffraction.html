@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
@@ -36,12 +36,12 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=2c3a1bc7"></script>
+    <script src="../_static/documentation_options.js?v=3ab2006a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post20+g7a87f9df4" />
+  <meta name="docsearch:version" content="0.7.0.post89+g87f3c7b49" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -584,7 +584,7 @@ and a databroker-aware <code class="docutils literal notranslate"><span class="p
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peak</span><span class="p">,</span> <span class="n">Model</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_table</span>
 
-<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">load_table</span><span class="p">(</span><span class="n">scan</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span>
     <span class="n">xdata</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span>
@@ -596,101 +596,168 @@ and a databroker-aware <code class="docutils literal notranslate"><span class="p
 <span class="n">result</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Model</span></code> is an enum: <code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code>.
-The result is an <code class="docutils literal notranslate"><span class="pre">lmfit.model.ModelResult</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Model</span></code> is an enum: <code class="docutils literal notranslate"><span class="pre">Model.Gaussian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.Lorentzian</span></code>, <code class="docutils literal notranslate"><span class="pre">Model.PseudoVoigt</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Model.Lorentzian2</span></code> (a squared Lorentzian, with <code class="docutils literal notranslate"><span class="pre">amplitude</span></code> its area as for
+the others). The peak sits on a sloping line. The result is an
+<code class="docutils literal notranslate"><span class="pre">lmfit.model.ModelResult</span></code>; its parameters include <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">fwhm</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code>,
+<code class="docutils literal notranslate"><span class="pre">amplitude</span></code> (the area) and, for the pseudo-Voigt, <code class="docutils literal notranslate"><span class="pre">fraction</span></code> (the Lorentzian
+share of the area), each with a standard error in <code class="docutils literal notranslate"><span class="pre">.stderr</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">params</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'center'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'center'</span><span class="p">]</span><span class="o">.</span><span class="n">stderr</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Points where <code class="docutils literal notranslate"><span class="pre">xdata</span></code> or <code class="docutils literal notranslate"><span class="pre">ydata</span></code> is NaN are left out. A few optional keywords
+change how the fit starts:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">signed=True</span></code> seeds from the point furthest from the straight line through
+the two end points and lets the height go negative, so a dip fits as
+readily as a peak (by default lmfit guesses and the amplitude is held
+non-negative).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fwhm=</span></code> gives a starting width.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fraction=</span></code> holds a pseudo-Voigt’s Lorentzian fraction fixed.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">dip</span> <span class="o">=</span> <span class="n">fit_peak</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span> <span class="n">df</span><span class="p">[</span><span class="s2">"apd"</span><span class="p">]</span> <span class="o">/</span> <span class="n">df</span><span class="p">[</span><span class="s2">"I0"</span><span class="p">],</span> <span class="n">signed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fwhm</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Several peaks over one shared line are fitted by <code class="docutils literal notranslate"><span class="pre">fit_peaks</span></code>, from given
+starting heights, centres and widths; with more than one peak the parameters
+are prefixed <code class="docutils literal notranslate"><span class="pre">p1_</span></code>, <code class="docutils literal notranslate"><span class="pre">p2_</span></code>, …:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.peak_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_peaks</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">fit_peaks</span><span class="p">(</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">"th"</span><span class="p">],</span>
+    <span class="n">df</span><span class="p">[</span><span class="s2">"apd"</span><span class="p">],</span>
+    <span class="n">seeds</span><span class="o">=</span><span class="p">[(</span><span class="mi">1000</span><span class="p">,</span> <span class="mf">10.2</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span> <span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mf">10.4</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">)],</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">Gaussian</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s2">"p2_center"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>These live in <code class="docutils literal notranslate"><span class="pre">polartools.peak_models</span></code> (imported by <code class="docutils literal notranslate"><span class="pre">diffraction</span></code> and by the
+scan viewer’s fits) and work the same from either.</p>
 </section>
 <section id="loading-scan-metadata">
 <h2>Loading scan metadata<a class="headerlink" href="#loading-scan-metadata" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_info</span><span class="p">,</span> <span class="n">get_type</span>
 
-<span class="n">info</span> <span class="o">=</span> <span class="n">load_info</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
-    <span class="n">info</span><span class="o">=</span><span class="p">[</span><span class="s2">"sample"</span><span class="p">,</span> <span class="s2">"T"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">],</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
+<span class="c1"># SPEC: a #U user value (here element 1 of KepkoI), a #P motor position, ...</span>
+<span class="n">field</span> <span class="o">=</span> <span class="n">load_info</span><span class="p">(</span>
+    <span class="mi">42</span><span class="p">,</span> <span class="p">[</span><span class="s2">"#U"</span><span class="p">,</span> <span class="s2">"KepkoI"</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span>
 <span class="p">)</span>
-<span class="n">scan_type</span> <span class="o">=</span> <span class="n">get_type</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">scan_range</span> <span class="o">=</span> <span class="n">get_type</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">get_type</span></code> returns the scan type and its parameters (for a mesh: the motors,
+<code class="docutils literal notranslate"><span class="pre">x0</span></code>/<code class="docutils literal notranslate"><span class="pre">x1</span></code>/<code class="docutils literal notranslate"><span class="pre">xint</span></code>, <code class="docutils literal notranslate"><span class="pre">y0</span></code>/<code class="docutils literal notranslate"><span class="pre">y1</span></code>/<code class="docutils literal notranslate"><span class="pre">yint</span></code>), which <code class="docutils literal notranslate"><span class="pre">load_mesh</span></code> needs.</p>
 </section>
 <section id="fitting-a-series-of-scans">
 <h2>Fitting a series of scans<a class="headerlink" href="#fitting-a-series-of-scans" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">fit_series</span></code> fits the same peak shape across a range of scans (e.g. a
 temperature or field series) and returns a DataFrame of fit parameters:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_series</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_series</span><span class="p">,</span> <span class="n">Model</span>
 
 <span class="c1"># scan_series: [start1, end1, step1, start2, end2, step2, ...]</span>
 <span class="n">fits</span> <span class="o">=</span> <span class="n">fit_series</span><span class="p">(</span>
-    <span class="n">scan_series</span><span class="o">=</span><span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">119</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">119</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
     <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">x</span><span class="o">=</span><span class="s2">"th"</span><span class="p">,</span>
-    <span class="n">y</span><span class="o">=</span><span class="s2">"apd"</span><span class="p">,</span>
+    <span class="n">positioner</span><span class="o">=</span><span class="s2">"th"</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="s2">"apd"</span><span class="p">,</span>
     <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
+    <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">var_series</span><span class="o">=</span><span class="s2">"SampK"</span><span class="p">,</span>  <span class="c1"># x of the series; omit to number the scans</span>
     <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">,</span>
+    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="c1"># fits is a DataFrame indexed by scan_id with columns:</span>
-<span class="c1">#   center, sigma, amplitude, height, fwhm, ...</span>
-<span class="n">fits</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">y</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">)</span>
+<span class="c1"># Columns: Scan #, Index, Std Index, Intensity, Std I, Position, Std P,</span>
+<span class="c1"># Width, Std W</span>
+<span class="n">fits</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s2">"Index"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"Position"</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">load_series</span></code> returns the raw concatenated data without fitting if you want
-to plot or process the series differently.</p>
+<p><code class="docutils literal notranslate"><span class="pre">plot_fit</span></code> runs the same fits and plots intensity, position and width against
+the series variable. <code class="docutils literal notranslate"><span class="pre">load_series</span></code> returns the scans stacked for a 2D plot,
+without fitting.</p>
 </section>
 <section id="mesh-scans-2d-maps">
 <h2>Mesh scans (2D maps)<a class="headerlink" href="#mesh-scans-2d-maps" title="Link to this heading">#</a></h2>
-<p>For mesh scans (typically motor1 × motor2 with intensity at each grid point):</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_mesh</span><span class="p">,</span> <span class="n">plot_2d</span>
+<p><code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> plots a mesh scan (SPEC <code class="docutils literal notranslate"><span class="pre">mesh</span></code>/<code class="docutils literal notranslate"><span class="pre">dichromesh</span></code>/<code class="docutils literal notranslate"><span class="pre">hklmesh</span></code>, Bluesky
+<code class="docutils literal notranslate"><span class="pre">grid_scan</span></code>/<code class="docutils literal notranslate"><span class="pre">rel_grid_scan</span></code>) given its scan number, or a series of 1D scans
+against a variable given a scan list:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_type</span><span class="p">,</span> <span class="n">load_mesh</span><span class="p">,</span> <span class="n">plot_2d</span>
 
-<span class="n">mesh</span> <span class="o">=</span> <span class="n">load_mesh</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">x</span><span class="o">=</span><span class="s2">"h"</span><span class="p">,</span>
-    <span class="n">y</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span>
-    <span class="n">intensity</span><span class="o">=</span><span class="s2">"apd"</span><span class="p">,</span>
-    <span class="n">monitor</span><span class="o">=</span><span class="s2">"I0"</span><span class="p">,</span>
+<span class="n">plot_2d</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># The arrays behind it, for your own plotting</span>
+<span class="n">scan_range</span> <span class="o">=</span> <span class="n">get_type</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">zi</span><span class="p">,</span> <span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="n">z_label</span> <span class="o">=</span> <span class="n">load_mesh</span><span class="p">(</span>
+    <span class="mi">200</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span>
 <span class="p">)</span>
-
-<span class="n">plot_2d</span><span class="p">(</span><span class="n">mesh</span><span class="p">)</span>  <span class="c1"># heatmap with axis labels</span>
 </pre></div>
 </div>
-<p>For paired ±-field mesh scans:</p>
+<p>A cell measured more than once is averaged. <code class="docutils literal notranslate"><span class="pre">mrange=&quot;full&quot;</span></code> pads a mesh that
+was stopped early with NaN out to the rows it never reached.</p>
+<p>For a mesh taken at two retarder settings per point, <code class="docutils literal notranslate"><span class="pre">load_dichromesh</span></code>
+returns one map per setting (the lower setting first); <code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> draws both
+and their difference:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dichromesh</span>
-<span class="n">mesh_plus</span><span class="p">,</span> <span class="n">mesh_minus</span><span class="p">,</span> <span class="n">dichro</span> <span class="o">=</span> <span class="n">load_dichromesh</span><span class="p">(</span><span class="n">scan_plus</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">scan_minus</span><span class="o">=</span><span class="mi">201</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+
+<span class="n">scan_range</span> <span class="o">=</span> <span class="n">get_type</span><span class="p">(</span><span class="mi">201</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
+<span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">z_low</span><span class="p">,</span> <span class="n">z_high</span><span class="p">,</span> <span class="n">x_label</span><span class="p">,</span> <span class="n">y_label</span><span class="p">,</span> <span class="n">z_label</span> <span class="o">=</span> <span class="n">load_dichromesh</span><span class="p">(</span>
+    <span class="mi">201</span><span class="p">,</span> <span class="n">scan_range</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span>
+<span class="p">)</span>
 </pre></div>
 </div>
 </section>
+<section id="series-of-dichro-scans">
+<h2>Series of dichro scans<a class="headerlink" href="#series-of-dichro-scans" title="Link to this heading">#</a></h2>
+<p>A dichro 1D scan measures every point four times, stepping the retarder
++–+, so its <code class="docutils literal notranslate"><span class="pre">primary</span></code> stream holds each point four times. For a series of
+such scans, <code class="docutils literal notranslate"><span class="pre">plot_2d</span></code> reduces each one with
+<code class="docutils literal notranslate"><span class="pre">polartools.absorption.load_dichro</span></code> and draws two maps, XAS and XMCD:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plot_2d</span><span class="p">([</span><span class="mi">1132</span><span class="p">,</span> <span class="mi">1135</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1139</span><span class="p">,</span> <span class="mi">1141</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">,</span> <span class="n">ycut</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+
+<span class="c1"># The arrays behind it</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dichro_series</span>
+
+<span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">xas</span><span class="p">,</span> <span class="n">xmcd</span> <span class="o">=</span> <span class="n">load_dichro_series</span><span class="p">([</span><span class="mi">1132</span><span class="p">,</span> <span class="mi">1135</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="n">cat</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This happens automatically when the first scan’s metadata hints mark it as
+a dichro scan (databroker catalogs and HDF5 master files, <code class="docutils literal notranslate"><span class="pre">source=&quot;hdf5&quot;</span></code>),
+unless <code class="docutils literal notranslate"><span class="pre">plot2</span></code> is given; <code class="docutils literal notranslate"><span class="pre">dichro=True</span></code> or <code class="docutils literal notranslate"><span class="pre">False</span></code> forces either way, and
+SPEC or CSV data need <code class="docutils literal notranslate"><span class="pre">dichro=True</span></code>. In this mode <code class="docutils literal notranslate"><span class="pre">detector</span></code>, <code class="docutils literal notranslate"><span class="pre">monitor</span></code> and
+<code class="docutils literal notranslate"><span class="pre">transmission</span></code> choose how the absorption is computed, as in <code class="docutils literal notranslate"><span class="pre">load_dichro</span></code>;
+<code class="docutils literal notranslate"><span class="pre">scale</span></code> sets the XAS color limits and <code class="docutils literal notranslate"><span class="pre">scale2</span></code> the XMCD limits, <code class="docutils literal notranslate"><span class="pre">log</span></code>
+applies to XAS only, and <code class="docutils literal notranslate"><span class="pre">normalize</span></code> is not used. Cut panels show XAS on
+the left axis and XMCD (dashed) on the right. Every scan in the series must
+be a 1D dichro scan; a map or a magneto-chiral scan, whose x runs back and
+forth, is refused, and a shorter scan (one that was stopped) is padded with
+empty cells.</p>
+</section>
 <section id="quick-plotting">
 <h2>Quick plotting<a class="headerlink" href="#quick-plotting" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">load_axes</span></code> infers sensible defaults for the x/y/monitor axes from the scan
-metadata; <code class="docutils literal notranslate"><span class="pre">plot_data</span></code> and <code class="docutils literal notranslate"><span class="pre">plot_fit</span></code> give one-line plots. <code class="docutils literal notranslate"><span class="pre">dbplot</span></code> is the
-databroker shortcut:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_data</span><span class="p">,</span> <span class="n">plot_fit</span><span class="p">,</span> <span class="n">dbplot</span>
+<p><code class="docutils literal notranslate"><span class="pre">load_axes</span></code> infers sensible defaults for the positioner/detector/monitor
+from the scan metadata; <code class="docutils literal notranslate"><span class="pre">plot_data</span></code> gives a one-line plot of one or several
+scans, fitted with <code class="docutils literal notranslate"><span class="pre">fit=True</span></code>. <code class="docutils literal notranslate"><span class="pre">dbplot</span></code> is the same for a databroker
+catalog:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.diffraction</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_data</span><span class="p">,</span> <span class="n">dbplot</span>
 
-<span class="n">plot_data</span><span class="p">(</span><span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
-<span class="n">plot_fit</span><span class="p">(</span>
-    <span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
-    <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span>
-    <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">,</span>
-    <span class="n">model</span><span class="o">=</span><span class="n">Model</span><span class="o">.</span><span class="n">PseudoVoigt</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="n">plot_data</span><span class="p">([</span><span class="mi">42</span><span class="p">,</span> <span class="mi">44</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">source</span><span class="o">=</span><span class="s2">"myfile.dat"</span><span class="p">,</span> <span class="n">fit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="s2">"/data/2024-1"</span><span class="p">)</span>
 
 <span class="c1"># straight from a databroker catalog</span>
-<span class="n">dbplot</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">scan_id</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">dbplot</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">db</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="notes">
 <h2>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>Peak fitting expects a single peak per scan. For multi-peak fits, build the
-composite model directly with <code class="docutils literal notranslate"><span class="pre">lmfit</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">monitor</span></code> should be a column name; the monitor is divided into the
-intensity column before fitting/plotting.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fit_series</span></code> accepts the SPEC-style <code class="docutils literal notranslate"><span class="pre">[start,</span> <span class="pre">end,</span> <span class="pre">step]</span></code> triplets so you
-can stitch together discontiguous scan ranges.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fit_series</span></code>, <code class="docutils literal notranslate"><span class="pre">plot_fit</span></code> and <code class="docutils literal notranslate"><span class="pre">plot_data</span></code> fit one peak per scan. For several
+peaks over one line use <code class="docutils literal notranslate"><span class="pre">fit_peaks</span></code> (above).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">monitor</span></code> is a column name; with <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> the detector is divided
+by it before fitting or plotting.</p></li>
+<li><p>The scan-list functions accept SPEC-style <code class="docutils literal notranslate"><span class="pre">[start,</span> <span class="pre">end,</span> <span class="pre">step]</span></code> triplets, so
+you can stitch together discontiguous scan ranges.</p></li>
 </ul>
 </section>
 </section>
@@ -746,6 +813,7 @@ can stitch together discontiguous scan ranges.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-scan-metadata">Loading scan metadata</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-a-series-of-scans">Fitting a series of scans</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mesh-scans-2d-maps">Mesh scans (2D maps)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-of-dichro-scans">Series of dichro scans</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-plotting">Quick plotting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
 </ul>
@@ -789,8 +857,8 @@ can stitch together discontiguous scan ranges.</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">

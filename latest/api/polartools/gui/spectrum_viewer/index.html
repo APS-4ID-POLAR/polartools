@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>polartools.gui.spectrum_viewer &#8212; polartools</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../_static/documentation_options.js?v=3ab2006a"></script>
+    <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/polartools/gui/spectrum_viewer/index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../search.html" />
+    <link rel="next" title="polartools.gui.xanes" href="../xanes/index.html" />
+    <link rel="prev" title="polartools.gui.scan_viewer" href="../scan_viewer/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.7.0.post89+g87f3c7b49" />
+  
+    
+    <script src="../../../../_static/searchtools.js"></script>
+    <script src="../../../../_static/language_data.js"></script>
+    <script src="../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">polartools</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="../../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../absorption/index.html">polartools.absorption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dichro_maps/index.html">polartools.dichro_maps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../diffraction/index.html">polartools.diffraction</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">polartools.gui</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../image_viewer/index.html">polartools.gui.image_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scan_viewer/index.html">polartools.gui.scan_viewer</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">polartools.gui.spectrum_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../xanes/index.html">polartools.gui.xanes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../xmcd/index.html">polartools.gui.xmcd</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../../image_stack/index.html">polartools.image_stack</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../load_data/index.html">polartools.load_data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../manage_database/index.html">polartools.manage_database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../master_file/index.html">polartools.master_file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../peak_models/index.html">polartools.peak_models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../process_flyscan/index.html">polartools.process_flyscan</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../process_images/index.html">polartools.process_images</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../scan_analysis/index.html">polartools.scan_analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">polartools</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">polartools.gui</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">polartools.gui.spectrum_viewer</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-polartools.gui.spectrum_viewer">
+<span id="polartools-gui-spectrum-viewer"></span><h1>polartools.gui.spectrum_viewer<a class="headerlink" href="#module-polartools.gui.spectrum_viewer" title="Link to this heading">#</a></h1>
+<p>A fluorescence-spectrum viewer for the Vortex files beside a master file.</p>
+<p>The softglue (“sg”) edition. Identical to <code class="xref py py-mod docutils literal notranslate"><span class="pre">spectrum_viewer</span></code> apart from
+what the “Combine” box does and what the monitor list offers – see <strong>The sgz
+layout</strong> below. It is a copy and not a subclass because almost every change is
+inside a long method rather than at a seam one could override, and because the
+original has to keep running untouched while this one is tried on live data.</p>
+<p>The multi-element silicon-drift detector writes its MCA spectra the way the
+area detectors write their frames: not into <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code> at all, but into a
+file of its own in a subdirectory of the master’s, listed in
+<code class="docutils literal notranslate"><span class="pre">entry/instrument/bluesky/metadata/detectors_file_relative_path</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">vortex</span><span class="p">:</span> <span class="n">vortex</span><span class="o">/</span><span class="n">scan_000055</span><span class="o">.</span><span class="n">h5</span>
+</pre></div>
+</div>
+<p>The cube inside is <code class="docutils literal notranslate"><span class="pre">entry/data/data</span></code>, shaped <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">elements,</span> <span class="pre">bins)</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">entry</span><span class="o">/</span><span class="n">data</span><span class="o">/</span><span class="n">data</span>   <span class="p">(</span><span class="mi">800</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span>  <span class="n">uint32</span><span class="p">,</span> <span class="n">gzip</span><span class="p">,</span> <span class="n">chunks</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Two things about that shape are not constants and must be read from the file.
+The element count is one: <code class="docutils literal notranslate"><span class="pre">/home/beams/POLAR/fluo_data/vortex/scan_000122.h5</span></code>,
+from the 2025-1 run, is <code class="docutils literal notranslate"><span class="pre">(240,</span> <span class="pre">4,</span> <span class="pre">4096)</span></code> and <code class="docutils literal notranslate"><span class="pre">uint16</span></code> with no compression.
+The dead-time bookkeeping is the other, and it is worse than a shape change –
+the names <em>and the channel numbering</em> differ between the two vintages:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">2026</span><span class="o">-</span><span class="mi">3</span>   <span class="n">entry</span><span class="o">/</span><span class="n">instrument</span><span class="o">/</span><span class="n">NDAttributes</span><span class="o">/</span><span class="n">CHAN1DTFactor</span> <span class="o">..</span> <span class="n">CHAN7DTFactor</span>   <span class="mi">1</span><span class="o">-</span><span class="n">based</span>
+<span class="mi">2025</span><span class="o">-</span><span class="mi">1</span>   <span class="n">entry</span><span class="o">/</span><span class="n">instrument</span><span class="o">/</span><span class="n">NDAttributes</span><span class="o">/</span><span class="n">ICR_0</span><span class="o">/</span><span class="n">OCR_0</span>   <span class="o">..</span> <span class="n">ICR_3</span><span class="o">/</span><span class="n">OCR_3</span>     <span class="mi">0</span><span class="o">-</span><span class="n">based</span>
+</pre></div>
+</div>
+<p>so both are probed for, in that order, and a file carrying neither simply does
+not offer the correction. <code class="docutils literal notranslate"><span class="pre">corrected</span> <span class="pre">=</span> <span class="pre">raw</span> <span class="pre">*</span> <span class="pre">DTFactor</span></code> is the XIA convention
+and is confirmed rather than assumed here: <code class="docutils literal notranslate"><span class="pre">(1</span> <span class="pre">-</span> <span class="pre">1/DTFactor)</span> <span class="pre">*</span> <span class="pre">100</span></code> reproduces
+the <code class="docutils literal notranslate"><span class="pre">CHAN{n}DTPercent</span></code> the file records beside it to within rounding (1.0368
+against 3.5448%). Where only ICR and OCR are recorded the same factor is
+<code class="docutils literal notranslate"><span class="pre">ICR</span> <span class="pre">/</span> <span class="pre">OCR</span></code>.</p>
+<p>Why the correction is on by default, against this package’s general habit of
+showing what was recorded. On scan 55 element 3 runs 8 to 33 percent dead while
+element 6 runs 0.2 percent. Draw seven raw curves in a window whose whole
+purpose is comparing elements and the plot says “element 3 is weak”, which is a
+wrong conclusion about the hardware stated confidently. The checkbox turns it
+off; the default is the one that is not misleading.</p>
+<p><strong>Finding the file.</strong> The recorded path is tried <em>second</em>, which is the reverse
+of <code class="xref py py-func docutils literal notranslate"><span class="pre">image_viewer.image_path_for_master()</span></code> and needs saying why. In
+<code class="docutils literal notranslate"><span class="pre">2026-3/Jeremy_26-3/data/DefaultSample</span></code> there are 97 masters and 66 vortex
+files, and the recorded path resolves for <strong>14</strong> of them. From scan 76 the
+IOC’s file template drifted out of step with the writer:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">master</span> <span class="n">says</span>   <span class="n">vortex</span><span class="o">/</span><span class="n">scan76</span><span class="o">.</span><span class="n">hdf5</span>
+<span class="n">disk</span> <span class="n">holds</span>    <span class="n">vortex</span><span class="o">/</span><span class="n">scan_000076</span><span class="o">.</span><span class="n">h5</span>
+</pre></div>
+</div>
+<p>for 52 masters, with <code class="docutils literal notranslate"><span class="pre">detectors_file_full_path</span></code> carrying the same wrong name.
+The <code class="docutils literal notranslate"><span class="pre">&lt;master</span> <span class="pre">dir&gt;/vortex/&lt;stem</span> <span class="pre">minus</span> <span class="pre">&quot;_master&quot;&gt;.h5</span></code> convention resolves all
+66. So the convention leads and the recorded line is the fallback, for the
+writers that do not follow it. Both are resolved against the master’s <em>own</em>
+directory for the reason <code class="xref py py-func docutils literal notranslate"><span class="pre">image_viewer.image_path_for_master()</span></code> gives: an
+absolute path does not merely fail after the data is copied, it succeeds,
+opening the original instead of the copy that was clicked.</p>
+<p><strong>The cube is never loaded whole.</strong> 8000 frames is 917 MB as uint32, and
+several scans overlay in one window. Worse, re-reading it is not something a
+frame selector can do per keystroke: it is gzip-compressed, so inflating it
+costs ~1.3 s however it is sliced (64, 256 or 1024 frames at a time, or in one
+bulk read – all within 10% of each other, because the inflate is the cost and
+not the I/O).</p>
+<p>So one streamed pass at open builds a <strong>cumulative sum per block of frames</strong>:
+with <code class="docutils literal notranslate"><span class="pre">B</span> <span class="pre">=</span> <span class="pre">ceil(n_frames</span> <span class="pre">/</span> <span class="pre">PYRAMID_BLOCKS)</span></code>, <code class="docutils literal notranslate"><span class="pre">_cum[i]</span></code> is the sum of
+everything before block <code class="docutils literal notranslate"><span class="pre">i</span></code>. Any frame range is then <code class="docutils literal notranslate"><span class="pre">_cum[j]</span> <span class="pre">-</span> <span class="pre">_cum[i]</span></code>
+plus at most two short ragged ends. Measured on the 8000-frame worst case:
+building both pyramids 2.2 s against 1.4 s for a plain total – near enough
+free – 29 MB held per pyramid instead of 917 MB, and an arbitrary range
+answered in <strong>81 us</strong> instead of 1.3 s. That is what makes dragging the frame
+spin boxes possible at all.</p>
+<p>The accumulator is <code class="docutils literal notranslate"><span class="pre">float64</span></code>, deliberately and not idly: numpy promotes a
+<code class="docutils literal notranslate"><span class="pre">uint32</span></code> sum to <code class="docutils literal notranslate"><span class="pre">uint64</span></code>, and <code class="docutils literal notranslate"><span class="pre">int64</span> <span class="pre">+=</span> <span class="pre">uint64</span></code> resolves to <code class="docutils literal notranslate"><span class="pre">float64</span></code>,
+which <code class="docutils literal notranslate"><span class="pre">+=</span></code> then refuses under the <code class="docutils literal notranslate"><span class="pre">same_kind</span></code> casting rule. An <code class="docutils literal notranslate"><span class="pre">int64</span></code>
+accumulator raises <code class="docutils literal notranslate"><span class="pre">UFuncTypeError</span></code> on the first block. float64 takes any
+source dtype without thinking, is exact for integers to 2**53 against a maximum
+bin count here of 2.4e6, and is what dead-time correction and the plot both
+want anyway.</p>
+<p><strong>The energy axis is nominal.</strong> Nothing in either file records a calibration.
+The defaults here (10 eV/bin, 0 eV offset) come from reading known lines off
+scan 55 – Fe Ka at bin 635, the elastic peak at bin 1117, consistent over a
+5 keV span – so they are close, but they are an inference and the axis says
+so. Type over them when the real gain is known.</p>
+<p><strong>Frames are not scan points, but the detector records which is which.</strong>
+Division is the wrong instrument, and scan 125 shows why: it declares
+<code class="docutils literal notranslate"><span class="pre">num_points</span></code> 100, was aborted after 9, and still wrote 800 frames. Divide by
+the declaration and the note reads a tidy “8 frames per point”, which is wrong
+and does not look wrong; divide by the 9 rows the primary stream really holds
+and the ratio is 88.9. So the count is read from the stream, never from the
+metadata. The per-frame timestamps cannot rescue the mapping either –
+<code class="docutils literal notranslate"><span class="pre">NDArrayEpicsTSSec</span></code> and <code class="docutils literal notranslate"><span class="pre">nSec</span></code> are all zero in these files, so
+<code class="xref py py-mod docutils literal notranslate"><span class="pre">image_viewer</span></code>’s <code class="docutils literal notranslate"><span class="pre">nearest_index</span></code>/<code class="docutils literal notranslate"><span class="pre">_scan_time_base</span></code> machinery has
+nothing to work from.</p>
+<p>What does rescue it is <code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code>, which counts frames <em>within</em> a point
+and resets to 1 at every one, so <code class="docutils literal notranslate"><span class="pre">cumsum(counter</span> <span class="pre">==</span> <span class="pre">1)</span> <span class="pre">-</span> <span class="pre">1</span></code> is an exact
+frame-to-point map however ragged the scan – see
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">SpectrumData.row_index()</span></code>. On scan 125 it finds <strong>ten</strong> complete
+80-frame blocks against the 9 rows the scan recorded: the detector finished a
+point the scan was aborted before writing down. So anything pairing frames
+with stream rows takes the shorter of the two and says so. The 2025-1 vintage
+records no <code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> and is 1:1 anyway, where even division stands in.</p>
+<p><strong>The second pane answers the question the first one cannot:</strong> how the
+intensity in one emission line moves as the scan proceeds. It is off until
+“Plot ROI” is pressed, and then takes a third of the width – off because it
+costs a pass over the cube that a window opened to look at a spectrum should
+not pay for unasked.</p>
+<p>The region of interest is <strong>a centre in keV and a half-width in eV</strong>, shown as
+the grey band on the spectrum and draggable there. It opens on the tallest bin
+of everything loaded, one default half-width either side; “Peak” re-centres it
+on the tallest bin of what is drawn inside the bins shown, which is how you
+put it on a line after zooming to one. Be clear about what the opening guess
+finds: on these files the tallest peak is the <strong>elastic</strong> line at the incident
+energy, 11.20 keV, not a fluorescence line – Fe Ka on scan 55 is 71 percent
+of it – and the elements do not even agree, element 1 peaking at bin 635
+where the sum peaks at 1120.</p>
+<p>Held as an energy and not as bins, which is the whole reason it is in keV:
+correct the nominal gain below and the ROI stays on the energy it names, so a
+band that walks away from a peak is telling you the calibration you typed is
+wrong. The price is that a gain edit now moves the derived bins, so it
+re-reads the cube where before it only relabelled an axis.</p>
+<p>Beside the spectrum, then, <strong>one curve per element</strong> – never a sum or a mean
+across them, since which element sees a line is the comparison this pane
+exists to make – each the mean of the frames on show at each scan point, and
+then the mean of the scans on show. Repeated scans are the thing worth
+averaging; overlaying them instead would put seven curves times three scans on
+one axis. A point the frame range only partly covers is a mean over fewer
+frames, which is correct and is counted in the status line, and a point it
+misses entirely is NaN rather than zero. The x axis defaults to the field the
+scan’s own hints nominate (<code class="docutils literal notranslate"><span class="pre">energy</span></code> here, <code class="docutils literal notranslate"><span class="pre">Samp_x</span></code> on the <code class="docutils literal notranslate"><span class="pre">lup</span></code> scans),
+which is also why it is read from the master rather than assumed: the motor
+scans record no <code class="docutils literal notranslate"><span class="pre">energy</span></code> column at all. Moving the band costs one streamed
+pass over the cube (~1 s on 8000 frames), cached on the bin pair, so every
+element tick, dead-time toggle, frame range and axis change afterwards
+replots from memory.</p>
+<p>The monitor the trend is divided by is chosen by <strong>liveness, not by name</strong>.
+Every 2026-3 scan here records <code class="docutils literal notranslate"><span class="pre">bI0</span></code> as identically zero while <code class="docutils literal notranslate"><span class="pre">gI0</span></code> and
+<code class="docutils literal notranslate"><span class="pre">hI0</span></code> run, so a picker that went down a fixed list of names would open on a
+divisor of zero and show a blank plot. A candidate is offered only where every
+loaded scan records at least one positive reading of it – see
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">SpectrumViewerWindow._usable_monitors()</span></code>.</p>
+<p><strong>The sgz layout.</strong> The softglue scans write more than one vortex frame per
+scan point – 88 of them on the <code class="docutils literal notranslate"><span class="pre">qxscan</span></code> runs this was written for – and
+those frames <strong>alternate</strong>, because the softglue toggles between two states
+frame by frame. Measured on scan 597, point 0, totalled over all elements:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14830</span> <span class="mi">16614</span> <span class="mi">15031</span> <span class="mi">16543</span> <span class="mi">15007</span> <span class="mi">16831</span> <span class="mi">14920</span> <span class="mi">16457</span> <span class="mi">14953</span> <span class="mi">16555</span> <span class="mi">14677</span> <span class="mi">16762</span>
+<span class="n">odd</span>  <span class="p">(</span><span class="n">files</span> <span class="mi">1</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mf">5.</span><span class="o">.</span><span class="p">)</span> <span class="mf">14827.9</span> <span class="o">+-</span> <span class="mf">192.7</span>     <span class="n">even</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="mi">4</span><span class="p">,</span><span class="mf">6.</span><span class="o">.</span><span class="p">)</span> <span class="mf">16528.8</span> <span class="o">+-</span> <span class="mf">203.0</span>
+<span class="n">asymmetry</span> <span class="o">-</span><span class="mf">5.42</span><span class="o">%</span><span class="p">;</span> <span class="n">of</span> <span class="mi">400</span> <span class="n">random</span> <span class="mi">44</span><span class="o">/</span><span class="mi">44</span> <span class="n">splits</span> <span class="n">of</span> <span class="n">these</span> <span class="n">same</span> <span class="n">frames</span> <span class="n">the</span>
+<span class="n">widest</span> <span class="n">apart</span> <span class="n">was</span> <span class="mi">548</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">median</span> <span class="mi">112</span>
+</pre></div>
+</div>
+<p>1701 counts apart with 200 of scatter inside each half, against a shuffle
+that never managed a third of it: the split is the measurement, not noise.
+Every element shows it, from -2.6% on element 1 to -8.5% on element 5, and
+the whole 62-point scan comes to -4.83% (-4.88% dead-time corrected; every
+number here is raw counts). So where a scan has more
+than one frame per point the <strong>Combine</strong> box offers their difference as well
+as their sum – <code class="docutils literal notranslate"><span class="pre">odd</span> <span class="pre">-</span> <span class="pre">even</span></code>, numbering the frames within their point from
+1, which is the convention that fixes the sign and is repeated on every label
+that carries it. <code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> gives that numbering exactly, running 1..88
+and restarting at each point; where a file lacks it, position within the point
+stands in. “Odd only” and “Even only” are there because a difference is only
+believable once both halves have been looked at.</p>
+<p>This is also what <code class="docutils literal notranslate"><span class="pre">vortex_total_el1</span></code> and <code class="docutils literal notranslate"><span class="pre">vortex_total_el7</span></code> are doing in
+the monitor list, where <code class="xref py py-mod docutils literal notranslate"><span class="pre">spectrum_viewer</span></code> offers nothing of the kind.
+Both are computed from the cube rather than read from the master, which is
+what lets them differ between the odd frames and the even ones – a recorded
+channel has one reading per scan point and cannot. Dividing the <strong>sum</strong> by
+one of them is still not normalisation: it is one region of this spectrum
+over another, and it flattens the very trend being looked for. Dividing the
+<strong>difference</strong> is the asymmetry, which is the quantity an XMCD measurement is
+for. So they are offered, last, where a click can reach them, and never
+chosen for you: <code class="docutils literal notranslate"><span class="pre">gI0</span></code> and <code class="docutils literal notranslate"><span class="pre">hI0</span></code> still open these scans.</p>
+<p>The softglue also counts its own I0 for each of its two states, recorded in
+the master as the 2-D <code class="docutils literal notranslate"><span class="pre">sgz_vortex_histdma_hist</span></code> – column 0 for plus,
+column 1 for minus, as the beamline’s <code class="docutils literal notranslate"><span class="pre">process_vortex_data.py</span></code> reads it,
+where plus is frames <code class="docutils literal notranslate"><span class="pre">::2</span></code>: this window’s odd frames. That is offered as a
+monitor on scans that split by parity, after the recorded ones, and divides
+the odd frames by column 0 and the even by column 1. Unlike the computed
+monitors it is not taken from the detector, so it is a steady reference.
+With it selected the window reduces as that script’s <code class="docutils literal notranslate"><span class="pre">process_vortex_xmcd</span></code>
+does, so the two can be compared number for number: the summed curve is the
+<strong>mean</strong> over the ticked elements, Sum is <code class="docutils literal notranslate"><span class="pre">(plus/col0</span> <span class="pre">+</span> <span class="pre">minus/col1)</span> <span class="pre">/</span> <span class="pre">2</span></code>
+rather than the ratio of totals used everywhere else, and Odd - even is its
+<code class="docutils literal notranslate"><span class="pre">mcd</span></code>. Checked on Matthews_26-3 scan 87 with the notebook’s
+<code class="docutils literal notranslate"><span class="pre">roi=(893,</span> <span class="pre">939)</span></code> and all seven channels: both agree to 1e-14. The ROI boxes
+cannot name that window exactly – a centre and half-width always cover an
+odd number of bins – and 893-939, the nearest, reads 0.3% high.</p>
+<p><strong>The slow dichro layout.</strong> The other way a point’s frames split in two. A
+dichro scan run without the softglue writes one vortex frame per primary row
+and flips the retarder between rows, so the halves are told apart not by
+position but by what the retarder read. The 2026-3 scan this was written on
+has as many frames as rows, <code class="docutils literal notranslate"><span class="pre">ArrayCounter</span></code> 1 throughout, and four rows per
+energy, <code class="docutils literal notranslate"><span class="pre">pr2_pzt_localdc</span></code> running <code class="docutils literal notranslate"><span class="pre">25.24</span> <span class="pre">14.76</span> <span class="pre">14.76</span> <span class="pre">25.24</span></code> at every one.
+Such a scan says so in its hints, <code class="docutils literal notranslate"><span class="pre">polarization:</span> <span class="pre">dichro</span></code>, and that is what
+turns this on – together with a retarder field that toggles, the first of
+<code class="xref py py-data docutils literal notranslate"><span class="pre">POLARIZATION_CANDIDATES</span></code> to do so, which the “Pol.” box can override.</p>
+<p>“Plus” is the larger reading and “minus” the smaller, which is
+<code class="docutils literal notranslate"><span class="pre">_scan_viewer_base.reduce_dichro</span></code>’s convention, so Combine offers Sum,
+Dichro (plus - minus), Plus pol. and Minus pol. A plotted point is then not a
+row but the rows of one energy: the count comes from the scan’s own
+<code class="docutils literal notranslate"><span class="pre">dichro_monitor</span></code> stream, primary rows over its rows, and failing
+that from the shortest cycle the retarder repeats on. The trend’s x is the
+mean over those rows, and a recorded monitor still divides row by row.</p>
+<p>That stream also holds the beamline’s own reduction, over the fixed ROI the
+IOC was set to; the point of this window is to redo it over an ROI chosen
+here. Set to that ROI – the per-element <code class="docutils literal notranslate"><span class="pre">vortex_stats{n}_roi1</span></code> sums are a
+bin range of the cube, frame k against row k – dead-time corrected and divided by <code class="docutils literal notranslate"><span class="pre">hI0</span></code>, the
+normalised Sum reproduces <code class="docutils literal notranslate"><span class="pre">dichro_xas</span></code> to 1e-5 and the normalised Dichro
+<code class="docutils literal notranslate"><span class="pre">dichro_xmcd</span></code> with correlation 0.99997. Not to the last digit, because the
+stream averages each row’s ratio and this pane takes the ratio of the totals,
+as it does for every other scan.</p>
+<p>A multi-frame scan keeps its odd/even split even when its hints say dichro:
+the softglue frames alternate within a row, which the parity split measures
+and the polarization split, one setting per row, could not see.</p>
+<p><strong>Peak fitting.</strong> The trend can plot fitted Gaussian areas instead of the
+ROI’s counts – the Signal box beside the ROI, set up in a
+<a class="reference internal" href="#polartools.gui.spectrum_viewer.PeakFitWindow" title="polartools.gui.spectrum_viewer.PeakFitWindow"><code class="xref py py-class docutils literal notranslate"><span class="pre">PeakFitWindow</span></code></a> of its own so that this window keeps its four rows.
+The shape is fitted once per scan and element, on the spectrum summed over
+the frames shown, and then each frame’s area is a fixed linear projection
+of it (<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_fit.area_weights()</span></code>); being linear, it totals over
+points, halves and monitors exactly as an ROI sum does, so
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">SpectrumData.weighted_trend()</span></code> stands in for <code class="xref py py-meth docutils literal notranslate"><span class="pre">SpectrumData</span>
+<span class="pre">.roi_trend()</span></code> and nothing downstream changes. See <code class="xref py py-mod docutils literal notranslate"><span class="pre">spectrum_fit</span></code> for the
+measurements behind that and for what a background term costs. On the
+2026-3 dichro scan the fit was tried on, the background below the Pt line
+itself flips with the polarization (+1.2 +- 0.2 % plus/minus, in a window
+with no line in it): the ROI’s contrast carries part of that and the fitted
+area, with a linear background, does not – which is the case the fit is
+for, and a reason to look at both.</p>
+<p>Run standalone on one or more spectrum files, or let <code class="docutils literal notranslate"><span class="pre">scan_viewer_sgz</span></code>’s
+“Load Spectrum…” button open them for the scans it lists.</p>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_PER_BIN" title="polartools.gui.spectrum_viewer.DEFAULT_EV_PER_BIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_EV_PER_BIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_OFFSET" title="polartools.gui.spectrum_viewer.DEFAULT_EV_OFFSET"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_EV_OFFSET</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.MIN_EV_PER_BIN" title="polartools.gui.spectrum_viewer.MIN_EV_PER_BIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_EV_PER_BIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.REDRAW_DELAY_MS" title="polartools.gui.spectrum_viewer.REDRAW_DELAY_MS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REDRAW_DELAY_MS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.Y_MARGIN" title="polartools.gui.spectrum_viewer.Y_MARGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Y_MARGIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.Y_LOG_MARGIN" title="polartools.gui.spectrum_viewer.Y_LOG_MARGIN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Y_LOG_MARGIN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.MONITOR_CANDIDATES" title="polartools.gui.spectrum_viewer.MONITOR_CANDIDATES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MONITOR_CANDIDATES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.WINDOW_TITLE" title="polartools.gui.spectrum_viewer.WINDOW_TITLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WINDOW_TITLE</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.SUM_KEY" title="polartools.gui.spectrum_viewer.SUM_KEY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SUM_KEY</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.COMBINE_MODES" title="polartools.gui.spectrum_viewer.COMBINE_MODES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COMBINE_MODES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.HALF_NAMES" title="polartools.gui.spectrum_viewer.HALF_NAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HALF_NAMES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.SIGNED_PARTS" title="polartools.gui.spectrum_viewer.SIGNED_PARTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIGNED_PARTS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_ROI_WIDTH_EV" title="polartools.gui.spectrum_viewer.DEFAULT_ROI_WIDTH_EV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_ROI_WIDTH_EV</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_MONITOR_BINS" title="polartools.gui.spectrum_viewer.DEFAULT_MONITOR_BINS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_MONITOR_BINS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.SIGNALS" title="polartools.gui.spectrum_viewer.SIGNALS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SIGNALS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_FIT_BACKGROUND" title="polartools.gui.spectrum_viewer.DEFAULT_FIT_BACKGROUND"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_FIT_BACKGROUND</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.DEFAULT_PEAK_FWHM_EV" title="polartools.gui.spectrum_viewer.DEFAULT_PEAK_FWHM_EV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_PEAK_FWHM_EV</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.FIT_WINDOW_ROI_WIDTHS" title="polartools.gui.spectrum_viewer.FIT_WINDOW_ROI_WIDTHS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FIT_WINDOW_ROI_WIDTHS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.MIN_FIT_HALF_WIDTH_EV" title="polartools.gui.spectrum_viewer.MIN_FIT_HALF_WIDTH_EV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MIN_FIT_HALF_WIDTH_EV</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.SPIN_CHROME_PX" title="polartools.gui.spectrum_viewer.SPIN_CHROME_PX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPIN_CHROME_PX</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="classes">
+<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow" title="polartools.gui.spectrum_viewer.MonitorRoiWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MonitorRoiWindow</span></code></a></p></td>
+<td><p>Picks the energy window one computed monitor counts in.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.PeakFitWindow" title="polartools.gui.spectrum_viewer.PeakFitWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PeakFitWindow</span></code></a></p></td>
+<td><p>Sets up the Gaussian fit whose peak areas the trend can plot.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow" title="polartools.gui.spectrum_viewer.SpectrumViewerWindow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpectrumViewerWindow</span></code></a></p></td>
+<td><p>Plots one or more MCA spectra, overlaid, against bin number.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.apply_bold_defaults" title="polartools.gui.spectrum_viewer.apply_bold_defaults"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_bold_defaults</span></code></a>(app) → None</p></td>
+<td><p>Bold text everywhere this edition draws: Qt widgets and plots alike.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.fit_spin_width" title="polartools.gui.spectrum_viewer.fit_spin_width"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_spin_width</span></code></a>(spin, widest) → None</p></td>
+<td><p>Size a spin box to the longest text it can ever show.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.spectrum_viewer.main" title="polartools.gui.spectrum_viewer.main"><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code></a>([argv])</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_EV_PER_BIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_EV_PER_BIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_PER_BIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_EV_OFFSET">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_EV_OFFSET</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_OFFSET" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MIN_EV_PER_BIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">MIN_EV_PER_BIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MIN_EV_PER_BIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.REDRAW_DELAY_MS">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">REDRAW_DELAY_MS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">150</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.REDRAW_DELAY_MS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.Y_MARGIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">Y_MARGIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.05</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.Y_MARGIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.Y_LOG_MARGIN">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">Y_LOG_MARGIN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.6</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.Y_LOG_MARGIN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MONITOR_CANDIDATES">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">MONITOR_CANDIDATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('bI0',</span> <span class="pre">'gI0',</span> <span class="pre">'hI0',</span> <span class="pre">'4idgI0',</span> <span class="pre">'Time1',</span> <span class="pre">'Time')</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MONITOR_CANDIDATES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.WINDOW_TITLE">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">WINDOW_TITLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'4ID</span> <span class="pre">HDF5</span> <span class="pre">Vortex</span> <span class="pre">softglue</span> <span class="pre">viewer'</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.WINDOW_TITLE" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SUM_KEY">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">SUM_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">-1</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SUM_KEY" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.COMBINE_MODES">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">COMBINE_MODES</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.COMBINE_MODES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.HALF_NAMES">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">HALF_NAMES</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.HALF_NAMES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SIGNED_PARTS">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">SIGNED_PARTS</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SIGNED_PARTS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_ROI_WIDTH_EV">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_ROI_WIDTH_EV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_ROI_WIDTH_EV" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_MONITOR_BINS">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_MONITOR_BINS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(200,</span> <span class="pre">1800)</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_MONITOR_BINS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SIGNALS">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">SIGNALS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(('ROI</span> <span class="pre">sum',</span> <span class="pre">'roi'),</span> <span class="pre">('Fit</span> <span class="pre">area',</span> <span class="pre">'fit'))</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SIGNALS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_FIT_BACKGROUND">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_FIT_BACKGROUND</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'linear'</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_FIT_BACKGROUND" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.DEFAULT_PEAK_FWHM_EV">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_PEAK_FWHM_EV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.DEFAULT_PEAK_FWHM_EV" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.FIT_WINDOW_ROI_WIDTHS">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">FIT_WINDOW_ROI_WIDTHS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.FIT_WINDOW_ROI_WIDTHS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MIN_FIT_HALF_WIDTH_EV">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">MIN_FIT_HALF_WIDTH_EV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">400.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MIN_FIT_HALF_WIDTH_EV" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.apply_bold_defaults">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">apply_bold_defaults</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.apply_bold_defaults" title="Link to this definition">#</a></dt>
+<dd><p>Bold text everywhere this edition draws: Qt widgets and plots alike.</p>
+<p>Both halves are needed and neither reaches the other –
+<code class="docutils literal notranslate"><span class="pre">QApplication.setFont</span></code> knows nothing about matplotlib, and matplotlib’s
+rcParams know nothing about Qt. Called at application start rather than at
+import, so that importing this module for a test leaves the process’s
+fonts alone.</p>
+<p><code class="docutils literal notranslate"><span class="pre">axes.labelweight</span></code> and <code class="docutils literal notranslate"><span class="pre">axes.titleweight</span></code> are set as well as
+<code class="docutils literal notranslate"><span class="pre">font.weight</span></code>: matplotlib keeps separate weights for those two and they
+do not follow the general one, so without them the axis labels come back
+normal under bold ticks.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SPIN_CHROME_PX">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">SPIN_CHROME_PX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">34</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SPIN_CHROME_PX" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.fit_spin_width">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">fit_spin_width</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">widest</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.fit_spin_width" title="Link to this definition">#</a></dt>
+<dd><p>Size a spin box to the longest text it can ever show.</p>
+<p>Measured in the font the box is actually using, not set to a constant:
+this edition runs bold (<a class="reference internal" href="#polartools.gui.spectrum_viewer.apply_bold_defaults" title="polartools.gui.spectrum_viewer.apply_bold_defaults"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_bold_defaults()</span></code></a>), and a width that
+fits “from 40.950 keV” in the normal face loses the suffix in the bold
+one. Call it after <code class="xref py py-meth docutils literal notranslate"><span class="pre">setRange()</span></code>, <code class="xref py py-meth docutils literal notranslate"><span class="pre">setPrefix()</span></code> and
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">setSuffix()</span></code> – <em>widest</em> is built from those.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">MonitorRoiWindow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QDialog</span></code></p>
+<p>Picks the energy window one computed monitor counts in.</p>
+<p>Opened when a monitor from <code class="xref py py-data docutils literal notranslate"><span class="pre">COMPUTED_MONITORS</span></code> is chosen, because
+such a monitor is not a channel read from the master: it is one element of
+this cube, summed over a window, and a window has to be chosen somewhere.
+The master’s own <code class="docutils literal notranslate"><span class="pre">vortex_total_roi1</span></code> is a fixed hardware region whose
+bounds these files record nowhere, so there is nothing to inherit and the
+choice has to be made here.</p>
+<p><strong>One instance per computed monitor</strong>, each holding its own band, rather
+than one that retitles itself when the monitor changes. A single instance
+would have to re-seed its two boxes on every switch, and those writes go
+through <code class="xref py py-meth docutils literal notranslate"><span class="pre">_set_range()</span></code> while the viewer still holds the <em>old</em>
+monitor’s range – which is the value the guard there compares against, so
+the reseed would write one monitor’s band into the other’s. Two instances
+have no such path.</p>
+<p>Non-modal, and it drives the parent’s redraw on every change: the way to
+use it is to drag the band and watch the trend next door move. The range
+outlives the window – closing it keeps what was picked – because it
+belongs to the viewer, not to this dialog.</p>
+<p>Shows its own element alone, over the frames the main window is showing,
+and on a log axis by default: picking a region out of a fluorescence
+spectrum means seeing the three decades under the line, which is exactly
+what a linear axis hides.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.viewer">
+<span class="sig-name descname"><span class="pre">viewer</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.viewer" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.monitor">
+<span class="sig-name descname"><span class="pre">monitor</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.monitor" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.element">
+<span class="sig-name descname"><span class="pre">element</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.element" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.span">
+<span class="sig-name descname"><span class="pre">span</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.span" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.refresh">
+<span class="sig-name descname"><span class="pre">refresh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">_</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.refresh" title="Link to this definition">#</a></dt>
+<dd><p>Redraw this monitor’s element over the frames the main window shows.</p>
+<p>Cheap enough to do on every parent redraw: the pyramid answers a frame
+range without touching the cube, so this is arithmetic on arrays
+already in memory.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.MonitorRoiWindow.closeEvent">
+<span class="sig-name descname"><span class="pre">closeEvent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.closeEvent" title="Link to this definition">#</a></dt>
+<dd><p>Let the window shut without taking the chosen range with it.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">PeakFitWindow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parent</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QDialog</span></code></p>
+<p>Sets up the Gaussian fit whose peak areas the trend can plot.</p>
+<p>Its own window and not more rows on the viewer’s, which already has four:
+a fit wants a plot of its own – data, model, each peak, and the residual
+beneath – and a table of peaks, and none of that is wanted once the fit
+is made. What is left on the viewer is the Signal box that chooses the
+fit over the ROI, and the button that opens this.</p>
+<p>Everything it edits lives on the viewer (<code class="xref py py-meth docutils literal notranslate"><span class="pre">SpectrumViewerWindow</span>
+<span class="pre">._fit_all()</span></code> and the <code class="docutils literal notranslate"><span class="pre">fit_*</span></code> attributes), as the monitor bands do for
+<a class="reference internal" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow" title="polartools.gui.spectrum_viewer.MonitorRoiWindow"><code class="xref py py-class docutils literal notranslate"><span class="pre">MonitorRoiWindow</span></code></a>, so closing this keeps the fit and the trend
+keeps using it.</p>
+<p>The table holds <em>starting values</em>, one row per peak and shared by every
+element and scan; Fit fits each element of each scan from them, on its
+own summed spectrum over the frames shown, because the elements’ gains
+differ by a few bins. The fitted columns and the plot show the scan and
+element picked at the top. “Use” decides which peaks’ areas the trend
+sums – a peak can be in the fit, taking its share of an overlap, without
+being counted.</p>
+<p>The areas listed are not lmfit’s: they are the fixed-shape least-squares
+solve (<code class="xref py py-func docutils literal notranslate"><span class="pre">spectrum_fit.decompose()</span></code>) that the trend applies frame by
+frame, so the number in the table is the number the trend totals.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow.COLUMNS">
+<span class="sig-name descname"><span class="pre">COLUMNS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('Use',</span> <span class="pre">'Centre</span> <span class="pre">[keV]',</span> <span class="pre">'FWHM</span> <span class="pre">[eV]',</span> <span class="pre">'Fix</span> <span class="pre">centre',</span> <span class="pre">'Fitted</span> <span class="pre">[keV]',</span> <span class="pre">'Fitted</span> <span class="pre">FWHM</span> <span class="pre">[eV]',</span> <span class="pre">'Area')</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow.COLUMNS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow.viewer">
+<span class="sig-name descname"><span class="pre">viewer</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow.viewer" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow.span">
+<span class="sig-name descname"><span class="pre">span</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow.span" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow.refresh">
+<span class="sig-name descname"><span class="pre">refresh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">_</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow.refresh" title="Link to this definition">#</a></dt>
+<dd><p>Redraw the shown spectrum, the fit, its peaks and the residual.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.PeakFitWindow.closeEvent">
+<span class="sig-name descname"><span class="pre">closeEvent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.PeakFitWindow.closeEvent" title="Link to this definition">#</a></dt>
+<dd><p>Hide, keeping the fit: it belongs to the viewer.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">SpectrumViewerWindow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">PyQt6.QtWidgets.QMainWindow</span></code></p>
+<p>Plots one or more MCA spectra, overlaid, against bin number.</p>
+<p>Several scans share one frame range and one set of element ticks, because
+the reason to open them together is to compare them and a comparison needs
+the same reduction on both sides. A scan shorter than the range gets what
+it has, and the status bar says which were clamped.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.data">
+<span class="sig-name descname"><span class="pre">data</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.data" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_elements">
+<span class="sig-name descname"><span class="pre">max_elements</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_elements" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_frames">
+<span class="sig-name descname"><span class="pre">max_frames</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_frames" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_bins">
+<span class="sig-name descname"><span class="pre">max_bins</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_bins" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.any_dead_time">
+<span class="sig-name descname"><span class="pre">any_dead_time</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.any_dead_time" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.split">
+<span class="sig-name descname"><span class="pre">split</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.split" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.pol_fields">
+<span class="sig-name descname"><span class="pre">pol_fields</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.pol_fields" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.default_bin_range">
+<span class="sig-name descname"><span class="pre">default_bin_range</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.default_bin_range" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_center_kev">
+<span class="sig-name descname"><span class="pre">roi_center_kev</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_center_kev" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_width_ev">
+<span class="sig-name descname"><span class="pre">roi_width_ev</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">200.0</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_width_ev" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_span">
+<span class="sig-name descname"><span class="pre">roi_span</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_span" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_ranges_kev">
+<span class="sig-name descname"><span class="pre">monitor_ranges_kev</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_ranges_kev" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_windows">
+<span class="sig-name descname"><span class="pre">monitor_windows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow" title="polartools.gui.spectrum_viewer.MonitorRoiWindow"><span class="pre">MonitorRoiWindow</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_windows" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_lo_kev">
+<span class="sig-name descname"><span class="pre">fit_lo_kev</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_lo_kev" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_hi_kev">
+<span class="sig-name descname"><span class="pre">fit_hi_kev</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_hi_kev" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_peaks">
+<span class="sig-name descname"><span class="pre">fit_peaks</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_peaks" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_background">
+<span class="sig-name descname"><span class="pre">fit_background</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'linear'</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_background" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_shared_width">
+<span class="sig-name descname"><span class="pre">fit_shared_width</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_shared_width" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_results">
+<span class="sig-name descname"><span class="pre">fit_results</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_results" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_ids">
+<span class="sig-name descname"><span class="pre">fit_ids</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_ids" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_dirty">
+<span class="sig-name descname"><span class="pre">fit_dirty</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_dirty" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_window">
+<span class="sig-name descname"><span class="pre">fit_window</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#polartools.gui.spectrum_viewer.PeakFitWindow" title="polartools.gui.spectrum_viewer.PeakFitWindow"><span class="pre">PeakFitWindow</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_window" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_bins">
+<span class="sig-name descname"><span class="pre">monitor_bins</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">monitor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_bins" title="Link to this definition">#</a></dt>
+<dd><p>The inclusive bin window one computed monitor is summed over.</p>
+<p>Derived from <a class="reference internal" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_ranges_kev" title="polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_ranges_kev"><code class="xref py py-attr docutils literal notranslate"><span class="pre">monitor_ranges_kev</span></code></a> on every use, exactly as
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">_roi_bins()</span></code> is derived from the ROI boxes: the range is an
+energy, so a recalibration moves the monitor’s bins without anyone
+reopening the dialog.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_bins">
+<span class="sig-name descname"><span class="pre">fit_bins</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_bins" title="Link to this definition">#</a></dt>
+<dd><p>The fit window as bins, from the energies the fit window holds.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.SpectrumViewerWindow.closeEvent">
+<span class="sig-name descname"><span class="pre">closeEvent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.closeEvent" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.gui.spectrum_viewer.main">
+<span class="sig-prename descclassname"><span class="pre">polartools.gui.spectrum_viewer.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">argv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#polartools.gui.spectrum_viewer.main" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../scan_viewer/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">polartools.gui.scan_viewer</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../xanes/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">polartools.gui.xanes</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_PER_BIN"><code class="docutils literal notranslate"><span class="pre">DEFAULT_EV_PER_BIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_EV_OFFSET"><code class="docutils literal notranslate"><span class="pre">DEFAULT_EV_OFFSET</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MIN_EV_PER_BIN"><code class="docutils literal notranslate"><span class="pre">MIN_EV_PER_BIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.REDRAW_DELAY_MS"><code class="docutils literal notranslate"><span class="pre">REDRAW_DELAY_MS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.Y_MARGIN"><code class="docutils literal notranslate"><span class="pre">Y_MARGIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.Y_LOG_MARGIN"><code class="docutils literal notranslate"><span class="pre">Y_LOG_MARGIN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MONITOR_CANDIDATES"><code class="docutils literal notranslate"><span class="pre">MONITOR_CANDIDATES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.WINDOW_TITLE"><code class="docutils literal notranslate"><span class="pre">WINDOW_TITLE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SUM_KEY"><code class="docutils literal notranslate"><span class="pre">SUM_KEY</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.COMBINE_MODES"><code class="docutils literal notranslate"><span class="pre">COMBINE_MODES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.HALF_NAMES"><code class="docutils literal notranslate"><span class="pre">HALF_NAMES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SIGNED_PARTS"><code class="docutils literal notranslate"><span class="pre">SIGNED_PARTS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_ROI_WIDTH_EV"><code class="docutils literal notranslate"><span class="pre">DEFAULT_ROI_WIDTH_EV</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_MONITOR_BINS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_MONITOR_BINS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SIGNALS"><code class="docutils literal notranslate"><span class="pre">SIGNALS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_FIT_BACKGROUND"><code class="docutils literal notranslate"><span class="pre">DEFAULT_FIT_BACKGROUND</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.DEFAULT_PEAK_FWHM_EV"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PEAK_FWHM_EV</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.FIT_WINDOW_ROI_WIDTHS"><code class="docutils literal notranslate"><span class="pre">FIT_WINDOW_ROI_WIDTHS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MIN_FIT_HALF_WIDTH_EV"><code class="docutils literal notranslate"><span class="pre">MIN_FIT_HALF_WIDTH_EV</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.apply_bold_defaults"><code class="docutils literal notranslate"><span class="pre">apply_bold_defaults()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SPIN_CHROME_PX"><code class="docutils literal notranslate"><span class="pre">SPIN_CHROME_PX</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.fit_spin_width"><code class="docutils literal notranslate"><span class="pre">fit_spin_width()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.viewer"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.viewer</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.monitor"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.monitor</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.element"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.element</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.span"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.span</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.refresh"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.refresh()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.MonitorRoiWindow.closeEvent"><code class="docutils literal notranslate"><span class="pre">MonitorRoiWindow.closeEvent()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow.COLUMNS"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow.COLUMNS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow.viewer"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow.viewer</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow.span"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow.span</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow.refresh"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow.refresh()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.PeakFitWindow.closeEvent"><code class="docutils literal notranslate"><span class="pre">PeakFitWindow.closeEvent()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.data"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.data</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_elements"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.max_elements</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_frames"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.max_frames</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.max_bins"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.max_bins</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.any_dead_time"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.any_dead_time</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.split"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.split</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.pol_fields"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.pol_fields</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.default_bin_range"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.default_bin_range</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_center_kev"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.roi_center_kev</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_width_ev"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.roi_width_ev</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.roi_span"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.roi_span</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_ranges_kev"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.monitor_ranges_kev</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_windows"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.monitor_windows</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_lo_kev"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_lo_kev</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_hi_kev"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_hi_kev</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_peaks"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_peaks</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_background"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_background</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_shared_width"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_shared_width</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_results"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_results</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_ids"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_ids</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_dirty"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_dirty</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_window"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_window</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.monitor_bins"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.monitor_bins()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.fit_bins"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.fit_bins()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.SpectrumViewerWindow.closeEvent"><code class="docutils literal notranslate"><span class="pre">SpectrumViewerWindow.closeEvent()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.spectrum_viewer.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/APS-4ID-POLAR/polartools/edit/main/docs/source/api/polartools/gui/spectrum_viewer/index.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../../_sources/api/polartools/gui/spectrum_viewer/index.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, UChicago Argonne, LLC.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

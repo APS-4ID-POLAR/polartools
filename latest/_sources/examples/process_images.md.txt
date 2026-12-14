@@ -1,115 +1,117 @@
 # Image processing
 
-The `polartools.process_images` module handles area-detector images
-(Lambda, Eiger, Princeton SPE) and reduces them to spectra. It uses
-[dask][dask] for lazy/parallel loading so you can work with large image
-stacks without loading them all into memory.
+The `polartools.process_images` module reduces area-detector images (Lambda,
+Eiger, Princeton SPE) to emission spectra: it loads and cleans the images,
+fits the curvature of the spectrometer's iso-energy line, and integrates
+along it.
 
-[dask]: https://docs.dask.org/
+## Loading images
 
-## Loading a stack of images
+From a databroker catalog:
 
 ```python
+from polartools.load_data import load_catalog
 from polartools.process_images import load_images
 
-images = load_images(
-    scan_id=276,
-    source=db,  # databroker catalog
-    detector="lambda250k",
+cat = load_catalog("lambda250k")
+
+# Every image of the scan(s), averaged into one.
+image = load_images([276], cat, "lambda250k_image")
+
+# One image per point, with the positioner's values.
+images, arot = load_images(
+    [276], cat, "lambda250k_image", positioner="rxes_motors_arot"
 )
-# images is a dask.array — operations are lazy
-print(images.shape)
-print(images.dtype)
 ```
 
-For large scans (thousands of frames), all subsequent operations are chunked
-and parallelized.
-
-## Cleaning images: thresholding
-
-Most analysis starts with cleaning out cosmic rays, hot pixels, or below-noise
-counts:
+Or from NeXus master files on disk. Each master records the file each
+detector wrote (`lamb: lamb/scan_000322.h5`), and the images are read from
+the one the detector key names:
 
 ```python
-from polartools.process_images import clean_threshold
-
-clean = clean_threshold(images, threshold=20)  # zero out anything <= 20 counts
+image = load_images([322], "hdf5", "lamb", folder="/data/2026-3/sample")
 ```
 
-## Photon-event extraction (RIXS)
+Several scans are averaged together. `cleanup` removes bad pixels before
+`normalize` divides each image by a monitor:
 
-For low-flux RIXS, you typically want to centroid each photon event. The
-internal `_cleanup_photon_events` and `_cleanup_images` helpers do this; the
-public entry points fold it in.
+```python
+image = load_images(
+    [276],
+    cat,
+    "lambda250k_image",
+    cleanup={"threshold": (100,)},  # pixels above 100 counts become NaN
+    normalize="Ion Ch 4",
+)
+```
+
+`cleanup` can also run a custom function, `{"function": (myfunc, (arg1,))}`,
+called as `myfunc(images, arg1)`. `clean_threshold(images, 100)` is the
+threshold on its own.
 
 ## Curvature fitting
 
-RIXS spectrometers usually project a curved energy-dispersive line onto the
-detector. `get_curvature` fits the centroid line as a polynomial of column
-position so subsequent integration follows the actual energy axis:
+The spectrometer projects each emission energy onto a curved line on the
+detector. `get_curvature` fits it as `y = a·x² + b·x + c` and returns
+`[a, b, c]`:
 
 ```python
 from polartools.process_images import get_curvature
 
-# Fit on a single integrated image
-sum_image = images.sum(axis=0).compute()
-curvature = get_curvature(sum_image, binx=10, biny=1, plot=True)
-# curvature is a numpy.poly1d that maps column → row offset
+curvature = get_curvature(image, binx=64, plot=True)
 ```
 
-`binx` / `biny` control the binning before the centroid fit; `plot=True`
-shows the fit overlaid on the image (useful for tuning).
+It takes a NumPy or dask image. `binx` is the bin size along the curve, and
+must leave at least three bins; `plot=True` draws the fit over the image. `c`
+only positions that line on the plot; extraction ignores it.
 
 ## Image → spectrum
-
-Once you have a curvature, integrate along the dispersive direction:
 
 ```python
 from polartools.process_images import get_spectrum, get_spectra
 
-# Single-image reduction
-spectrum = get_spectrum(sum_image, curvature=curvature, biny=1)
-
-# Stack reduction (returns one row per input image)
-all_spectra = get_spectra(images, curvature=curvature, biny=1)
+spectrum = get_spectrum(image, curvature, biny=2)  # (pixels, 2)
+spectra = get_spectra(images, curvature, biny=2)  # one per image
 ```
 
-## Resonant inelastic X-ray scattering (RIXS) workflows
+If there's no clean line to fit a curvature against, leave `curvature` out
+(it defaults to `None`): the images are then integrated straight along the
+vertical direction.
 
-For an energy-loss × incident-energy 2D map (RXES):
+## RXES and RXES-MCD
+
+`process_rxes` loads, cleans and extracts in one call:
 
 ```python
 from polartools.process_images import process_rxes
 
-energy_in, energy_loss, intensity = process_rxes(
-    scan_ids=range(100, 150),
-    source=db,
-    detector="lambda250k",
-    curvature=curvature,
-    threshold=20,
+spectrum = process_rxes([276], cat, "lambda250k_image", curvature)
+spectra, arot = process_rxes(
+    [276],
+    cat,
+    "lambda250k_image",
+    curvature,
+    cleanup={"threshold": (100,)},
+    positioner="rxes_motors_arot",
 )
 ```
 
-For a magnetic-circular-dichroism RXES (RXES-MCD), where each "frame" comes
-in groups of 4 polarization states:
+For dichroism, each point is a cycle of 4 images in +−−+ helicity order.
+`process_rxes_mcd` returns the average RXES and the difference between
+helicities:
 
 ```python
 from polartools.process_images import process_rxes_mcd
 
-results = process_rxes_mcd(
-    scan_ids=range(100, 150),
-    source=db,
-    detector="lambda250k",
-    curvature=curvature,
-    threshold=20,
+rxes, mcd = process_rxes_mcd([276], cat, "lambda250k_image", curvature)
+rxes, mcd, arot = process_rxes_mcd(
+    [276], cat, "lambda250k_image", curvature, positioner="rxes_motors_arot"
 )
 ```
 
-> **Note:** `process_rxes_mcd` requires the per-scan image count to be a
-> multiple of 4. The bundled `lambda250k` test scan has 50 images so this
-> path isn't currently covered by tests (issue [#27]).
-
-[#27]: https://github.com/APS-4ID-POLAR/polartools/issues/27
+An aborted scan can stop part way through a 4-image cycle; the incomplete
+cycle is dropped with a warning. Both functions read master files the same
+way `load_images` does: pass `"hdf5"` and `folder=...`.
 
 ## Detector handlers
 
@@ -122,15 +124,6 @@ module defines:
 - `SPEHandler` — Princeton SPE files
 
 You generally don't need to interact with these directly.
-
-## Performance tips
-
-- Use `images = load_images(...)` and operate on the dask array. Only
-  `.compute()` when you need the result in memory.
-- For curvature fitting, `binx >= 10` is much faster and rarely changes the
-  fit by more than the pixel size.
-- If you're hitting memory limits, smaller dask chunks (`images.rechunk(...)`)
-  often help more than smaller datasets.
 
 ## See also
 

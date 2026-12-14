@@ -1,0 +1,252 @@
+polartools.image_stack
+======================
+
+.. py:module:: polartools.image_stack
+
+.. autoapi-nested-parse::
+
+   Read area-detector image stacks and reduce box ROIs over them.
+
+   :class:`ImageData` loads one detector file -- the frames, their timestamps,
+   the per-frame CA/NDAttribute channels and any stored ROIs -- and
+   :func:`read_scan_channels` pairs the matching master file's primary stream
+   with the frames by time. :func:`box_series` is the per-frame ROI reduction
+   (sum, mean, min, max, centre of mass) for an axis-aligned box.
+
+   The file layouts, and how a master file names its detector files, are
+   described in :mod:`polartools.gui.image_viewer` and
+   :func:`polartools.master_file.image_path_for_master`. Moved out of the image
+   viewer unchanged (#135).
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.image_stack.HAVE_HDF5PLUGIN
+   polartools.image_stack.FRAME_TIMESTAMP_PATH
+   polartools.image_stack.ROI_GROUP_PATH
+   polartools.image_stack.CA_GROUP_PATHS
+   polartools.image_stack.EPICS_TS_SEC_PATH
+   polartools.image_stack.EPICS_TS_NSEC_PATH
+   polartools.image_stack.EPICS_EPOCH_OFFSET
+   polartools.image_stack.MASTER_PRIMARY_PATH
+   polartools.image_stack.SCAN_PREFIX
+   polartools.image_stack.MAX_STACK_BYTES
+   polartools.image_stack.HDF5PLUGIN_HINT
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   polartools.image_stack.ImageData
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.image_stack.nearest_index
+   polartools.image_stack.read_scan_channels
+   polartools.image_stack.box_series
+
+
+Module Contents
+---------------
+
+.. py:data:: HAVE_HDF5PLUGIN
+   :value: True
+
+
+.. py:data:: FRAME_TIMESTAMP_PATH
+   :value: 'entry/data/frame_timestamp'
+
+
+.. py:data:: ROI_GROUP_PATH
+   :value: 'entry/data/rois'
+
+
+.. py:data:: CA_GROUP_PATHS
+   :value: ('entry/data/metadata/ca', 'entry/data/metadata/motor_positions', 'entry/instrument/NDAttributes')
+
+
+.. py:data:: EPICS_TS_SEC_PATH
+   :value: 'entry/instrument/NDAttributes/NDArrayEpicsTSSec'
+
+
+.. py:data:: EPICS_TS_NSEC_PATH
+   :value: 'entry/instrument/NDAttributes/NDArrayEpicsTSnSec'
+
+
+.. py:data:: EPICS_EPOCH_OFFSET
+   :value: 631152000.0
+
+
+.. py:data:: MASTER_PRIMARY_PATH
+   :value: 'entry/instrument/bluesky/streams/primary'
+
+
+.. py:data:: SCAN_PREFIX
+   :value: 'scan/'
+
+
+.. py:data:: MAX_STACK_BYTES
+   :value: 8589934592
+
+
+.. py:data:: HDF5PLUGIN_HINT
+   :value: Multiline-String
+
+   .. raw:: html
+
+      <details><summary>Show Value</summary>
+
+   .. code-block:: python
+
+      """The image stack is compressed and could not be decoded.
+      
+      This needs the 'hdf5plugin' package importable in the Python running this viewer:
+      
+          pip install hdf5plugin
+      
+      (or conda install -c conda-forge hdf5plugin)"""
+
+   .. raw:: html
+
+      </details>
+
+
+
+.. py:function:: nearest_index(frame_epoch: numpy.ndarray, scan_epoch: numpy.ndarray) -> numpy.ndarray
+
+   
+   For each frame, the scan point closest to it in time.
+
+   Shared with ``hkl_viewer``, which matches the master's diffractometer angles
+   onto the frames the same way.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: read_scan_channels(image: pathlib.Path, frame_epoch, n_frames: int | None = None) -> dict[str, numpy.ndarray]
+
+   
+   The master file's primary fields, resampled onto the image's frames.
+
+   The detector free-runs, so the two files rarely have the same number of
+   points -- 103 frames against 101 scan points is typical, the camera starting
+   a moment early. Each frame therefore takes the value of the scan point
+   nearest it in time; frames outside the scan hold the first or last point.
+
+   When the image file carries no per-frame timestamp at all, there is no
+   clock to match against, so frames are instead spread evenly across the
+   master's scan points by position (see ``_evenly_spaced_index``) -- a
+   rougher alignment, but the best available without a time base.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:class:: ImageData(path: pathlib.Path)
+
+   
+   The whole contents of one detector image file, held in memory.
+
+   ``stack`` is ``(n_frames, nx, ny)`` float32 -- indexed ``[frame, x, y]``,
+   the pvapy writer's declared ``pixel_order='xy'`` convention and, as the
+   module docstring works out from where the module gap falls, areaDetector's
+   layout here as well. That is also what pyqtgraph's default (col-major)
+   ``ImageItem`` expects, so frames need no transposing to display the right
+   way round.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: path
+
+
+   .. py:property:: n_frames
+      :type: int
+
+
+
+   .. py:property:: frame_shape
+      :type: tuple[int, int]
+
+
+
+.. py:function:: box_series(stack: numpy.ndarray, x0: int, x1: int, y0: int, y1: int) -> dict[str, numpy.ndarray]
+
+   
+   Per-frame metrics of the box ``stack[:, x0:x1, y0:y1]``.
+
+   ``sum``, ``mean``, ``min``, ``max`` and the centre of mass ``comx`` /
+   ``comy`` (in pixels from the box's own corner), one value per frame. The
+   bounds are pixel indices, already clipped to the frame; an empty box
+   gives zeros throughout.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+

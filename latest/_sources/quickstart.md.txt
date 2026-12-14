@@ -11,7 +11,7 @@ In a hurry, and the data is a directory of `*_master.hdf` files? Run
 ```python
 from polartools.load_data import load_table
 
-table = load_table(scan_id=10, source="my_spec_file.dat", folder="/data/2024-1")
+table = load_table(scan=10, source="my_spec_file.dat", folder="/data/2024-1")
 table.head()
 ```
 
@@ -32,34 +32,31 @@ ax.set_ylabel("normalized fluorescence")
 ## Process an XMCD scan
 
 ```python
+import matplotlib.pyplot as plt
 from polartools.absorption import process_xmcd
 
-xmcd = process_xmcd(
-    scan_plus=10,  # +H scan
-    scan_minus=11,  # -H scan
-    source="my_spec_file.dat",
-    folder="/data/2024-1",
-    monitor="I0",
-    detector="IfluorM",
-    transmission=False,
+plus, minus = process_xmcd(
+    [10],  # +H scans
+    [11],  # -H scans
+    "my_spec_file.dat",
+    load_parameters=dict(
+        folder="/data/2024-1",
+        monitor="I0",
+        detector="IfluorM",
+        transmission=False,
+    ),
 )
-xmcd.plot(x="energy", y="xmcd")
+plt.plot(plus["energy"], (plus["xmcd"] - minus["xmcd"]) / 2)
 ```
 
 ## Fit a Bragg peak
 
 ```python
-from polartools.diffraction import fit_peak
+from polartools.diffraction import Model, fit_peak
+from polartools.load_data import load_table
 
-result = fit_peak(
-    scan_id=42,
-    source="my_spec_file.dat",
-    folder="/data/2024-1",
-    x="th",
-    y="apd",
-    monitor="I0",
-    model="PseudoVoigt",
-)
+df = load_table(scan=42, source="my_spec_file.dat", folder="/data/2024-1")
+result = fit_peak(df["th"], df["apd"] / df["I0"], model=Model.PseudoVoigt)
 print(result.fit_report())
 result.plot()
 ```

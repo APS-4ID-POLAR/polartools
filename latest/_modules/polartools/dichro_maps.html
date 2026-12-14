@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -35,12 +35,12 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=2c3a1bc7"></script>
+    <script src="../../_static/documentation_options.js?v=3ab2006a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post20+g7a87f9df4" />
+  <meta name="docsearch:version" content="0.7.0.post89+g87f3c7b49" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -572,8 +572,9 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hdf5plugin</span>  <span class="c1"># noqa: F401  -- registers the HDF5 codecs these files use</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegularGridInterpolator</span><span class="p">,</span> <span class="n">griddata</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">gaussian_filter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">median_filter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">savgol_filter</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.process_flyscan</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -595,6 +596,13 @@
 <span class="sd">    ``diffractometers`` metadata blob also carries a mono energy, but it can be</span>
 <span class="sd">    stale -- it read 6.200 keV for a whole energy series -- so labels must not</span>
 <span class="sd">    come from there.</span>
+
+<span class="sd">    The reading taken *before* the scan, unlike</span>
+<span class="sd">    :func:`polartools.master_file.baseline_values`, which means the before and</span>
+<span class="sd">    after readings. Scan pairing needs the setting the scan ran at: a</span>
+<span class="sd">    retarder moved during scan 189 (20.0 to 27.648) means 23.8, which is</span>
+<span class="sd">    neither setting. It also reads one field, not the whole baseline, which</span>
+<span class="sd">    keeps pairing hundreds of scans fast.</span>
 <span class="sd">    """</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"scan_</span><span class="si">{</span><span class="n">scan</span><span class="si">:</span><span class="s2">06d</span><span class="si">}</span><span class="s2">_master.hdf"</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
@@ -731,6 +739,11 @@
 
 <span class="sd">    Being a ratio of absorbances it divides out the sample thickness, so it</span>
 <span class="sd">    measures the magnetisation itself rather than magnetisation x path length.</span>
+
+<span class="sd">    The flyscan viewer's ``asymmetry`` is this ratio and its ``norm_mean`` is</span>
+<span class="sd">    twice it. The viewer computes them on transmission ``I/I0``, where a small</span>
+<span class="sd">    sum means a thick sample -- the signal, not open beam -- so pass</span>
+<span class="sd">    ``floor_frac=0`` there to mask only an exactly zero sum, as it does.</span>
 <span class="sd">    """</span>
     <span class="n">total</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="mi">99</span><span class="p">)</span>
@@ -748,7 +761,13 @@
 <div class="viewcode-block" id="pair_difference">
 <a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.pair_difference">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pair_difference</span><span class="p">(</span>
-    <span class="n">scan_a</span><span class="p">,</span> <span class="n">scan_b</span><span class="p">,</span> <span class="n">roi</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">grid_n</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">quantity</span><span class="o">=</span><span class="s2">"transmission"</span>
+    <span class="n">scan_a</span><span class="p">,</span>
+    <span class="n">scan_b</span><span class="p">,</span>
+    <span class="n">roi</span><span class="p">,</span>
+    <span class="n">folder</span><span class="p">,</span>
+    <span class="n">grid_n</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+    <span class="n">quantity</span><span class="o">=</span><span class="s2">"transmission"</span><span class="p">,</span>
+    <span class="n">interp_method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Regrid both scans of a pair and return ``(XG, YG, difference, mean)``.</span>
 
@@ -759,7 +778,9 @@
 <span class="sd">    ``quantity`` selects what is differenced: ``"transmission"`` gives</span>
 <span class="sd">    ``I/I0``, ``"absorbance"`` gives ``mu*t = ln(I0/I)``. The transform is</span>
 <span class="sd">    applied per point *before* interpolating, because a log of an interpolated</span>
-<span class="sd">    value is not the interpolation of the logs.</span>
+<span class="sd">    value is not the interpolation of the logs. ``interp_method`` is passed to</span>
+<span class="sd">    :func:`scipy.interpolate.griddata` (``"linear"``, ``"cubic"`` or</span>
+<span class="sd">    ``"nearest"``), as the flyscan viewer offers.</span>
 <span class="sd">    """</span>
     <span class="n">reader</span> <span class="o">=</span> <span class="n">absorbance_map</span> <span class="k">if</span> <span class="n">quantity</span> <span class="o">==</span> <span class="s2">"absorbance"</span> <span class="k">else</span> <span class="n">normalised_map</span>
     <span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">,</span> <span class="n">za</span> <span class="o">=</span> <span class="n">reader</span><span class="p">(</span><span class="n">scan_a</span><span class="p">,</span> <span class="n">roi</span><span class="p">,</span> <span class="n">folder</span><span class="p">)</span>
@@ -767,15 +788,15 @@
     <span class="n">xg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">xa</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">xb</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="nb">min</span><span class="p">(</span><span class="n">xa</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">xb</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="n">grid_n</span><span class="p">)</span>
     <span class="n">yg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">ya</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">yb</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="nb">min</span><span class="p">(</span><span class="n">ya</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">yb</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="n">grid_n</span><span class="p">)</span>
     <span class="n">XG</span><span class="p">,</span> <span class="n">YG</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">xg</span><span class="p">,</span> <span class="n">yg</span><span class="p">)</span>
-    <span class="n">ga</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">),</span> <span class="n">za</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
-    <span class="n">gb</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xb</span><span class="p">,</span> <span class="n">yb</span><span class="p">),</span> <span class="n">zb</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
+    <span class="n">ga</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">),</span> <span class="n">za</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
+    <span class="n">gb</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xb</span><span class="p">,</span> <span class="n">yb</span><span class="p">),</span> <span class="n">zb</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">,</span> <span class="n">gb</span> <span class="o">-</span> <span class="n">ga</span><span class="p">,</span> <span class="p">(</span><span class="n">ga</span> <span class="o">+</span> <span class="n">gb</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span></div>
 
 
 
 <div class="viewcode-block" id="average_pairs">
 <a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.average_pairs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">average_pairs</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">roi</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">grid_n</span><span class="o">=</span><span class="mi">200</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">average_pairs</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">roi</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="n">grid_n</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">interp_method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Average several dichro pairs measured at the same position.</span>
 
 <span class="sd">    ``pairs`` is ``[(scan_a, scan_b), ...]``. Every pair is put on one common</span>
@@ -786,7 +807,8 @@
 
 <span class="sd">    Returns ``(XG, YG, mean_difference, mean_transmission, stack)``, where</span>
 <span class="sd">    ``stack`` holds the individual offset-removed differences so the caller can</span>
-<span class="sd">    see how far the repeats agree.</span>
+<span class="sd">    see how far the repeats agree. ``interp_method`` is as for</span>
+<span class="sd">    :func:`pair_difference`.</span>
 <span class="sd">    """</span>
     <span class="n">loaded</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">scan_a</span><span class="p">,</span> <span class="n">scan_b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
@@ -804,8 +826,8 @@
 
     <span class="n">diffs</span><span class="p">,</span> <span class="n">means</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">,</span> <span class="n">za</span><span class="p">,</span> <span class="n">xb</span><span class="p">,</span> <span class="n">yb</span><span class="p">,</span> <span class="n">zb</span> <span class="ow">in</span> <span class="n">loaded</span><span class="p">:</span>
-        <span class="n">ga</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">),</span> <span class="n">za</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
-        <span class="n">gb</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xb</span><span class="p">,</span> <span class="n">yb</span><span class="p">),</span> <span class="n">zb</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
+        <span class="n">ga</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xa</span><span class="p">,</span> <span class="n">ya</span><span class="p">),</span> <span class="n">za</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
+        <span class="n">gb</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xb</span><span class="p">,</span> <span class="n">yb</span><span class="p">),</span> <span class="n">zb</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
         <span class="n">d</span> <span class="o">=</span> <span class="n">gb</span> <span class="o">-</span> <span class="n">ga</span>
         <span class="n">diffs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">d</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmedian</span><span class="p">(</span><span class="n">d</span><span class="p">))</span>
         <span class="n">means</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ga</span> <span class="o">+</span> <span class="n">gb</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
@@ -931,6 +953,8 @@
 <span class="sd">    the sample: shared limits would then span the whole excursion and squash</span>
 <span class="sd">    every map into a sliver.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
     <span class="n">nrow</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">series</span><span class="p">)</span> <span class="o">/</span> <span class="n">ncol</span><span class="p">))</span>
     <span class="n">deviation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
         <span class="p">[(</span><span class="n">s</span><span class="p">[</span><span class="s2">"diff"</span><span class="p">]</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="s2">"offset"</span><span class="p">])</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">series</span><span class="p">]</span>
@@ -1002,6 +1026,8 @@
 <span class="sd">    structure carries. It saturates harder at the ends, which also makes</span>
 <span class="sd">    per-scan artefact bands obvious.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
     <span class="n">deviation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
         <span class="p">[(</span><span class="n">s</span><span class="p">[</span><span class="s2">"diff"</span><span class="p">]</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="s2">"offset"</span><span class="p">])</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">series</span><span class="p">]</span>
     <span class="p">)</span>
@@ -1081,6 +1107,8 @@
 
 <span class="sd">    Returns the path written.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
     <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.animation</span><span class="w"> </span><span class="kn">import</span> <span class="n">PillowWriter</span>
 
     <span class="c1"># One scale for the whole animation, but chosen so no single frame blows</span>
@@ -1221,6 +1249,12 @@
 <span class="sd">    Walks out to each side until the curve falls through half the peak height</span>
 <span class="sd">    and interpolates the crossing. Returns ``(fwhm, x_lo, x_hi)``, with NaNs if</span>
 <span class="sd">    the peak does not come back down inside the cut.</span>
+
+<span class="sd">    Half maximum is measured from zero and the peak may be of either sign --</span>
+<span class="sd">    right for a derivative or difference line cut that sits about zero.</span>
+<span class="sd">    :func:`polartools.scan_analysis.curve_stats` measures from the midpoint of</span>
+<span class="sd">    the curve's own range instead, which suits a scan peak on a background;</span>
+<span class="sd">    on a peak over a background of 1 the two differ several-fold.</span>
 <span class="sd">    """</span>
     <span class="n">half</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span>
     <span class="n">sign</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="ow">or</span> <span class="mf">1.0</span>
@@ -1253,6 +1287,8 @@
 <span class="sd">    extrema locate the walls and their width sets an upper bound on the probe</span>
 <span class="sd">    size convolved with the true wall width.</span>
 <span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
     <span class="n">y_at</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">_i_a</span><span class="p">,</span> <span class="n">_i_b</span><span class="p">,</span> <span class="n">_mean</span><span class="p">,</span> <span class="n">diff</span><span class="p">,</span> <span class="n">kept</span> <span class="o">=</span> <span class="n">line_cut</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">y0</span><span class="p">)</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span>
         <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="n">figsize</span><span class="p">,</span> <span class="n">gridspec_kw</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">width_ratios</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">1.35</span><span class="p">,</span> <span class="mf">1.35</span><span class="p">])</span>
@@ -1905,6 +1941,160 @@
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">return</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sum_scan_arrays</span><span class="p">(</span><span class="n">arrays</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Truncate a list of 1-D arrays to the shortest length and sum them."""</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arrays</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arrays</span><span class="p">]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mean_scan_arrays</span><span class="p">(</span><span class="n">arrays</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Truncate a list of 1-D arrays to the shortest length and average them."""</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">size</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arrays</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a</span><span class="p">[:</span><span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">arrays</span><span class="p">]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_i0_usable</span><span class="p">(</span><span class="n">i0</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">i0</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">i0</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">i0</span><span class="p">))</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">i0</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="frame_positions">
+<a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.frame_positions">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">frame_positions</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">n_frames</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per-frame ``(i0s, xs, ys)`` from one scan's position groups.</span>
+
+<span class="sd">    *groups* is a :class:`~polartools.process_flyscan.PositionGroups`.</span>
+<span class="sd">    Frames are matched to groups by trigger value</span>
+<span class="sd">    (:func:`~polartools.process_flyscan.groups_for_frames`), so a frame whose</span>
+<span class="sd">    group is missing gets NaN -- and drops out of the maps -- instead of every</span>
+<span class="sd">    later frame shifting onto its neighbour's position. *n_frames* is the</span>
+<span class="sd">    detector's frame count; without it the arrays are as long as the group</span>
+<span class="sd">    count, which holds every frame unless groups are missing.</span>
+<span class="sd">    """</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">trigs</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_frames</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_frames</span><span class="p">)</span>
+    <span class="n">frames</span><span class="p">,</span> <span class="n">gi</span> <span class="o">=</span> <span class="n">groups_for_frames</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">trigs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">i0s</span><span class="p">,</span> <span class="n">groups</span><span class="o">.</span><span class="n">xs</span><span class="p">,</span> <span class="n">groups</span><span class="o">.</span><span class="n">ys</span><span class="p">):</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">a</span><span class="p">[</span><span class="n">frames</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)[</span><span class="n">gi</span><span class="p">]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_trim_for_grid</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">sums</span><span class="p">,</span> <span class="n">i0s</span><span class="p">,</span> <span class="n">n_skip</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Trim per-frame arrays for interpolation.</span>
+
+<span class="sd">    All four are indexed by detector frame (see :func:`frame_positions`).</span>
+<span class="sd">    Drops the first ``n_skip`` frames (edge artifacts) and truncates to a</span>
+<span class="sd">    common length in case frame and position counts differ. Frames without</span>
+<span class="sd">    a position are NaN here and are dropped by the caller.</span>
+<span class="sd">    Returns ``(xi, yi, zi)`` where ``zi`` is optionally normalized by I0,</span>
+<span class="sd">    or ``(None, None, None)`` if there are too few samples left.</span>
+<span class="sd">    """</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">xs</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">ys</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">sums</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">i0s</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">-</span> <span class="n">n_skip</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">n_skip</span>
+    <span class="n">xi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xs</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">])</span>
+    <span class="n">yi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ys</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">])</span>
+    <span class="n">zi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sums</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">normalize</span><span class="p">:</span>
+        <span class="n">i0i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">i0s</span><span class="p">[</span><span class="n">s</span> <span class="p">:</span> <span class="n">s</span> <span class="o">+</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">zi</span> <span class="o">=</span> <span class="n">zi</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">i0i</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">i0i</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">xi</span><span class="p">,</span> <span class="n">yi</span><span class="p">,</span> <span class="n">zi</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_combine_diff</span><span class="p">(</span><span class="n">zcr_g</span><span class="p">,</span> <span class="n">zcl_g</span><span class="p">,</span> <span class="n">diff_mode</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Combine gridded CR/CL according to ``diff_mode``."""</span>
+    <span class="k">if</span> <span class="n">diff_mode</span> <span class="o">==</span> <span class="s2">"norm_mean"</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">summed</span> <span class="o">=</span> <span class="n">zcl_g</span> <span class="o">+</span> <span class="n">zcr_g</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">summed</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="p">(</span><span class="n">zcl_g</span> <span class="o">-</span> <span class="n">zcr_g</span><span class="p">)</span> <span class="o">/</span> <span class="n">summed</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">diff_mode</span> <span class="o">==</span> <span class="s2">"asymmetry"</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">summed</span> <span class="o">=</span> <span class="n">zcl_g</span> <span class="o">+</span> <span class="n">zcr_g</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">summed</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">,</span> <span class="p">(</span><span class="n">zcl_g</span> <span class="o">-</span> <span class="n">zcr_g</span><span class="p">)</span> <span class="o">/</span> <span class="n">summed</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">zcl_g</span> <span class="o">-</span> <span class="n">zcr_g</span>
+
+
+<div class="viewcode-block" id="smooth_map">
+<a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.smooth_map">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">smooth_map</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">smooth_mode</span><span class="p">,</span> <span class="n">smooth_param</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Filter a difference map, giving NaN cells no weight.</span>
+
+<span class="sd">    ``smooth_mode`` is ``"gaussian"`` (``smooth_param`` is sigma in grid</span>
+<span class="sd">    cells, at least 0.1; NaN cells are excluded from the weights), ``"median"``</span>
+<span class="sd">    (``smooth_param`` is the window, forced odd and at least 3) or anything</span>
+<span class="sd">    else for no filtering. The flyscan viewer's smoothing.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">smooth_mode</span> <span class="o">==</span> <span class="s2">"gaussian"</span><span class="p">:</span>
+        <span class="n">sigma</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">smooth_param</span><span class="p">))</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">diff</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">filled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">diff</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">diff</span><span class="p">)</span>
+        <span class="n">num</span> <span class="o">=</span> <span class="n">gaussian_filter</span><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="n">sigma</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
+        <span class="n">denom</span> <span class="o">=</span> <span class="n">gaussian_filter</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="n">sigma</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">denom</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="n">num</span> <span class="o">/</span> <span class="n">denom</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
+    <span class="k">if</span> <span class="n">smooth_mode</span> <span class="o">==</span> <span class="s2">"median"</span><span class="p">:</span>
+        <span class="c1"># Force odd, &gt;= 3</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">smooth_param</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">k</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">median_filter</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">k</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"nearest"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">diff</span></div>
+
+
+
+<div class="viewcode-block" id="grid_difference">
+<a class="viewcode-back" href="../../api/polartools/dichro_maps/index.html#polartools.dichro_maps.grid_difference">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">grid_difference</span><span class="p">(</span>
+    <span class="n">trimmed</span><span class="p">,</span>
+    <span class="n">grid_n</span><span class="p">,</span>
+    <span class="n">interp_method</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
+    <span class="n">diff_mode</span><span class="o">=</span><span class="s2">"sub"</span><span class="p">,</span>
+    <span class="n">smooth_mode</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
+    <span class="n">smooth_param</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Grid a CR/CL pair on their overlap and combine them.</span>
+
+<span class="sd">    *trimmed* maps ``"cr"`` and ``"cl"`` to ``(x, y, z)`` from</span>
+<span class="sd">    :func:`_trim_for_grid`. Both are interpolated with *interp_method* onto a</span>
+<span class="sd">    ``grid_n`` x ``grid_n`` grid spanning the region they share, combined by</span>
+<span class="sd">    :func:`_combine_diff` and, unless *smooth_mode* is ``"none"``, filtered by</span>
+<span class="sd">    :func:`smooth_map`.</span>
+
+<span class="sd">    Returns ``(XG, YG, diff, mean)`` -- *mean* being the unsmoothed</span>
+<span class="sd">    ``(CR + CL) / 2`` -- or ``None`` when the two do not overlap.</span>
+<span class="sd">    """</span>
+    <span class="n">xi_cr</span><span class="p">,</span> <span class="n">yi_cr</span><span class="p">,</span> <span class="n">zi_cr</span> <span class="o">=</span> <span class="n">trimmed</span><span class="p">[</span><span class="s2">"cr"</span><span class="p">]</span>
+    <span class="n">xi_cl</span><span class="p">,</span> <span class="n">yi_cl</span><span class="p">,</span> <span class="n">zi_cl</span> <span class="o">=</span> <span class="n">trimmed</span><span class="p">[</span><span class="s2">"cl"</span><span class="p">]</span>
+    <span class="n">xlo</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">xi_cr</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">xi_cl</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
+    <span class="n">xhi</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">xi_cr</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">xi_cl</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+    <span class="n">ylo</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">yi_cr</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">yi_cl</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
+    <span class="n">yhi</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">yi_cr</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">yi_cl</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">xhi</span> <span class="o">&gt;</span> <span class="n">xlo</span> <span class="ow">and</span> <span class="n">yhi</span> <span class="o">&gt;</span> <span class="n">ylo</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">xg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">xlo</span><span class="p">,</span> <span class="n">xhi</span><span class="p">,</span> <span class="n">grid_n</span><span class="p">)</span>
+    <span class="n">yg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">ylo</span><span class="p">,</span> <span class="n">yhi</span><span class="p">,</span> <span class="n">grid_n</span><span class="p">)</span>
+    <span class="n">XG</span><span class="p">,</span> <span class="n">YG</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">xg</span><span class="p">,</span> <span class="n">yg</span><span class="p">)</span>
+    <span class="n">zcr_g</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xi_cr</span><span class="p">,</span> <span class="n">yi_cr</span><span class="p">),</span> <span class="n">zi_cr</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
+    <span class="n">zcl_g</span> <span class="o">=</span> <span class="n">griddata</span><span class="p">((</span><span class="n">xi_cl</span><span class="p">,</span> <span class="n">yi_cl</span><span class="p">),</span> <span class="n">zi_cl</span><span class="p">,</span> <span class="p">(</span><span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="n">interp_method</span><span class="p">)</span>
+    <span class="n">diff</span> <span class="o">=</span> <span class="n">_combine_diff</span><span class="p">(</span><span class="n">zcr_g</span><span class="p">,</span> <span class="n">zcl_g</span><span class="p">,</span> <span class="n">diff_mode</span><span class="p">)</span>
+    <span class="n">mean</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">zcr_g</span> <span class="o">+</span> <span class="n">zcl_g</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">smooth_mode</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">:</span>
+        <span class="n">diff</span> <span class="o">=</span> <span class="n">smooth_map</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">smooth_mode</span><span class="p">,</span> <span class="n">smooth_param</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">XG</span><span class="p">,</span> <span class="n">YG</span><span class="p">,</span> <span class="n">diff</span><span class="p">,</span> <span class="n">mean</span></div>
+
 </pre></div>
 
                 </article>
@@ -1934,8 +2124,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">

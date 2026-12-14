@@ -12,6 +12,7 @@ polartools.diffraction
        ~load_info
        ~fit_series
        ~load_series
+       ~load_dichro_series
        ~get_type
        ~load_mesh
        ~plot_2d
@@ -30,14 +31,7 @@ Attributes
 .. autoapisummary::
 
    polartools.diffraction.rng
-
-
-Classes
--------
-
-.. autoapisummary::
-
-   polartools.diffraction.Model
+   polartools.diffraction.PR_FIELDS
 
 
 Functions
@@ -45,10 +39,10 @@ Functions
 
 .. autoapisummary::
 
-   polartools.diffraction.fit_peak
    polartools.diffraction.load_info
    polartools.diffraction.fit_series
    polartools.diffraction.load_series
+   polartools.diffraction.load_dichro_series
    polartools.diffraction.get_type
    polartools.diffraction.load_mesh
    polartools.diffraction.load_dichromesh
@@ -63,114 +57,6 @@ Module Contents
 ---------------
 
 .. py:data:: rng
-
-.. py:class:: Model(*args, **kwds)
-
-   Bases: :py:obj:`enum.Enum`
-
-
-   
-   Create a collection of name/value pairs.
-
-   Example enumeration:
-
-   >>> class Color(Enum):
-   ...     RED = 1
-   ...     BLUE = 2
-   ...     GREEN = 3
-
-   Access them by:
-
-   - attribute access:
-
-     >>> Color.RED
-     <Color.RED: 1>
-
-   - value lookup:
-
-     >>> Color(1)
-     <Color.RED: 1>
-
-   - name lookup:
-
-     >>> Color['RED']
-     <Color.RED: 1>
-
-   Enumerations can be iterated over, and know how many members they have:
-
-   >>> len(Color)
-   3
-
-   >>> list(Color)
-   [<Color.RED: 1>, <Color.BLUE: 2>, <Color.GREEN: 3>]
-
-   Methods can be added to enumerations, and members can have their own
-   attributes -- see the documentation for details.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-   .. py:attribute:: Gaussian
-
-
-   .. py:attribute:: Lorentzian
-
-
-   .. py:attribute:: PseudoVoigt
-
-
-.. py:function:: fit_peak(xdata, ydata, model=Model.Gaussian)
-
-   
-   Fit Bragg peak with model of choice: Gaussian, Lorentzian, PseudoVoigt.
-
-   Uses lmfit (https://lmfit.github.io/lmfit-py/).
-
-   :Parameters:
-
-       **xdata** : iterable
-           List of x-axis values.
-
-       **yydata** : iterable
-           List of y-axis values.
-
-       **model: enumeration**
-           fit model: model = Model.Gaussian (default), Model.Lorentzian, Model.PseudoVoigt
-
-
-
-   :Returns:
-
-       **fit** : lmfit ModelResult class
-           Contains the fit results. See:
-           https://lmfit.github.io/lmfit-py/model.html#the-modelresult-class
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
 
 .. py:function:: load_info(scan_id, info, source=None, **kwargs)
 
@@ -403,6 +289,58 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
+.. py:function:: load_dichro_series(scan_series, source=None, log=False, var_series=None, positioner=None, detector=None, monitor=None, transmission=True, **kwargs)
+
+   
+   Load a series of dichro scans for plot_2d, as XAS and XMCD maps.
+
+   Each scan is reduced from ``primary`` by
+   :func:`polartools.absorption.load_dichro`, which takes the four
+   helicity points measured at each position (+--+) to one XAS and one
+   XMCD value.
+
+   :Parameters:
+
+       **scan_series** : list
+           start, stop, step, [start2, stop2, step2, ... ,startn, stopn, stepn]
+
+       **source** : databroker database, name of the spec file, 'csv' or 'hdf5'
+           Note that applicable kwargs depend on this selection.
+
+       **log** : boolean
+           If True, XAS is returned as log10 (XMCD, which changes sign, is not).
+
+       **var_series** : string or list, optional
+           As in :func:`load_series`. A field name is read from ``primary`` and
+           averaged to one value per dichro point. A name starting with '#' is
+           read from the baseline. None numbers the scans from zero.
+
+       **positioner, detector, monitor, transmission**
+           Passed to :func:`polartools.absorption.load_dichro`.
+
+       **kwargs**
+           Passed to the loaders (e.g. folder, query).
+
+
+
+   :Returns:
+
+       **datax, datay, xas, xmcd** : 2D numpy arrays, one row per scan
+           Scans of different lengths are padded with empty (NaN) cells.
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
 .. py:function:: get_type(scan_id, source=None, **kwargs)
 
    
@@ -450,6 +388,10 @@ Module Contents
 
    ..
        !! processed by numpydoc !!
+
+.. py:data:: PR_FIELDS
+   :value: ('pr2_pzt_localdc', 'pr2_pzt_localDC')
+
 
 .. py:function:: load_mesh(scan, scan_range, source=None, log=False, mrange='reduced', detector=None, **kwargs)
 
@@ -511,7 +453,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: load_dichromesh(scan, scan_range, source=None, detector=None, **kwargs)
+.. py:function:: load_dichromesh(scan, scan_range, source=None, detector=None, log=False, mrange='reduced', **kwargs)
 
    
    Load dichromesh generates input array for plot_2d from mesh scans with
@@ -530,6 +472,12 @@ Module Contents
 
        **source** : databroker database, name of the spec file, or 'csv'
            Note that applicable kwargs depend on this selection.
+
+       **log: boolean**
+           If True, z-axis plotted in logarithmic scale.
+
+       **mrange: string**
+           Accepted for symmetry with :func:`load_mesh`; not used.
 
        **kwargs**
            The necessary kwargs are passed to the loading and fitting functions
@@ -566,7 +514,7 @@ Module Contents
    ..
        !! processed by numpydoc !!
 
-.. py:function:: plot_2d(scans, source=None, var_series=None, positioner=None, detector=None, monitor=None, normalize=False, log=False, scale=None, mrange='reduced', direction=[1, 1], output=False, xcut=None, ycut=None, plot2=None, scale2=None, **kwargs)
+.. py:function:: plot_2d(scans, source=None, var_series=None, positioner=None, detector=None, monitor=None, normalize=False, log=False, scale=None, mrange='reduced', direction=[1, 1], output=False, xcut=None, ycut=None, plot2=None, scale2=None, dichro=None, transmission=True, **kwargs)
 
    
    Plot 2d:
@@ -644,6 +592,21 @@ Module Contents
 
        **plot2** : list, int
            same as scans. Only z-values are taken. x and y used from scans
+
+       **dichro** : boolean or None, optional
+           Series of 1D scans only. If True, reduce each scan with
+           :func:`polartools.absorption.load_dichro` and plot two maps, XAS and
+           XMCD; ``detector``, ``monitor`` and ``transmission`` select the
+           channels, ``scale`` sets the XAS limits and ``scale2`` the XMCD
+           limits, and normalize is not used. If None (default), this is done
+           when the first scan's metadata hints it is a dichro scan
+           (databroker and hdf5 only) and plot2 is not used. If False,
+           ``primary`` is plotted as is, which for a dichro scan holds each
+           point four times (+--+).
+
+       **transmission** : boolean, optional
+           Dichro series only: ln(monitor/detector) if True, detector/monitor
+           if False.
 
        **kwargs:**
            The necessary kwargs are passed to the loading and fitting functions
