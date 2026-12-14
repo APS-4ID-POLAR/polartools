@@ -51,6 +51,21 @@ def _is_tiled(obj):
     return "tiled" in type(obj).__module__
 
 
+# The catalog the last load_catalog / load_experiment returned: what the
+# functions taking ``db=None`` read.
+_current_catalog = None
+
+
+def _resolve_db(db):
+    """The catalog to read: ``db`` if given, else the last one loaded with
+    :func:`load_catalog` or :func:`load_experiment`, else "4id_polar"."""
+    if db is not None:
+        return db if _is_tiled(db) else getDatabase(db=db)
+    if _current_catalog is None:
+        load_catalog()
+    return _current_catalog
+
+
 def load_catalog(
     name=DEFAULT_CATALOG, query=None, handlers=None, tiled_path="/raw"
 ):
@@ -71,7 +86,9 @@ def load_catalog(
     Returns
     -------
     cat : databroker catalog
-        Catalog after running the query, and registering the handler.
+        Catalog after running the query, and registering the handler. It
+        becomes the catalog that functions given no ``db`` read (e.g.
+        :func:`show_meta`, :func:`load_databroker`).
     """
     try:
         cat = getDatabase(catalog_name=name)
@@ -97,6 +114,8 @@ def load_catalog(
         for hname, handler in handlers.items():
             cat.register_handler(hname, handler, overwrite=True)
     # For tiled: handler registration is server-side.
+    global _current_catalog
+    _current_catalog = cat
     return cat
 
 
@@ -400,8 +419,9 @@ def load_databroker(
     ----------
     scan_id : int
         Scan_id of the scan to be retrieved
-    db :
-        `databroker` database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     stream : string, optional
         Selects the stream from which data will be loaded.
     query : dict, optional
@@ -414,8 +434,8 @@ def load_databroker(
     data : pandas.DataFrame
         Table with the data from the primary stream.
     """
-    if db is None or not _is_tiled(db):
-        db = getDatabase(db=db)
+    db = _resolve_db(db)
+    if not _is_tiled(db):
         _db = db_query(db, query) if query else db
         if use_db_v1:
             if stream in _db.v1[scan_id].stream_names:
@@ -731,8 +751,9 @@ def show_meta(
     scans_to : int, list
         Final scan number to process. Note that this is only meaningful if
         an integer is passed to `scans`.
-    db : databroker database (optional)
-        Searcheable database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     query : dictionary, optional
         Search parameters.
     meta_keys : string or iterable, optional
@@ -834,8 +855,9 @@ def collect_meta(scan_numbers, meta_keys, db=None, query=None):
     ----------
     scan_numbers : list
         List of scan number range to be displayed
-    db : databroker database
-        Searcheable database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     meta_keys : iterable
         List with metadata keys to read.
     query : dictionary, optional
@@ -847,8 +869,7 @@ def collect_meta(scan_numbers, meta_keys, db=None, query=None):
         Metadata organized by scan number or uid (whatever is given in
         `scans`).
     """
-    if db is None or not _is_tiled(db):
-        db = getDatabase(db=db)
+    db = _resolve_db(db)
     # print(f"db = {db}")
     # print(f"scan_numbers = {scan_numbers}")
     db_range = db_query(db, query=query) if query else db

@@ -477,3 +477,25 @@ def test_load_experiment_sample():
             "experiment_path": "/any/path",
             "sample": "Re",
         }
+
+
+def test_db_none_reads_last_loaded_catalog(monkeypatch):
+    from unittest.mock import MagicMock
+
+    loaded = MagicMock()
+    monkeypatch.setattr(load_data, "_current_catalog", None)
+    monkeypatch.setattr(
+        load_data,
+        "getDatabase",
+        lambda catalog_name=None, db=None: db or loaded,
+    )
+    monkeypatch.setattr(load_data, "_is_tiled", lambda obj: False)
+    # nothing loaded yet: "4id_polar" is opened and remembered
+    assert load_data._resolve_db(None) is loaded
+    assert load_data._current_catalog is loaded
+
+    other = MagicMock()
+    monkeypatch.setattr(load_data, "_current_catalog", other)
+    assert load_data._resolve_db(None) is other
+    given = MagicMock()
+    assert load_data._resolve_db(given) is given
