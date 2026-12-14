@@ -110,6 +110,34 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   numpy arrays decoded. A filter box finds a key or value anywhere in the
   tree.
 
+### Opening an experiment from the database
+
+**Open from Database…** lists the experiments in the beamline's database and
+opens the one you pick. The database is chosen from the MongoDB databroker
+catalogs on this computer; the one you used last comes first, otherwise
+`4id_polar`. The list can be limited to runs from the past month, three
+months or year, and filtered by experiment, folder or sample. Its last column
+says how each experiment will be read:
+
+- **files** — this computer sees the experiment's folder, so it opens
+  exactly as **Open Directory…** would. Reading the files is the fast path.
+- **database** — the folder is out of reach (`/gdata` is not mounted
+  everywhere), so the scans are read from the database, as pydiffit reads
+  them. The list comes from the runs' documents (a few seconds for an
+  experiment of 470 scans), and a scan's master file is built in memory when
+  you select it (about 0.2 s). Nothing is written to disk. The PAD and Vortex
+  files are looked for where the run recorded them, so **Img** and **Spc**
+  work wherever those files are reachable.
+
+An experiment read from the database stays in step with it: **Refresh**,
+**Auto refresh** and reopening it (also after a restart) add new scans. A scan
+that is still running is listed once it ends. Exports go to
+`~/scan-viewer-exports/<experiment>/<folder>`.
+
+From Python, the same experiments are listed by
+`polartools.load_data.list_experiments` and opened as a catalog by
+`load_experiment`.
+
 :::{note}
 Read the module docstrings for the full behaviour — they are long and they
 explain *why* each default is what it is, usually with the scan numbers that

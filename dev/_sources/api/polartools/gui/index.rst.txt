@@ -37,6 +37,7 @@ Submodules
 .. toctree::
    :maxdepth: 1
 
+   /api/polartools/gui/experiment_dialog/index
    /api/polartools/gui/flyscan_dichro/index
    /api/polartools/gui/image_viewer/index
    /api/polartools/gui/scan_viewer/index

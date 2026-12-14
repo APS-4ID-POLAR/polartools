@@ -1,0 +1,409 @@
+polartools.db_scans
+===================
+
+.. py:module:: polartools.db_scans
+
+.. autoapi-nested-parse::
+
+   Runs of the database read as master files, for experiments whose files are out
+   of reach.
+
+   The scan viewer reads ``*_master.hdf`` files by path. Where this computer
+   cannot see an experiment's folder (``/gdata`` is not mounted everywhere), its
+   runs are read from the MongoDB database instead, the way pydiffit reads them:
+   nothing is written to disk.
+
+   - Listing an experiment (:meth:`DatabaseExperiment.update`) reads the runs'
+     start and stop documents and one aggregation over their events -- about
+     3 s for the 469 runs of an experiment -- and registers each run with
+     :mod:`polartools.master_file` under the path its master was written to.
+     :func:`~polartools.master_file.read_scan_info` then answers for that path
+     from the documents (:meth:`DatabaseRun.scan_info`), so the listing builds
+     nothing.
+   - A run's master is built only when something opens it -- selecting the
+     scan -- from its documents, in memory (:meth:`DatabaseRun.open`, about
+     0.2 s), and the last few are kept.
+   - The detector files (PAD, Vortex) are not in the database, only their
+     paths, recorded relative to the master. As a run keeps its master's real
+     path, they are looked for where they really are: found where that folder
+     is mounted, absent where it is not.
+
+   The documents are read straight from the MongoDB collections rather than
+   through databroker's ``run.documents()``, which spends ~0.35 s a run on
+   overhead where the reads themselves take a few ms.
+
+   .. autosummary::
+       ~mongo_catalog_names
+       ~default_catalog
+       ~files_here
+       ~DatabaseExperiment
+       ~DatabaseRun
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.db_scans.MASTER_SUFFIX
+   polartools.db_scans.LISTING_FIELDS
+   polartools.db_scans.IMAGE_CACHE_SIZE
+   polartools.db_scans.CLOCK_PATTERN
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   polartools.db_scans.DatabaseRun
+   polartools.db_scans.DatabaseExperiment
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.db_scans.mongo_catalog_names
+   polartools.db_scans.default_catalog
+   polartools.db_scans.files_here
+   polartools.db_scans.master_path
+   polartools.db_scans.metadata_text
+
+
+Module Contents
+---------------
+
+.. py:data:: MASTER_SUFFIX
+   :value: '_master.hdf'
+
+
+.. py:data:: LISTING_FIELDS
+   :value: ('uid', 'time', 'scan_id', 'plan_name', 'num_points', 'motors', 'shape', 'detectors', 'hints',...
+
+
+.. py:data:: IMAGE_CACHE_SIZE
+   :value: 64
+
+
+.. py:function:: mongo_catalog_names()
+
+   
+   The databroker catalogs of this computer that are MongoDB databases.
+
+   Told apart by their intake entry, whose arguments name a
+   ``metadatastore_db``; no database is connected to. The msgpack catalogs
+   (packed copies, test data) are not offered: only a MongoDB database can
+   list its experiments.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: default_catalog(preferred=None, names=None)
+
+   
+   The catalog to start with: ``preferred`` (the last one chosen) if it is
+   there, else "4id_polar", else the first; None if there are none.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: files_here(experiment_path)
+
+   
+   Whether this computer sees the experiment's master files: its folder
+   exists and holds at least one ``*_master.hdf``. One directory listing, no
+   file opened.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: master_path(start)
+
+   
+   Where a run's master was written: as the run recorded it, else as POLAR
+   names them, in the experiment's folder.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: metadata_text(value) -> str
+
+   
+   A run-start value as a master's metadata holds it (NXWriter's
+   ``write_metadata``): YAML for a list or dict, else plain text.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:class:: DatabaseRun(db, start, stop, summary=None)
+
+   
+   One run of the database, standing in for its master file.
+
+   ``start`` holds the :data:`LISTING_FIELDS` of the start document, ``stop``
+   the stop document, ``summary`` what the listing aggregation found of its
+   primary stream: the first and last event's data (``first``, ``last``),
+   the number of events (``n``) and the scaler clocks' readings
+   (``clocks``: name -> values).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: start
+
+
+   .. py:attribute:: stop
+
+
+   .. py:attribute:: summary
+
+
+   .. py:attribute:: uid
+
+
+   .. py:attribute:: path
+
+
+   .. py:method:: metadata_text(key: str) -> str
+
+
+   .. py:method:: scan_info() -> dict
+
+      
+      What :func:`~polartools.master_file.read_scan_info` reads from the
+      master, from the documents: the metadata parsed as the file's is,
+      the points recorded from the stop document, and the motors' travel
+      and the dwell from the listing aggregation.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+   .. py:method:: open()
+
+      
+      The run's master, built in memory from its documents the first
+      time (see :class:`_MasterBuilder`), as an open read-only h5py file.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+.. py:data:: CLOCK_PATTERN
+   :value: '^scaler.*_time$'
+
+
+.. py:class:: DatabaseExperiment(cat, folder)
+
+   
+   The runs of one experiment, read from the database and registered with
+   :mod:`polartools.master_file` under their masters' paths.
+
+   ``cat`` is the catalog :func:`polartools.load_data.load_experiment`
+   returns for it (a MongoDB catalog; its search decides which runs), and
+   ``folder`` the experiment's folder, where its masters were written.
+
+   :meth:`update` reads what is new -- everything the first time, then the
+   runs started since and the one that was still going -- and :meth:`register`
+   hands it to ``master_file``. The two are apart so that the reading can
+   run in a thread and the registering where the registry is read.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: folder
+
+
+   .. py:attribute:: known
+      :type:  set[str]
+
+
+   .. py:method:: update()
+
+      
+      Read the runs not read yet: ``(runs, running)``, the new
+      :class:`DatabaseRun` objects, oldest first, and whether the newest
+      run is still going (it is read once it has ended). A run that ended
+      without a point is left out, as no master is written for it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+   .. py:method:: register(runs)
+
+      
+      Answer for ``runs`` under their masters' paths (see
+      :func:`polartools.master_file.register_database_runs`).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+

@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>polartools.db_scans &#8212; polartools</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/plot_directive.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=9d5165f8"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/polartools/db_scans/index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="polartools.dichro_maps" href="../dichro_maps/index.html" />
+    <link rel="prev" title="polartools.area_detector_handlers" href="../area_detector_handlers/index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">polartools</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../quickstart.html">
+    Quickstart
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/load_data.html">
+    Loading data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/absorption.html">
+    XAS / XMCD
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/diffraction.html">
+    Diffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/pressure_calibration.html">
+    Pressure calibration
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/process_images.html">
+    Image processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/manage_database.html">
+    Database management
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/viewers.html">
+    Scan viewers
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/flyscan_dichro.html">
+    Flyscan dichroism
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xmcd_gui.html">
+    XMCD GUI
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../examples/xanes_gui.html">
+    XANES GUI
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    polartools
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../release-history.html">
+    Release history
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/APS-4ID-POLAR/polartools" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/polartools/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../absorption/index.html">polartools.absorption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">polartools.db_scans</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dichro_maps/index.html">polartools.dichro_maps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../diffraction/index.html">polartools.diffraction</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../gui/index.html">polartools.gui</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../gui/experiment_dialog/index.html">polartools.gui.experiment_dialog</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/image_viewer/index.html">polartools.gui.image_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/scan_viewer/index.html">polartools.gui.scan_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/spectrum_viewer/index.html">polartools.gui.spectrum_viewer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xanes/index.html">polartools.gui.xanes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../gui/xmcd/index.html">polartools.gui.xmcd</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../image_stack/index.html">polartools.image_stack</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../load_data/index.html">polartools.load_data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../manage_database/index.html">polartools.manage_database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../master_file/index.html">polartools.master_file</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mca/index.html">polartools.mca</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../peak_models/index.html">polartools.peak_models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../pressure_calibration/index.html">polartools.pressure_calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_flyscan/index.html">polartools.process_flyscan</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../process_images/index.html">polartools.process_images</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scan_analysis/index.html">polartools.scan_analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../spectrum_fit/index.html">polartools.spectrum_fit</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">polartools</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">polartools.db_scans</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="module-polartools.db_scans">
+<span id="polartools-db-scans"></span><h1>polartools.db_scans<a class="headerlink" href="#module-polartools.db_scans" title="Link to this heading">#</a></h1>
+<p>Runs of the database read as master files, for experiments whose files are out
+of reach.</p>
+<p>The scan viewer reads <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code> files by path. Where this computer
+cannot see an experiment’s folder (<code class="docutils literal notranslate"><span class="pre">/gdata</span></code> is not mounted everywhere), its
+runs are read from the MongoDB database instead, the way pydiffit reads them:
+nothing is written to disk.</p>
+<ul class="simple">
+<li><p>Listing an experiment (<a class="reference internal" href="#polartools.db_scans.DatabaseExperiment.update" title="polartools.db_scans.DatabaseExperiment.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DatabaseExperiment.update()</span></code></a>) reads the runs’
+start and stop documents and one aggregation over their events – about
+3 s for the 469 runs of an experiment – and registers each run with
+<a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a> under the path its master was written to.
+<a class="reference internal" href="../master_file/index.html#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> then answers for that path
+from the documents (<a class="reference internal" href="#polartools.db_scans.DatabaseRun.scan_info" title="polartools.db_scans.DatabaseRun.scan_info"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DatabaseRun.scan_info()</span></code></a>), so the listing builds
+nothing.</p></li>
+<li><p>A run’s master is built only when something opens it – selecting the
+scan – from its documents, in memory (<a class="reference internal" href="#polartools.db_scans.DatabaseRun.open" title="polartools.db_scans.DatabaseRun.open"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DatabaseRun.open()</span></code></a>, about
+0.2 s), and the last few are kept.</p></li>
+<li><p>The detector files (PAD, Vortex) are not in the database, only their
+paths, recorded relative to the master. As a run keeps its master’s real
+path, they are looked for where they really are: found where that folder
+is mounted, absent where it is not.</p></li>
+</ul>
+<p>The documents are read straight from the MongoDB collections rather than
+through databroker’s <code class="docutils literal notranslate"><span class="pre">run.documents()</span></code>, which spends ~0.35 s a run on
+overhead where the reads themselves take a few ms.</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.mongo_catalog_names" title="polartools.db_scans.mongo_catalog_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mongo_catalog_names</span></code></a>()</p></td>
+<td><p>The databroker catalogs of this computer that are MongoDB databases.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.default_catalog" title="polartools.db_scans.default_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_catalog</span></code></a>([preferred, names])</p></td>
+<td><p>The catalog to start with: <code class="docutils literal notranslate"><span class="pre">preferred</span></code> (the last one chosen) if it is there, else &quot;4id_polar&quot;, else the first; None if there are none.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.files_here" title="polartools.db_scans.files_here"><code class="xref py py-obj docutils literal notranslate"><span class="pre">files_here</span></code></a>(experiment_path)</p></td>
+<td><p>Whether this computer sees the experiment's master files: its folder exists and holds at least one <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseExperiment" title="polartools.db_scans.DatabaseExperiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a>(cat, folder)</p></td>
+<td><p>The runs of one experiment, read from the database and registered with <a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a> under their masters' paths.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a>(db, start, stop[, summary])</p></td>
+<td><p>One run of the database, standing in for its master file.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.MASTER_SUFFIX" title="polartools.db_scans.MASTER_SUFFIX"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASTER_SUFFIX</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.LISTING_FIELDS" title="polartools.db_scans.LISTING_FIELDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LISTING_FIELDS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.IMAGE_CACHE_SIZE" title="polartools.db_scans.IMAGE_CACHE_SIZE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IMAGE_CACHE_SIZE</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.CLOCK_PATTERN" title="polartools.db_scans.CLOCK_PATTERN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CLOCK_PATTERN</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="classes">
+<h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a></p></td>
+<td><p>One run of the database, standing in for its master file.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.DatabaseExperiment" title="polartools.db_scans.DatabaseExperiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a></p></td>
+<td><p>The runs of one experiment, read from the database and registered with</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.mongo_catalog_names" title="polartools.db_scans.mongo_catalog_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mongo_catalog_names</span></code></a>()</p></td>
+<td><p>The databroker catalogs of this computer that are MongoDB databases.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.default_catalog" title="polartools.db_scans.default_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_catalog</span></code></a>([preferred, names])</p></td>
+<td><p>The catalog to start with: <code class="docutils literal notranslate"><span class="pre">preferred</span></code> (the last one chosen) if it is</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.files_here" title="polartools.db_scans.files_here"><code class="xref py py-obj docutils literal notranslate"><span class="pre">files_here</span></code></a>(experiment_path)</p></td>
+<td><p>Whether this computer sees the experiment's master files: its folder</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.db_scans.master_path" title="polartools.db_scans.master_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path</span></code></a>(start)</p></td>
+<td><p>Where a run's master was written: as the run recorded it, else as POLAR</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.db_scans.metadata_text" title="polartools.db_scans.metadata_text"><code class="xref py py-obj docutils literal notranslate"><span class="pre">metadata_text</span></code></a>(value) → str</p></td>
+<td><p>A run-start value as a master's metadata holds it (NXWriter's</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.db_scans.MASTER_SUFFIX">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">MASTER_SUFFIX</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'_master.hdf'</span></span><a class="headerlink" href="#polartools.db_scans.MASTER_SUFFIX" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.db_scans.LISTING_FIELDS">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">LISTING_FIELDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('uid',</span> <span class="pre">'time',</span> <span class="pre">'scan_id',</span> <span class="pre">'plan_name',</span> <span class="pre">'num_points',</span> <span class="pre">'motors',</span> <span class="pre">'shape',</span> <span class="pre">'detectors',</span> <span class="pre">'hints',...</span></span><a class="headerlink" href="#polartools.db_scans.LISTING_FIELDS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.db_scans.IMAGE_CACHE_SIZE">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">IMAGE_CACHE_SIZE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">64</span></span><a class="headerlink" href="#polartools.db_scans.IMAGE_CACHE_SIZE" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.mongo_catalog_names">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">mongo_catalog_names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#mongo_catalog_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.mongo_catalog_names" title="Link to this definition">#</a></dt>
+<dd><p>The databroker catalogs of this computer that are MongoDB databases.</p>
+<p>Told apart by their intake entry, whose arguments name a
+<code class="docutils literal notranslate"><span class="pre">metadatastore_db</span></code>; no database is connected to. The msgpack catalogs
+(packed copies, test data) are not offered: only a MongoDB database can
+list its experiments.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.default_catalog">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">default_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preferred</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#default_catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.default_catalog" title="Link to this definition">#</a></dt>
+<dd><p>The catalog to start with: <code class="docutils literal notranslate"><span class="pre">preferred</span></code> (the last one chosen) if it is
+there, else “4id_polar”, else the first; None if there are none.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.files_here">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">files_here</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">experiment_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#files_here"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.files_here" title="Link to this definition">#</a></dt>
+<dd><p>Whether this computer sees the experiment’s master files: its folder
+exists and holds at least one <code class="docutils literal notranslate"><span class="pre">*_master.hdf</span></code>. One directory listing, no
+file opened.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.master_path">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">master_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#master_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.master_path" title="Link to this definition">#</a></dt>
+<dd><p>Where a run’s master was written: as the run recorded it, else as POLAR
+names them, in the experiment’s folder.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.db_scans.metadata_text">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">metadata_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#metadata_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.metadata_text" title="Link to this definition">#</a></dt>
+<dd><p>A run-start value as a master’s metadata holds it (NXWriter’s
+<code class="docutils literal notranslate"><span class="pre">write_metadata</span></code>): YAML for a list or dict, else plain text.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">DatabaseRun</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">summary</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun" title="Link to this definition">#</a></dt>
+<dd><p>One run of the database, standing in for its master file.</p>
+<p><code class="docutils literal notranslate"><span class="pre">start</span></code> holds the <a class="reference internal" href="#polartools.db_scans.LISTING_FIELDS" title="polartools.db_scans.LISTING_FIELDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">LISTING_FIELDS</span></code></a> of the start document, <code class="docutils literal notranslate"><span class="pre">stop</span></code>
+the stop document, <code class="docutils literal notranslate"><span class="pre">summary</span></code> what the listing aggregation found of its
+primary stream: the first and last event’s data (<code class="docutils literal notranslate"><span class="pre">first</span></code>, <code class="docutils literal notranslate"><span class="pre">last</span></code>),
+the number of events (<code class="docutils literal notranslate"><span class="pre">n</span></code>) and the scaler clocks’ readings
+(<code class="docutils literal notranslate"><span class="pre">clocks</span></code>: name -&gt; values).</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.start">
+<span class="sig-name descname"><span class="pre">start</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.start" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.stop">
+<span class="sig-name descname"><span class="pre">stop</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.stop" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.summary">
+<span class="sig-name descname"><span class="pre">summary</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.summary" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.uid">
+<span class="sig-name descname"><span class="pre">uid</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.uid" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.path">
+<span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseRun.path" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.metadata_text">
+<span class="sig-name descname"><span class="pre">metadata_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.metadata_text"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.metadata_text" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.scan_info">
+<span class="sig-name descname"><span class="pre">scan_info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.scan_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.scan_info" title="Link to this definition">#</a></dt>
+<dd><p>What <a class="reference internal" href="../master_file/index.html#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> reads from the
+master, from the documents: the metadata parsed as the file’s is,
+the points recorded from the stop document, and the motors’ travel
+and the dwell from the listing aggregation.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseRun.open">
+<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseRun.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseRun.open" title="Link to this definition">#</a></dt>
+<dd><p>The run’s master, built in memory from its documents the first
+time (see <code class="xref py py-class docutils literal notranslate"><span class="pre">_MasterBuilder</span></code>), as an open read-only h5py file.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.db_scans.CLOCK_PATTERN">
+<span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">CLOCK_PATTERN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'^scaler.*_time$'</span></span><a class="headerlink" href="#polartools.db_scans.CLOCK_PATTERN" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">polartools.db_scans.</span></span><span class="sig-name descname"><span class="pre">DatabaseExperiment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseExperiment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment" title="Link to this definition">#</a></dt>
+<dd><p>The runs of one experiment, read from the database and registered with
+<a class="reference internal" href="../master_file/index.html#module-polartools.master_file" title="polartools.master_file"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.master_file</span></code></a> under their masters’ paths.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cat</span></code> is the catalog <a class="reference internal" href="../load_data/index.html#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.load_data.load_experiment()</span></code></a>
+returns for it (a MongoDB catalog; its search decides which runs), and
+<code class="docutils literal notranslate"><span class="pre">folder</span></code> the experiment’s folder, where its masters were written.</p>
+<p><a class="reference internal" href="#polartools.db_scans.DatabaseExperiment.update" title="polartools.db_scans.DatabaseExperiment.update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">update()</span></code></a> reads what is new – everything the first time, then the
+runs started since and the one that was still going – and <a class="reference internal" href="#polartools.db_scans.DatabaseExperiment.register" title="polartools.db_scans.DatabaseExperiment.register"><code class="xref py py-meth docutils literal notranslate"><span class="pre">register()</span></code></a>
+hands it to <code class="docutils literal notranslate"><span class="pre">master_file</span></code>. The two are apart so that the reading can
+run in a thread and the registering where the registry is read.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment.folder">
+<span class="sig-name descname"><span class="pre">folder</span></span><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment.folder" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment.known">
+<span class="sig-name descname"><span class="pre">known</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><span class="pre">set</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment.known" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment.update">
+<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseExperiment.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment.update" title="Link to this definition">#</a></dt>
+<dd><p>Read the runs not read yet: <code class="docutils literal notranslate"><span class="pre">(runs,</span> <span class="pre">running)</span></code>, the new
+<a class="reference internal" href="#polartools.db_scans.DatabaseRun" title="polartools.db_scans.DatabaseRun"><code class="xref py py-class docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a> objects, oldest first, and whether the newest
+run is still going (it is read once it has ended). A run that ended
+without a point is left out, as no master is written for it.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="polartools.db_scans.DatabaseExperiment.register">
+<span class="sig-name descname"><span class="pre">register</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">runs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/db_scans.html#DatabaseExperiment.register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.db_scans.DatabaseExperiment.register" title="Link to this definition">#</a></dt>
+<dd><p>Answer for <code class="docutils literal notranslate"><span class="pre">runs</span></code> under their masters’ paths (see
+<a class="reference internal" href="../master_file/index.html#polartools.master_file.register_database_runs" title="polartools.master_file.register_database_runs"><code class="xref py py-func docutils literal notranslate"><span class="pre">polartools.master_file.register_database_runs()</span></code></a>).</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../area_detector_handlers/index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">polartools.area_detector_handlers</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../dichro_maps/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">polartools.dichro_maps</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.MASTER_SUFFIX"><code class="docutils literal notranslate"><span class="pre">MASTER_SUFFIX</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.LISTING_FIELDS"><code class="docutils literal notranslate"><span class="pre">LISTING_FIELDS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.IMAGE_CACHE_SIZE"><code class="docutils literal notranslate"><span class="pre">IMAGE_CACHE_SIZE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.mongo_catalog_names"><code class="docutils literal notranslate"><span class="pre">mongo_catalog_names()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.default_catalog"><code class="docutils literal notranslate"><span class="pre">default_catalog()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.files_here"><code class="docutils literal notranslate"><span class="pre">files_here()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.master_path"><code class="docutils literal notranslate"><span class="pre">master_path()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.metadata_text"><code class="docutils literal notranslate"><span class="pre">metadata_text()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun"><code class="docutils literal notranslate"><span class="pre">DatabaseRun</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.start"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.start</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.stop"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.stop</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.summary"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.summary</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.uid"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.uid</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.path"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.path</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.metadata_text"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.metadata_text()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.scan_info"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.scan_info()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseRun.open"><code class="docutils literal notranslate"><span class="pre">DatabaseRun.open()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.CLOCK_PATTERN"><code class="docutils literal notranslate"><span class="pre">CLOCK_PATTERN</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment.folder"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment.folder</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment.known"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment.known</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment.update"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment.update()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.db_scans.DatabaseExperiment.register"><code class="docutils literal notranslate"><span class="pre">DatabaseExperiment.register()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/APS-4ID-POLAR/polartools/edit/main/docs/source/api/polartools/db_scans/index.rst">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/api/polartools/db_scans/index.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, UChicago Argonne, LLC.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

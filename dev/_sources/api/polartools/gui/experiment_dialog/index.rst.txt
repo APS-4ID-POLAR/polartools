@@ -1,0 +1,257 @@
+polartools.gui.experiment_dialog
+================================
+
+.. py:module:: polartools.gui.experiment_dialog
+
+.. autoapi-nested-parse::
+
+   Open an experiment from the database: the scan viewer's dialog and follower.
+
+   The scan viewer browses folders of ``*_master.hdf`` files. "Open from
+   Database…" lists the experiments the beamline's database knows
+   (:func:`polartools.load_data.list_experiments`) and opens the one chosen:
+   from its own folder where this computer sees the master files, since reading
+   them is the fast path; otherwise from the database, as pydiffit does
+   (:mod:`polartools.db_scans`). Then each run is registered under the path its
+   master was written to, and the browser lists and reads those paths as if the
+   files were there -- the listing from the runs' documents, a scan's master
+   built in memory when it is selected. Nothing is written to disk.
+
+   Which database: the MongoDB catalogs databroker knows on this computer, as
+   pydiffit lists them. The one chosen last is offered first, else "4id_polar".
+
+   :class:`DatabaseFollow` reads the runs in a thread -- all of them on opening,
+   about 2 s for an experiment of 470 runs; afterwards, on Refresh and Auto
+   refresh, only those started or ended since -- and registers them in the GUI
+   thread, where the browser reads the registry.
+
+   Kept out of ``_scan_viewer_base.py`` so the browser itself only gains a
+   button, an open method and a Refresh hook.
+
+   ..
+       !! processed by numpydoc !!
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   polartools.gui.experiment_dialog.SPANS
+   polartools.gui.experiment_dialog.CATALOG_KEY
+   polartools.gui.experiment_dialog.SPAN_KEY
+   polartools.gui.experiment_dialog.COLUMNS
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   polartools.gui.experiment_dialog.ExperimentDialog
+   polartools.gui.experiment_dialog.DatabaseFollow
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   polartools.gui.experiment_dialog.export_folder
+
+
+Module Contents
+---------------
+
+.. py:data:: SPANS
+   :value: (('Past month', 31), ('Past 3 months', 92), ('Past year', 366), ('All', None))
+
+
+.. py:data:: CATALOG_KEY
+   :value: 'database/catalog'
+
+
+.. py:data:: SPAN_KEY
+   :value: 'database/span'
+
+
+.. py:data:: COLUMNS
+   :value: ('Experiment', 'Folder', 'Runs', 'First', 'Last', 'Scans', 'Samples', 'Read from')
+
+
+.. py:function:: export_folder(source: dict) -> pathlib.Path
+
+   
+   Where exports of an experiment read from the database go:
+   ``~/scan-viewer-exports/<experiment>/<folder>``. Its own folder is out
+   of reach, which is why it is read from the database.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:class:: ExperimentDialog(parent=None, settings: PyQt6.QtCore.QSettings | None = None)
+
+   Bases: :py:obj:`PyQt6.QtWidgets.QDialog`
+
+
+   
+   Choose a catalog, a time span and an experiment.
+
+   After ``exec()``, ``choice`` is ``{"catalog", "path", "name"}`` of the
+   experiment chosen, or None.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: choice
+      :type:  dict | None
+      :value: None
+
+
+
+   .. py:attribute:: catalog_box
+
+
+   .. py:attribute:: span_box
+
+
+   .. py:attribute:: filter_edit
+
+
+   .. py:attribute:: table
+
+
+   .. py:attribute:: message
+
+
+   .. py:attribute:: open_btn
+
+
+   .. py:method:: accept()
+
+
+.. py:class:: DatabaseFollow(source: dict, parent=None)
+
+   Bases: :py:obj:`PyQt6.QtCore.QObject`
+
+
+   
+   The runs of one experiment, read from the database in the background.
+
+   ``start()`` reads what is new (ignored while a read is going); the runs
+   are registered with :mod:`polartools.master_file` in the GUI thread, and
+   ``updated`` tells the browser to list them. ``message`` carries what to
+   show in the status bar. ``stop()`` forgets the runs again.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+   .. py:attribute:: updated
+
+
+   .. py:attribute:: message
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: folder
+
+
+   .. py:method:: label() -> str
+
+      
+      How the experiment is named in the viewer.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+
+   .. py:method:: running() -> bool
+
+
+   .. py:method:: start()
+
+
+   .. py:method:: stop(wait_ms: int = 5000)
+
+      
+      Stop following and forget the runs (leaving the experiment).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      ..
+          !! processed by numpydoc !!
+
+

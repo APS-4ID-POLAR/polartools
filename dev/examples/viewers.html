@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=ecc27554"></script>
+    <script src="../_static/documentation_options.js?v=9d5165f8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post93+g32eae48df" />
+  <meta name="docsearch:version" content="0.7.0.post94+gb3f4b84d0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -680,6 +680,32 @@ list values as YAML text, and this window opens them back up as trees, with
 numpy arrays decoded. A filter box finds a key or value anywhere in the
 tree.</p></li>
 </ul>
+<section id="opening-an-experiment-from-the-database">
+<h3>Opening an experiment from the database<a class="headerlink" href="#opening-an-experiment-from-the-database" title="Link to this heading">#</a></h3>
+<p><strong>Open from Database…</strong> lists the experiments in the beamline’s database and
+opens the one you pick. The database is chosen from the MongoDB databroker
+catalogs on this computer; the one you used last comes first, otherwise
+<code class="docutils literal notranslate"><span class="pre">4id_polar</span></code>. The list can be limited to runs from the past month, three
+months or year, and filtered by experiment, folder or sample. Its last column
+says how each experiment will be read:</p>
+<ul class="simple">
+<li><p><strong>files</strong> — this computer sees the experiment’s folder, so it opens
+exactly as <strong>Open Directory…</strong> would. Reading the files is the fast path.</p></li>
+<li><p><strong>database</strong> — the folder is out of reach (<code class="docutils literal notranslate"><span class="pre">/gdata</span></code> is not mounted
+everywhere), so the scans are read from the database, as pydiffit reads
+them. The list comes from the runs’ documents (a few seconds for an
+experiment of 470 scans), and a scan’s master file is built in memory when
+you select it (about 0.2 s). Nothing is written to disk. The PAD and Vortex
+files are looked for where the run recorded them, so <strong>Img</strong> and <strong>Spc</strong>
+work wherever those files are reachable.</p></li>
+</ul>
+<p>An experiment read from the database stays in step with it: <strong>Refresh</strong>,
+<strong>Auto refresh</strong> and reopening it (also after a restart) add new scans. A scan
+that is still running is listed once it ends. Exports go to
+<code class="docutils literal notranslate"><span class="pre">~/scan-viewer-exports/&lt;experiment&gt;/&lt;folder&gt;</span></code>.</p>
+<p>From Python, the same experiments are listed by
+<code class="docutils literal notranslate"><span class="pre">polartools.load_data.list_experiments</span></code> and opened as a catalog by
+<code class="docutils literal notranslate"><span class="pre">load_experiment</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Read the module docstrings for the full behaviour — they are long and they
@@ -687,6 +713,7 @@ explain <em>why</em> each default is what it is, usually with the scan numbers t
 motivated it. They are reproduced in the
 <a class="reference internal" href="../api/polartools/index.html"><span class="std std-doc">API reference</span></a>.</p>
 </div>
+</section>
 </section>
 <section id="the-spectrum-viewer-spc">
 <h2>The spectrum viewer — <code class="docutils literal notranslate"><span class="pre">Spc</span></code><a class="headerlink" href="#the-spectrum-viewer-spc" title="Link to this heading">#</a></h2>
@@ -872,7 +899,10 @@ not. Keep the subdirectory layout intact when copying data off the beamline.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-scan-browser">The scan browser</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-scan-browser">The scan browser</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#opening-an-experiment-from-the-database">Opening an experiment from the database</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spectrum-viewer-spc">The spectrum viewer — <code class="docutils literal notranslate"><span class="pre">Spc</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-image-viewer-img">The image viewer — <code class="docutils literal notranslate"><span class="pre">Img</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-notebook">From a notebook</a></li>
