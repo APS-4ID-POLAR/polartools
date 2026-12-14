@@ -732,12 +732,15 @@ FILE_COLUMNS = [
     "Motor",
     "Range",
     "Pts",
-    "Count [s]",
+    "Cnt [s]",
 ]
 # Starting widths. Every column is user-resizable from here; the motor name is
 # the one that can run long, so it starts wide and is elided rather than
-# allowed to shove the other columns aside.
-FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 64, 66]
+# allowed to shove the other columns aside. The count time is 0.1 to 60 s
+# nearly always, three or four characters, so its column starts narrow (and,
+# being the last, takes up any slack); its header is short to match, and says
+# the rest in a tooltip.
+FILE_COLUMN_WIDTHS = [58, 38, 38, 72, 130, 118, 64, 44]
 # Asked of the list rather than written down, so that inserting a column moves
 # them instead of leaving one quietly pointing at its neighbour.
 IMAGE_COLUMN = FILE_COLUMNS.index("Img")
@@ -1011,6 +1014,20 @@ class _RefreshingComboBox(QtWidgets.QComboBox):
         super().showPopup()
 
 
+class _WideListComboBox(QtWidgets.QComboBox):
+    """A combo box narrower than its entries whose list opens wide enough to
+    show them whole -- the Scans box, sized to a short range while its
+    history holds long ones."""
+
+    def showPopup(self):
+        view = self.view()
+        view.setMinimumWidth(
+            view.sizeHintForColumn(0)
+            + view.verticalScrollBar().sizeHint().width()
+        )
+        super().showPopup()
+
+
 class HdfViewer(QtWidgets.QMainWindow):
     """Directory-of-HDF5-files browser with a primary-stream plot and baseline table."""
 
@@ -1201,6 +1218,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.file_table = QtWidgets.QTableWidget(0, len(FILE_COLUMNS))
         self.file_table.setHorizontalHeaderLabels(FILE_COLUMNS)
+        self.file_table.horizontalHeaderItem(len(FILE_COLUMNS) - 1).setToolTip(
+            "Count time per point [s]"
+        )
         self.file_table.verticalHeader().setVisible(False)
         self.file_table.setEditTriggers(
             QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
@@ -1320,7 +1340,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         row = QtWidgets.QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(_header_label(QtWidgets.QLabel("Scans:")))
-        self.series_combo = QtWidgets.QComboBox()
+        self.series_combo = _WideListComboBox()
         self.series_combo.setEditable(True)
         self.series_combo.setInsertPolicy(
             QtWidgets.QComboBox.InsertPolicy.NoInsert
@@ -1344,6 +1364,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.series_combo.editTextChanged.connect(
             lambda _text: self.parameter_combo.setEditText("")
         )
+        # Sized to a short range, not to the longest entry in the history:
+        # Qt's default sizes the box to its contents when first shown, and a
+        # remembered "56, 56, 1, 59, 61, 1, 63, 69, 1, 71, 71, 1, 73, 79, 1"
+        # made it 357 px, the window no narrower than 1686 px. A long entry
+        # scrolls in the box instead (Home/End), and shows whole in the list
+        # (see _WideListComboBox).
+        self.series_combo.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.series_combo.setMinimumContentsLength(10)
         row.addWidget(self.series_combo, 2)
 
         row.addWidget(_header_label(QtWidgets.QLabel("Parameter:")))
