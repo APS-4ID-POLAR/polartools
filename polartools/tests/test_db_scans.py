@@ -26,6 +26,9 @@ class _Cursor(list):
             sorted(self, key=lambda d: d.get(key), reverse=direction < 0)
         )
 
+    def limit(self, n):
+        return _Cursor(self[:n])
+
 
 def _match(doc, query):
     for key, want in query.items():
@@ -241,6 +244,7 @@ def _end_run4(cat):
 def _clean_registry():
     yield
     mf.forget_database_runs()
+    mf.forget_live_runs()
     ds._IMAGES.clear()
 
 
@@ -340,15 +344,17 @@ def test_detector_paths_without_building(experiment):
 
 def test_the_running_run_is_read_once_ended(experiment):
     exp, runs, running = experiment
-    assert exp.update() == ([], True)
+    assert running.uid == "run4" and running.running
+    again, running = exp.update()
+    assert again == [] and running.uid == "run4"
     _end_run4(_catalog_of(exp))
     runs, running = exp.update()
     assert [r.uid for r in runs] == ["run4"]
-    assert not running
+    assert running is None
     exp.register(runs)
     names = [p.name for p in mf.list_hdf_files(EXPERIMENT)]
     assert names == ["scan_000001_master.hdf", "scan_000004_master.hdf"]
-    assert exp.update() == ([], False)
+    assert exp.update() == ([], None)
 
 
 def _catalog_of(exp):
@@ -431,3 +437,171 @@ def test_catalog_names_and_default(monkeypatch):
     assert ds.default_catalog("other") == "other"
     assert ds.default_catalog("gone", names=["b", "c"]) == "b"
     assert ds.default_catalog(names=[]) is None
+
+
+# -- a run still going ---------------------------------------------------------
+
+
+def _start_run4(cat):
+    """Run 4 (the newest, no stop document) gets its primary stream."""
+    cat._metadatastore_db["event_descriptor"].docs.append(
+        {
+            "uid": "d4p",
+            "run_start": "run4",
+            "name": "primary",
+            "time": 3000.1,
+            "data_keys": {
+                "mx": _data_key(),
+                "det": _data_key(),
+                "scaler1_time": _data_key(),
+            },
+            "configuration": {},
+            "object_keys": {},
+        }
+    )
+
+
+def _point4(cat, seq):
+    cat._metadatastore_db["event"].docs.append(
+        _event(
+            "d4p",
+            seq,
+            3000.5 + seq,
+            {"mx": 0.1 * seq, "det": 2.0 * seq, "scaler1_time": 0.5},
+        )
+    )
+
+
+def _stop4(cat, n):
+    cat._metadatastore_db["run_stop"].docs.append(
+        {
+            "uid": "stop4",
+            "run_start": "run4",
+            "time": 3010.0,
+            "exit_status": "success",
+            "num_events": {"primary": n},
+        }
+    )
+
+
+@pytest.fixture
+def live(monkeypatch):
+    # The documents are dated 1970: not stale for these tests.
+    monkeypatch.setattr(ds, "LIVE_STALE_S", 1e12)
+    cat = _catalog()
+    _start_run4(cat)
+    _point4(cat, 1)
+    db = cat._metadatastore_db
+    return cat, db
+
+
+def test_find_running_run(live, tmp_path):
+    cat, db = live
+    coll = cat._run_start_collection
+    run = ds.find_running_run(coll, db, EXPERIMENT)
+    assert run.uid == "run4" and run.running
+    assert str(run.path) == f"{EXPERIMENT}/scan_000004_master.hdf"
+    # its master belongs elsewhere
+    assert ds.find_running_run(coll, db, tmp_path) is None
+    # the same folder reached by another path: listed under the one browsed
+    folder = tmp_path / "data"
+    folder.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(folder)
+    for start in coll.docs:
+        start["master_file_path"] = str(folder / "scan_000004_master.hdf")
+    run = ds.find_running_run(coll, db, link)
+    assert run.path == link / "scan_000004_master.hdf"
+    # ended: nothing running
+    _stop4(cat, 1)
+    assert ds.find_running_run(coll, db, folder) is None
+
+
+def test_a_cut_off_run_is_not_live(live, monkeypatch):
+    cat, db = live
+    monkeypatch.setattr(ds, "LIVE_STALE_S", 3600)
+    assert (
+        ds.find_running_run(cat._run_start_collection, db, EXPERIMENT) is None
+    )
+
+
+def test_a_running_run_grows_and_ends(live):
+    cat, db = live
+    run = ds.find_running_run(cat._run_start_collection, db, EXPERIMENT)
+    assert run.refresh()
+    mf.register_database_runs(EXPERIMENT, [])  # read from the database
+    mf.register_live_run(run)
+    path = run.path
+    assert mf.list_hdf_files(EXPERIMENT) == [path]
+    info = mf.read_scan_info(path)
+    assert info["recorded"] == 1 and info["count_time"] == 0.5
+    assert list(mf.read_stream(path, ["det"])["det"]) == [2.0]
+    assert mf.read_metadata(path)["plan_name"] == "lup"
+
+    assert not run.refresh()  # nothing new
+    _point4(cat, 2)
+    _point4(cat, 3)
+    assert run.refresh()
+    info = mf.read_scan_info(path)
+    assert info["recorded"] == 3
+    assert info["ranges"] == [("mx", 0.1, pytest.approx(0.3), 3)]
+    assert list(mf.read_stream(path, ["det"])["det"]) == [2.0, 4.0, 6.0]
+    assert run.last_activity() == 3003.5
+    assert not ds._IMAGES  # a running run's master is its own
+
+    # still running: it stays live
+    assert mf.prune_live_runs() == []
+    _stop4(cat, 3)
+    assert run.refresh()
+    assert not run.running
+    # ended, but nothing else answers for it yet
+    assert mf.prune_live_runs() == []
+    assert mf.read_scan_info(path)["recorded"] == 3
+
+
+def test_a_finished_run_from_the_database_takes_over(live):
+    cat, db = live
+    exp = ds.DatabaseExperiment(cat, EXPERIMENT)
+    runs, running = exp.update()
+    exp.register(runs)
+    running.refresh()
+    mf.register_live_run(running)
+    names = [p.name for p in mf.list_hdf_files(EXPERIMENT)]
+    assert names == ["scan_000001_master.hdf", "scan_000004_master.hdf"]
+    assert mf.database_run(running.path) is running
+
+    _stop4(cat, 1)
+    running.refresh()
+    runs, _ = exp.update()
+    exp.register(runs)
+    assert mf.database_run(running.path) is runs[0]
+    assert mf.prune_live_runs() == [running.path]
+    names = [p.name for p in mf.list_hdf_files(EXPERIMENT)]
+    assert names == ["scan_000001_master.hdf", "scan_000004_master.hdf"]
+
+
+def test_a_live_run_is_listed_with_the_files(live, tmp_path, make_master):
+    cat, db = live
+    folder = tmp_path / "data"
+    folder.mkdir()
+    master = folder / "scan_000003_master.hdf"
+    master.write_bytes(make_master().read_bytes())
+    for start in cat._run_start_collection.docs:
+        start["master_file_path"] = str(
+            folder / f"scan_{start['scan_id']:06d}_master.hdf"
+        )
+    run = ds.find_running_run(cat._run_start_collection, db, folder)
+    run.refresh()
+    mf.register_live_run(run)
+    assert mf.list_hdf_files(folder) == [master, run.path]
+    assert not run.path.exists()
+    # the file, half written: the live run still answers
+    _stop4(cat, 1)
+    run.refresh()
+    run.path.write_bytes(b"not yet")
+    assert mf.prune_live_runs() == []
+    # whole: the file takes over
+    run.path.write_bytes(master.read_bytes())
+    assert mf.prune_live_runs() == [run.path]
+    assert mf.database_run(run.path) is None
+    assert mf.list_hdf_files(folder) == [master, run.path]

@@ -18,6 +18,16 @@ about 2 s for an experiment of 470 runs; afterwards, on Refresh and Auto
 refresh, only those started or ended since -- and registers them in the GUI
 thread, where the browser reads the registry.
 
+:class:`LiveScan` reads the run going on now, for scan-viewer's Auto
+refresh: every couple of seconds, in a thread, the newest run of the
+database, and if it is still going and its master belongs in the folder
+being browsed, what it has added since (:func:`polartools.db_scans.
+find_running_run`, :meth:`~polartools.db_scans.DatabaseRun.refresh`). It
+works for a folder of files as well as for an experiment read from the
+database: during a run its master file does not exist yet anywhere, so the
+database is the only place the run can be seen from. Where no database can
+be reached, it says so once and stays out of the way.
+
 Kept out of ``_scan_viewer_base.py`` so the browser itself only gains a
 button, an open method and a Refresh hook.
 """
@@ -32,13 +42,18 @@ from pathlib import Path
 from PyQt6 import QtCore
 from PyQt6 import QtWidgets
 
+from ..db_scans import LIVE_STALE_S
 from ..db_scans import DatabaseExperiment
 from ..db_scans import default_catalog
 from ..db_scans import files_here
+from ..db_scans import find_running_run
 from ..db_scans import mongo_catalog_names
+from ..load_data import _run_start_collection
 from ..load_data import list_experiments
+from ..load_data import load_catalog
 from ..load_data import load_experiment
 from ..master_file import forget_database_runs
+from ..master_file import forget_live_runs
 from ..master_file import register_database_runs
 
 # The time spans offered, in days (None: everything), as pydiffit offers them.
@@ -282,7 +297,7 @@ class _ReadThread(QtCore.QThread):
         except Exception as exc:  # unreachable server, ...
             self.done.emit([], False, f"{type(exc).__name__}: {exc}")
             return
-        self.done.emit(runs, running, "")
+        self.done.emit(runs, running is not None, "")
 
 
 class DatabaseFollow(QtCore.QObject):
@@ -306,6 +321,8 @@ class DatabaseFollow(QtCore.QObject):
         self._thread: _ReadThread | None = None
         self._count = 0
         self._stopped = False
+        # Whether the newest run had not ended, as last read.
+        self.still_running = False
         # Listed as empty until its runs are read, rather than as the folder
         # itself, which is out of reach.
         register_database_runs(self.folder, [])
@@ -356,13 +373,143 @@ class DatabaseFollow(QtCore.QObject):
         if error:
             self.message.emit(f"Database: {error}")
             return
+        self.still_running = running
         if runs:
             self._get_experiment().register(runs)
             self._count += len(runs)
             self.updated.emit()
         text = f"{self.label()}: {self._count} scans"
         if running:
-            text += "; 1 still running (listed when it ends)"
+            text += "; 1 still running"
         if runs and self._count != len(runs):
             text += f"; {len(runs)} new"
         self.message.emit(text + ".")
+
+
+class _LiveThread(QtCore.QThread):
+    """Runs one look at the run going on now off the GUI thread."""
+
+    done = QtCore.pyqtSignal(object, bool, str)
+
+    def __init__(self, work, parent=None):
+        super().__init__(parent)
+        self._work = work
+
+    def run(self):
+        try:
+            run, changed = self._work()
+        except Exception as exc:  # unreachable server, no catalog, ...
+            self.done.emit(None, False, f"{type(exc).__name__}: {exc}")
+            return
+        self.done.emit(run, changed, "")
+
+
+class LiveScan(QtCore.QObject):
+    """The run going on now, read from the database, for one folder.
+
+    :meth:`tick` looks once, in a thread (a look already going is let be):
+    while no run is followed, for the newest run of the catalog, taken if it
+    is going and writes its master to the folder; while one is, for what it
+    has added. ``updated(run, new)`` then carries the run -- ``new`` the
+    first time -- for the viewer to register, list and draw. The run is
+    followed until it ends (one more ``updated`` then) or has been silent
+    for :data:`~polartools.db_scans.LIVE_STALE_S`.
+
+    The catalog is the one named, else the one the database dialog would
+    offer first. A catalog that cannot be read is not asked again: one
+    ``message`` says why, and live display is off for it.
+    """
+
+    updated = QtCore.pyqtSignal(object, bool)
+    message = QtCore.pyqtSignal(str)
+
+    def __init__(self, settings: QtCore.QSettings | None = None, parent=None):
+        super().__init__(parent)
+        self._settings = settings
+        self._handles: dict = {}
+        self._failed: set = set()
+        self._thread: _LiveThread | None = None
+        self._folder: Path | None = None
+        self._asked: tuple | None = None
+        self._stopped = False
+        self.run = None
+
+    def _catalog_name(self, catalog):
+        if catalog:
+            return catalog
+        remembered = ""
+        if self._settings is not None:
+            remembered = str(self._settings.value(CATALOG_KEY, "") or "")
+        return default_catalog(remembered)
+
+    def _collections(self, catalog):
+        """The catalog's run-start collection and database, opened once."""
+        if catalog not in self._handles:
+            name = self._catalog_name(catalog)
+            if name is None:
+                raise LookupError("no MongoDB databroker catalog here")
+            cat = load_catalog(name)
+            self._handles[catalog] = (
+                _run_start_collection(cat),
+                cat._metadatastore_db,
+            )
+        return self._handles[catalog]
+
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.isRunning()
+
+    def tick(self, folder: Path, catalog: str | None = None):
+        """Look once at the run going on now, for *folder*."""
+        if self._stopped or self.running() or catalog in self._failed:
+            return
+        folder = Path(folder)
+        if folder != self._folder:
+            if self._folder is not None:
+                forget_live_runs(self._folder)
+            self._folder = folder
+            self.run = None
+        run = self.run
+
+        def work():
+            coll, db = self._collections(catalog)
+            if run is not None:
+                return run, run.refresh()
+            found = find_running_run(coll, db, folder)
+            if found is None:
+                return None, False
+            found.refresh()
+            return found, True
+
+        self._asked = (folder, catalog)
+        self._thread = _LiveThread(work, self)
+        self._thread.done.connect(self._on_done)
+        self._thread.start()
+
+    def stop(self, wait_ms: int = 5000):
+        """Stop looking, and forget the live run."""
+        self._stopped = True
+        if self._thread is not None:
+            self._thread.wait(wait_ms)
+        if self._folder is not None:
+            forget_live_runs(self._folder)
+        self.run = None
+
+    def _on_done(self, run, changed: bool, error: str):
+        folder, catalog = self._asked or (None, None)
+        if self._stopped or folder != self._folder:
+            return
+        if error:
+            self._failed.add(catalog)
+            self.message.emit(f"Live display off: {error}")
+            return
+        if run is None:
+            return
+        new = run is not self.run
+        if run.running and time.time() - run.last_activity() > LIVE_STALE_S:
+            # Cut off rather than going: no longer live.
+            self.run = None
+            forget_live_runs(folder)
+            return
+        self.run = run if run.running else None
+        if new or changed:
+            self.updated.emit(run, new)

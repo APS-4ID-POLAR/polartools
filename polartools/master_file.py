@@ -19,6 +19,13 @@ detector-file lookups from its documents alone, the rest from a master built
 in memory the first time it is opened (:func:`open_master`). Listing a folder
 of such runs (:func:`list_hdf_files`) lists the runs. Nothing else changes, so
 a path that is not registered is read from its file exactly as before.
+
+A run still going has no master file anywhere yet: the beamline writes it
+once the run ends. Such a run can be registered as *live*
+(:func:`register_live_run`), in whichever folder its master will be written
+to. It is listed with that folder's files and read like any database run,
+until a finished run from the database or the file itself can take over
+(:func:`prune_live_runs`).
 """
 
 from __future__ import annotations
@@ -37,6 +44,8 @@ import yaml
 # str(folder) -> the paths registered in it, in name order.
 _DATABASE_RUNS: dict = {}
 _DATABASE_FOLDERS: dict[str, list[Path]] = {}
+# str(master path) -> a run still going (see register_live_run).
+_LIVE_RUNS: dict = {}
 
 
 def register_database_runs(folder, runs) -> None:
@@ -64,16 +73,91 @@ def forget_database_runs(folder=None) -> None:
             _DATABASE_RUNS.pop(str(path), None)
 
 
+def register_live_run(run) -> None:
+    """Answer for *run*, a run still going, under its master's path.
+
+    Listed by :func:`list_hdf_files` with the files of the folder that path
+    is in, and read as a database run is (see :func:`register_database_runs`
+    for what a run must have). A finished run registered from the database
+    under the same path answers instead.
+    """
+    _LIVE_RUNS[str(run.path)] = run
+
+
+def forget_live_runs(folder=None) -> None:
+    """Drop the live runs of *folder*, or all of them."""
+    for key in list(_LIVE_RUNS):
+        if folder is None or str(Path(key).parent) == str(folder):
+            del _LIVE_RUNS[key]
+
+
+def live_runs(folder=None) -> list:
+    """The live runs registered in *folder*, or all of them."""
+    return [
+        run
+        for key, run in _LIVE_RUNS.items()
+        if folder is None or str(Path(key).parent) == str(folder)
+    ]
+
+
+def _readable_master(path) -> bool:
+    try:
+        with h5py.File(path, "r") as f:
+            return STREAMS_PATH in f
+    except (OSError, ValueError):
+        return False
+
+
+def prune_live_runs() -> list[Path]:
+    """Drop the live runs that have ended and are answered for otherwise:
+    by a run registered from the database, or by their master file, once it
+    can be read (it is written after the run ends, and cannot be opened
+    until it is whole). Returns the paths dropped."""
+    dropped = []
+    for key, run in list(_LIVE_RUNS.items()):
+        if getattr(run, "running", False):
+            continue
+        if key in _DATABASE_RUNS or _readable_master(key):
+            del _LIVE_RUNS[key]
+            dropped.append(Path(key))
+    return dropped
+
+
 def database_run(path):
-    """The run registered under *path*, or None for a plain file."""
-    return _DATABASE_RUNS.get(str(path)) if _DATABASE_RUNS else None
+    """The run registered under *path* (finished, else live), or None for a
+    plain file."""
+    if not (_DATABASE_RUNS or _LIVE_RUNS):
+        return None
+    key = str(path)
+    return _DATABASE_RUNS.get(key) or _LIVE_RUNS.get(key)
+
+
+def _live_paths(directory) -> list[Path]:
+    return [
+        Path(key)
+        for key in _LIVE_RUNS
+        if str(Path(key).parent) == str(directory)
+    ]
 
 
 def database_files(directory) -> list[Path] | None:
-    """The masters registered in *directory*, or None if it is not a
-    database folder (one registered, even with no run yet, gives a list)."""
+    """The masters registered in *directory*, live runs included, or None if
+    it is not a database folder (one registered, even with no run yet, gives
+    a list)."""
     found = _DATABASE_FOLDERS.get(str(directory))
-    return list(found) if found is not None else None
+    if found is None:
+        return None
+    return with_live_files(directory, found)
+
+
+def with_live_files(directory, paths) -> list[Path]:
+    """*paths* (a folder's masters) with the live runs of *directory* that
+    are not among them yet, in name order."""
+    live = _live_paths(directory) if _LIVE_RUNS else []
+    if not live:
+        return list(paths)
+    names = {p.name for p in paths}
+    return sorted(list(paths) + [p for p in live if p.name not in names])
 
 
 def open_master(path):
@@ -176,15 +260,19 @@ HDF_SUFFIXES = (".hdf", ".h5", ".hdf5")
 def list_hdf_files(directory: Path) -> list[Path]:
     """Return the HDF5 files directly inside *directory*, sorted by name.
 
-    For a folder of runs registered from the database, those runs.
+    For a folder of runs registered from the database, those runs; live
+    runs (see :func:`register_live_run`) are listed with either.
     """
     registered = database_files(directory)
     if registered is not None:
         return registered
-    return sorted(
-        p
-        for p in directory.iterdir()
-        if p.is_file() and p.suffix.lower() in HDF_SUFFIXES
+    return with_live_files(
+        directory,
+        sorted(
+            p
+            for p in Path(directory).iterdir()
+            if p.is_file() and p.suffix.lower() in HDF_SUFFIXES
+        ),
     )
 
 

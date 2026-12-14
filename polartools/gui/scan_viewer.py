@@ -19,6 +19,17 @@ appears at once instead of after every file has been read, which on a
 2714-scan directory is the difference between 0.05 s and 82 s; and an Auto
 refresh button that adds scans to the listing as they land.
 
+With Auto refresh on, the browser also follows the measurement. If the
+newest scan is the one selected, a scan that arrives is selected in its
+place and plotted. And a scan still running is shown live where the
+database can be reached: its master file is only written once the run
+ends, so until then the run is read from the database every
+:data:`LIVE_INTERVAL_MS` (:class:`~polartools.gui.experiment_dialog.LiveScan`),
+listed under the name its file will have, and replotted as points arrive
+while it is selected. Once the run has ended and its file can be read (or,
+for an experiment read from the database, its finished run is), that takes
+over under the same name.
+
 Listing a scan whose file is still being written is the one place this
 edition deliberately shows something the plain browser does not: that file
 is there, so it gets a row with its scan number and blank cells, rather than
@@ -50,6 +61,7 @@ from matplotlib import rcParams
 
 from . import _scan_viewer_base as _base
 from . import spectrum_viewer
+from .experiment_dialog import LiveScan
 from .. import master_file
 from .. import mca
 
@@ -154,6 +166,12 @@ PREFETCH_IDLE_S = 0.001
 # told about writes by the local kernel and never hears about another node's
 # at all, so the watcher would sit silent while the poll did all the work.
 REFRESH_INTERVAL_MS = 5000
+# How often a running scan is read from the database while Auto refresh is
+# on. One look is a query for the newest run (~16 ms) and, while one is
+# followed, its new events and a rebuild of its master in memory (~0.2 s),
+# all in a thread; a point every couple of seconds is what a scan with a
+# 1 s count time adds.
+LIVE_INTERVAL_MS = 2000
 
 
 def _scandir_hdf_files(directory: Path) -> list[Path]:
@@ -173,19 +191,22 @@ def _scandir_hdf_files(directory: Path) -> list[Path]:
     directory that has gone away should say so rather than list as empty.
 
     An experiment read from the database lists its registered runs (see
-    :func:`master_file.database_files`), its folder being out of reach.
+    :func:`master_file.database_files`), its folder being out of reach. A
+    scan running now is listed with either (see
+    :func:`master_file.register_live_run`).
     """
     registered = master_file.database_files(directory)
     if registered is not None:
         return registered
     with os.scandir(directory) as entries:
-        return sorted(
+        found = sorted(
             Path(entry.path)
             for entry in entries
             if os.path.splitext(entry.name)[1].lower()
             in master_file.HDF_SUFFIXES
             and entry.is_file()
         )
+    return master_file.with_live_files(directory, found)
 
 
 def _warm(path: Path):
@@ -339,6 +360,10 @@ class SgHdfViewer(_base.HdfViewer):
         # until super().__init__ has run -- so it is made on first use, the
         # same shape as _fill_timer above.
         self._refresh_timer = None
+        # The running scan read from the database (LiveScan) and the timer
+        # that asks it, both made when Auto refresh is first turned on.
+        self._live = None
+        self._live_timer = None
         self._listed_names: set[str] = set()
         self._suppress_replot = False
         # Also before super(), so every widget the browser builds is laid out
@@ -494,6 +519,7 @@ class SgHdfViewer(_base.HdfViewer):
         self._stop_fill()
         if self._refresh_timer is not None:
             self._refresh_timer.stop()
+        self._stop_live()
         super().closeEvent(event)
 
     def _visible_rows(self) -> tuple[int, int]:
@@ -730,7 +756,9 @@ class SgHdfViewer(_base.HdfViewer):
         self.auto_btn.setCheckable(True)
         self.auto_btn.setToolTip(
             f"Add new scans to the list every {REFRESH_INTERVAL_MS // 1000} s.\n"
-            "Nothing is selected or plotted."
+            "While the newest scan is selected, a new scan is selected and\n"
+            "plotted as it arrives, live from the database while it runs\n"
+            "(where the database can be reached)."
         )
         self.auto_btn.toggled.connect(self._toggle_auto_refresh)
         row.insertWidget(row.indexOf(self.image_btn), self.auto_btn)
@@ -746,13 +774,84 @@ class SgHdfViewer(_base.HdfViewer):
         if not on:
             if self._refresh_timer is not None:
                 self._refresh_timer.stop()
+            self._stop_live()
             return
         if self._refresh_timer is None:
             self._refresh_timer = QtCore.QTimer(self)
             self._refresh_timer.setInterval(REFRESH_INTERVAL_MS)
             self._refresh_timer.timeout.connect(self._auto_refresh_tick)
         self._refresh_timer.start()
+        self._start_live()
         self._auto_refresh_tick()
+
+    # -- the scan running now, live from the database ----------------------
+
+    def _start_live(self):
+        """Begin reading the running scan from the database (see LiveScan)."""
+        if self._live is None:
+            self._live = LiveScan(self._settings, self)
+            self._live.updated.connect(self._on_live_update)
+            self._live.message.connect(self.status.showMessage)
+        if self._live_timer is None:
+            self._live_timer = QtCore.QTimer(self)
+            self._live_timer.setInterval(LIVE_INTERVAL_MS)
+            self._live_timer.timeout.connect(self._live_tick)
+        self._live_timer.start()
+        self._live_tick()
+
+    def _stop_live(self):
+        """Stop it, and take its row away again: unfollowed, it would only
+        go stale. Its file, once written, is listed like any other."""
+        if self._live_timer is not None:
+            self._live_timer.stop()
+        live, self._live = self._live, None
+        if live is None:
+            return
+        had_row = bool(master_file.live_runs())
+        live.stop()
+        live.deleteLater()
+        if had_row and self._directory is not None:
+            self._reload_file_list()
+
+    def _live_tick(self):
+        """One look at the running scan; also hand a finished one over to
+        its file, or to its finished run, once that can answer."""
+        if self._live is None or self._directory is None:
+            return
+        master_file.prune_live_runs()
+        catalog = (self._db_source or {}).get("catalog")
+        self._live.tick(self._directory, catalog)
+
+    def _on_live_update(self, run, new: bool):
+        """List a scan that has just started, or redraw one that has moved on.
+
+        A new one is registered and listed as a new file is, so the follow in :meth:`_reload_for_new_scans` applies to it.
+        One already listed has its row rewritten (points, range) and, if it
+        is selected, the plot redrawn -- at the default limits, which on a
+        scan that is still growing is what keeps the new points in view.
+        """
+        if new:
+            master_file.register_live_run(run)
+            # As the database follower's runs are listed: through the probe,
+            # asked again shortly if a fill is still running.
+            self._database_reload()
+            return
+        path = Path(run.path)
+        table = self.file_table
+        for row in range(table.rowCount()):
+            item = table.item(row, 0)
+            if item is None or item.data(QtCore.Qt.ItemDataRole.UserRole) != (
+                str(path)
+            ):
+                continue
+            cells = self._scan_row(path)
+            for column in range(1, len(cells)):
+                cell = table.item(row, column)
+                if cell is not None:
+                    cell.setText(cells[column])
+            break
+        if path in self._selected_paths():
+            self._on_selection_changed()
 
     def _auto_refresh_tick(self):
         """One look for new scans: for an experiment read from the
@@ -846,6 +945,12 @@ class SgHdfViewer(_base.HdfViewer):
         # short to scroll has value and maximum both 0, and following the
         # newest scan is the right default for a directory just opened.
         at_bottom = bar.value() >= bar.maximum()
+        newest = self._newest_listed()
+        following = (
+            self.auto_btn.isChecked()
+            and newest is not None
+            and self._selected_paths() == [newest]
+        )
 
         self._suppress_replot = True
         try:
@@ -853,11 +958,33 @@ class SgHdfViewer(_base.HdfViewer):
         finally:
             self._suppress_replot = False
 
-        if at_bottom:
+        if following and self._newest_listed() != newest:
+            # The newest scan was the one on screen: show the one that has
+            # just arrived instead. Signals blocked so that clearing and
+            # selecting make one replot, not two.
+            table = self.file_table
+            table.blockSignals(True)
+            try:
+                table.clearSelection()
+                self._select_rows([table.rowCount() - 1])
+            finally:
+                table.blockSignals(False)
+            self._on_selection_changed()
+            table.scrollToBottom()
+        elif at_bottom:
             # Synchronous: this executes the pending item layout, so the fill
             # pass's first slice already sees the bottom rows as the visible
             # ones and reads the new scan before the rest of the listing.
             self.file_table.scrollToBottom()
+
+    def _newest_listed(self) -> Path | None:
+        """The path of the last row, the newest scan (rows are in name
+        order, and names in scan order)."""
+        rows = self.file_table.rowCount()
+        item = self.file_table.item(rows - 1, 0) if rows else None
+        if item is None:
+            return None
+        return Path(item.data(QtCore.Qt.ItemDataRole.UserRole))
 
     def _refill_bare_rows(self):
         """Re-read the rows whose file could not be read, in place.

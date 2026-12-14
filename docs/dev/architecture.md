@@ -21,7 +21,7 @@ The package is organized around data sources and processing stages.
 | `scan_analysis.py` | What the scan viewer computes: mesh grids, dichro (four-quadrant) and lock-in reduction, grouping and averaging of repeats, `curve_stats`, lmfit peak fits (via `peak_models.py`) with uncertainties, curve arithmetic, trends, export. Builds on `master_file.py`. |
 | `mca.py` | Vortex MCA cubes: `SpectrumData` (dead time, frame→point map, polarization halves, ROI trends) and the per-point trend / monitor reduction. |
 | `image_stack.py` | Area-detector stacks: `ImageData`, `read_scan_channels` (master primary stream by time), `box_series` ROI metrics. |
-| `db_scans.py` | MongoDB runs standing in for master files, for experiments whose folder is out of reach (as pydiffit reads them; nothing written to disk). `DatabaseExperiment.update` lists runs from their start/stop documents and one events aggregation; each `DatabaseRun` is registered with `master_file` under its master's real path, answers `read_scan_info` from the documents, and builds its master in memory (apstools `NXWriter`, cut down) when opened. Catalog discovery, `files_here`. |
+| `db_scans.py` | MongoDB runs standing in for master files, for experiments whose folder is out of reach (as pydiffit reads them; nothing written to disk). `DatabaseExperiment.update` lists runs from their start/stop documents and one events aggregation; each `DatabaseRun` is registered with `master_file` under its master's real path, answers `read_scan_info` from the documents, and builds its master in memory (apstools `NXWriter`, cut down) when opened. A run without a stop document is *running*: `find_running_run` finds it and `DatabaseRun.refresh` reads its new events and rebuilds its master; `master_file.register_live_run` lists it with a folder's files until its file (or finished run) takes over. Catalog discovery, `files_here`. |
 | `manage_database.py` | Import/export databroker data to msgpack or CSV/JSON via `databroker-pack` and `suitcase`. |
 | `area_detector_handlers.py` | Databroker asset handlers for Lambda HDF5, Eiger and SPE. |
 | `_larch.py` | Hoisted from xraylarch (`finde0`, `index_nearest`) to avoid the heavy larch install. |
@@ -97,7 +97,10 @@ dialog and `DatabaseFollow`, which reads an experiment's runs
 registered path from the run, so the browser lists and reads a database
 experiment by the same paths as files. Kept out of the base on purpose: the
 browser gains only a button, `_choose_experiment`, `_open_database` and the
-Refresh hook.
+Refresh hook. It also holds `LiveScan`, which reads the running scan for
+scan-viewer's Auto refresh (in `scan_viewer.py`, where Auto refresh lives):
+a new scan is selected while the newest is on screen, and a running one is
+shown live from the database, files mode or not.
 
 **`spectrum_viewer.py`** (Vortex MCA cubes) and **`image_viewer.py`**
 (area-detector stacks, pyqtgraph) are opened by the browser's `Spc` and `Img`

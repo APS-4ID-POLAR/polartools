@@ -232,9 +232,9 @@ def test_an_unreachable_experiment_is_read_from_the_database(
     master = f"{EXPERIMENT}/scan_000001_master.hdf"
     assert _wait(qapp, lambda: _listed(window) == [master])
     assert calls["load"][0][1] == "4id_polar"
-    assert _wait(
-        qapp, lambda: "still running" in window.status.currentMessage()
-    )
+    # the newest run has not ended (the status bar says so, until the
+    # listing's own message replaces it)
+    assert _wait(qapp, lambda: window._db_follow.still_running)
 
     # Refresh reads the run that has ended since
     _end_run4(cat)

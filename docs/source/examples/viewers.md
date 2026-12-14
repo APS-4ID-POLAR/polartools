@@ -101,7 +101,14 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   early how many were recorded: `13/89`, or `16/101x101` for a grid.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
   be left open during a run. A scan whose file is still being written gets a
-  row with blank cells rather than being dropped.
+  row with blank cells rather than being dropped. While the newest scan is
+  the one selected, each new scan is selected and plotted as it arrives.
+  Where the beamline database can be reached, a scan that is still running
+  is shown live: its file is only written once it ends, so until then it is
+  read from the database every 2 s, listed under the name its file will
+  have, and replotted as points come in. Once the file is written, it takes
+  over. Where the database cannot be reached, Auto refresh says so once
+  and works from the files alone.
 - **Baseline… / Metadata…** — open windows for one selected file at a time.
   Baseline shows each baseline field before and after the scan. Metadata
   shows the run-start metadata in `entry/instrument/bluesky/metadata` (plan,
@@ -130,8 +137,9 @@ says how each experiment will be read:
   work wherever those files are reachable.
 
 An experiment read from the database stays in step with it: **Refresh**,
-**Auto refresh** and reopening it (also after a restart) add new scans. A scan
-that is still running is listed once it ends. Exports go to
+**Auto refresh** and reopening it (also after a restart) add new scans. With
+**Auto refresh** on, a scan that is still running is shown live as well.
+Exports go to
 `~/scan-viewer-exports/<experiment>/<folder>`.
 
 From Python, the same experiments are listed by

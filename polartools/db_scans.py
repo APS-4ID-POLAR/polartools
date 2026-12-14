@@ -22,6 +22,14 @@ nothing is written to disk.
   path, they are looked for where they really are: found where that folder
   is mounted, absent where it is not.
 
+A run still going is read the same way, live: :func:`find_running_run`
+finds it (the newest run of the catalog, if it has not ended and its master
+belongs in the folder being browsed), and :meth:`DatabaseRun.refresh` reads
+the events it has added since the last call and rebuilds its master in
+memory -- the browser registers it with
+:func:`~polartools.master_file.register_live_run`, its file not being
+written until the run ends.
+
 The documents are read straight from the MongoDB collections rather than
 through databroker's ``run.documents()``, which spends ~0.35 s a run on
 overhead where the reads themselves take a few ms.
@@ -30,12 +38,15 @@ overhead where the reads themselves take a few ms.
     ~mongo_catalog_names
     ~default_catalog
     ~files_here
+    ~find_running_run
     ~DatabaseExperiment
     ~DatabaseRun
 """
 
 import io
 import os
+import re
+import time
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +89,10 @@ LISTING_FIELDS = (
 # Masters built in memory and kept, newest use last (~0.4 MB each).
 IMAGE_CACHE_SIZE = 64
 _IMAGES: "OrderedDict[str, bytes]" = OrderedDict()
+# A run without a stop document is taken for one still going only if it has
+# started, or recorded an event, within this many seconds; older, it was cut
+# off (the session ended without closing it) and is no longer live.
+LIVE_STALE_S = 3600
 
 
 # -- Which database, and whether it is needed ---------------------------------
@@ -164,6 +179,10 @@ class DatabaseRun:
     primary stream: the first and last event's data (``first``, ``last``),
     the number of events (``n``) and the scaler clocks' readings
     (``clocks``: name -> values).
+
+    Without a stop document the run is still going (``running``): each
+    :meth:`refresh` reads what it has added and rebuilds its master, and the
+    scan info and the master are those of the run so far.
     """
 
     def __init__(self, db, start, stop, summary=None):
@@ -174,6 +193,17 @@ class DatabaseRun:
         self.uid = start["uid"]
         self.path = master_path(start)
         self._info = None
+        self._info_of = None
+        # A running run, once refreshed: what has been read of it
+        # (self._docs) and what was made of that (self._live: the master's
+        # bytes, the summary and the events per stream).
+        self._docs = None
+        self._live = None
+
+    @property
+    def running(self) -> bool:
+        """Whether the run has not ended (as last read)."""
+        return self.stop is None
 
     def metadata_text(self, key: str) -> str:
         if key == "run_start_uid":
@@ -185,18 +215,23 @@ class DatabaseRun:
         master, from the documents: the metadata parsed as the file's is,
         the points recorded from the stop document, and the motors' travel
         and the dwell from the listing aggregation."""
-        if self._info is not None:
+        live = self._live
+        if self._info is not None and self._info_of is live:
             return self._info
+        if live is not None:
+            summary, events = live["summary"], live["counts"]
+        else:
+            summary = self.summary
+            events = (self.stop or {}).get("num_events") or {}
         info = blank_scan_info(self.path.name)
         fill_scan_info_metadata(info, self.metadata_text)
         # plan_args is not read for the listing; see LISTING_FIELDS.
-        events = (self.stop or {}).get("num_events") or {}
         info["recorded"] = int(
             events.get(DICHRO_STREAM) or events.get(PRIMARY_STREAM) or 0
         )
-        first = self.summary.get("first") or {}
-        last = self.summary.get("last") or {}
-        n = int(self.summary.get("n") or 0)
+        first = summary.get("first") or {}
+        last = summary.get("last") or {}
+        n = int(summary.get("n") or 0)
         for motor in info["motors"]:
             try:
                 info["ranges"].append(
@@ -204,19 +239,25 @@ class DatabaseRun:
                 )
             except (KeyError, TypeError, ValueError):
                 continue
-        clocks = self.summary.get("clocks") or {}
+        clocks = summary.get("clocks") or {}
         if clocks:
             info["count_time"] = dwell_time(clocks[sorted(clocks)[0]])
-        stamps = self.summary.get("stamps") or {}
+        stamps = summary.get("stamps") or {}
         if stamps:
             t0 = stamps[sorted(stamps)[0]]
             info["started"] = datetime.fromtimestamp(t0).isoformat()[:19]
-        self._info = info
+        self._info, self._info_of = info, live
         return info
 
     def open(self):
         """The run's master, built in memory from its documents the first
-        time (see :class:`_MasterBuilder`), as an open read-only h5py file."""
+        time (see :class:`_MasterBuilder`), as an open read-only h5py file.
+        A running run's is the run so far, as last refreshed."""
+        if self._live is None and self.running:
+            self.refresh()
+        live = self._live
+        if live is not None:
+            return h5py.File(io.BytesIO(live["image"]), "r")
         image = _IMAGES.get(self.uid)
         if image is None:
             image = self._build()
@@ -226,6 +267,96 @@ class DatabaseRun:
         else:
             _IMAGES.move_to_end(self.uid)
         return h5py.File(io.BytesIO(image), "r")
+
+    def refresh(self) -> bool:
+        """Read what a running run has added since the last call -- its new
+        events, new streams, and its stop document once it has ended -- and
+        rebuild its master from all of it. Returns whether anything changed.
+
+        Only the events newer than the last one read are fetched (the
+        database indexes events by descriptor and time), so a refresh costs
+        a few ms plus the build, ~0.2 s.
+        """
+        db = self._db
+        docs = self._docs
+        if docs is None:
+            start = db["run_start"].find_one({"uid": self.uid}, {"_id": 0})
+            docs = {"start": start, "events": [], "seen": set(), "last": None}
+        # The stop document first: events are all written before it, so
+        # those read after it are the run's last.
+        stop = self.stop
+        if stop is None:
+            stop = db["run_stop"].find_one({"run_start": self.uid}, {"_id": 0})
+        descriptors = list(
+            db["event_descriptor"]
+            .find({"run_start": self.uid}, {"_id": 0})
+            .sort("time", 1)
+        )
+        query = {"descriptor": {"$in": [d["uid"] for d in descriptors]}}
+        if docs["last"] is not None:
+            query = {"$and": [query, {"time": {"$gte": docs["last"]}}]}
+        new = [
+            e
+            for e in db["event"].find(query, {"_id": 0}).sort("time", 1)
+            if e["uid"] not in docs["seen"]
+        ]
+        unchanged = (
+            self._live is not None
+            and not new
+            and len(descriptors) == len(docs.get("descriptors", ()))
+            and (stop is None) == (self.stop is None)
+        )
+        self._docs = docs
+        if unchanged:
+            return False
+        docs["descriptors"] = descriptors
+        docs["events"].extend(new)
+        docs["seen"].update(e["uid"] for e in new)
+        if docs["events"]:
+            docs["last"] = docs["events"][-1]["time"]
+        names = {d["uid"]: d["name"] for d in descriptors}
+        counts: dict[str, int] = {}
+        for event in docs["events"]:
+            name = names.get(event["descriptor"])
+            counts[name] = counts.get(name, 0) + 1
+        primary = next(
+            (d["uid"] for d in descriptors if d["name"] == PRIMARY_STREAM), None
+        )
+        live = {
+            "image": _build_image(
+                self.path,
+                docs["start"],
+                descriptors,
+                docs["events"],
+                stop or self._stand_in_stop(),
+            ),
+            "summary": _summary_of(
+                [e for e in docs["events"] if e["descriptor"] == primary]
+            ),
+            "counts": counts,
+        }
+        # One assignment each, so a reader in another thread sees the run
+        # before or after, never half of it.
+        self._live = live
+        self.stop = stop
+        return True
+
+    def last_activity(self) -> float:
+        """When the run last recorded something, as far as read: its last
+        event, else its start (epoch seconds)."""
+        docs = self._docs or {}
+        return docs.get("last") or self.start.get("time") or 0.0
+
+    def _stand_in_stop(self) -> dict:
+        """What the writer is given for a stop document while there is none."""
+        return {
+            "uid": "",
+            "run_start": self.uid,
+            "time": time.time(),
+            "exit_status": "running",
+            "reason": "still running",
+            "num_events": {},
+        }
 
     def _build(self) -> bytes:
         db = self._db
@@ -243,15 +374,96 @@ class DatabaseRun:
             )
             .sort("time", 1)
         )
-        buffer = io.BytesIO()
-        builder = _MasterBuilder(buffer, str(self.path))
-        builder.receiver("start", start)
-        for doc in descriptors:
-            builder.receiver("descriptor", doc)
-        for doc in events:
-            builder.receiver("event", doc)
-        builder.receiver("stop", self.stop)
-        return buffer.getvalue()
+        return _build_image(self.path, start, descriptors, events, self.stop)
+
+
+def _build_image(path, start, descriptors, events, stop) -> bytes:
+    """A master built in memory from a run's documents (its file's bytes)."""
+    buffer = io.BytesIO()
+    builder = _MasterBuilder(buffer, str(path))
+    builder.receiver("start", start)
+    for doc in descriptors:
+        builder.receiver("descriptor", doc)
+    for doc in events:
+        builder.receiver("event", doc)
+    builder.receiver("stop", stop)
+    return buffer.getvalue()
+
+
+def _summary_of(events) -> dict:
+    """What the listing aggregation (:func:`_summary_pipeline`) gives for a
+    primary stream, from its events at hand."""
+    events = sorted(events, key=lambda e: e.get("seq_num", 0))
+    if not events:
+        return {}
+    first = events[0]["data"]
+    clock = re.compile(CLOCK_PATTERN)
+    clocks: dict[str, list] = {}
+    for event in events:
+        for key, value in event["data"].items():
+            if clock.search(key):
+                clocks.setdefault(key, []).append(value)
+    return {
+        "first": first,
+        "last": events[-1]["data"],
+        "n": len(events),
+        "clocks": clocks,
+        "stamps": {
+            k: v
+            for k, v in (events[0].get("timestamps") or {}).items()
+            if k in first
+        },
+    }
+
+
+def _same_folder(a, b) -> bool:
+    if str(a) == str(b):
+        return True
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def find_running_run(coll, db, folder):
+    """The run going on now, if its master belongs in ``folder``.
+
+    ``coll`` is a catalog's run-start collection and ``db`` its database
+    (``_run_start_collection(cat)``, ``cat._metadatastore_db``). The newest
+    run of the catalog is taken -- runs follow one another, so only it can
+    be going -- if it has no stop document, has started or recorded an
+    event within :data:`LIVE_STALE_S`, and its master is to be written to
+    ``folder`` (the same path, or the same folder reached another way). Its
+    ``path`` is then put in ``folder``, as that folder is listed.
+    """
+    projection = {"_id": 0, **{k: 1 for k in LISTING_FIELDS}}
+    newest = list(coll.find({}, projection).sort("time", -1).limit(1))
+    if not newest:
+        return None
+    start = newest[0]
+    if db["run_stop"].find_one({"run_start": start["uid"]}, {"_id": 0}):
+        return None
+    path = master_path(start)
+    if not _same_folder(path.parent, folder):
+        return None
+    if time.time() - (start.get("time") or 0) > LIVE_STALE_S:
+        descriptors = [
+            d["uid"]
+            for d in db["event_descriptor"].find(
+                {"run_start": start["uid"]}, {"_id": 0, "uid": 1}
+            )
+        ]
+        latest = list(
+            db["event"]
+            .find({"descriptor": {"$in": descriptors}}, {"_id": 0, "time": 1})
+            .sort("time", -1)
+            .limit(1)
+        )
+        if not latest or time.time() - latest[0]["time"] > LIVE_STALE_S:
+            return None
+    run = DatabaseRun(db, start, None)
+    run.path = Path(folder) / path.name
+    return run
 
 
 class _MasterBuilder(NXWriter):
@@ -447,9 +659,10 @@ class DatabaseExperiment:
 
     def update(self):
         """Read the runs not read yet: ``(runs, running)``, the new
-        :class:`DatabaseRun` objects, oldest first, and whether the newest
-        run is still going (it is read once it has ended). A run that ended
-        without a point is left out, as no master is written for it."""
+        :class:`DatabaseRun` objects, oldest first, and the newest run if it
+        is still going (None if not; it is among ``runs`` once it has ended).
+        A run that ended without a point is left out, as no master is
+        written for it."""
         query = dict(self._query)
         if self._since is not None:
             query = {"$and": [self._query, {"time": {"$gte": self._since}}]}
@@ -460,7 +673,7 @@ class DatabaseExperiment:
             if s["uid"] not in self.known
         ]
         if not starts:
-            return [], False
+            return [], None
         uids = [s["uid"] for s in starts]
         stops = {
             d["run_start"]: d
@@ -478,7 +691,7 @@ class DatabaseExperiment:
         summaries = _summaries(self._db, list(primary.values()))
 
         runs = []
-        running = False
+        running = None
         for i, start in enumerate(starts):
             stop = stops.get(start["uid"])
             if stop is None:
@@ -486,7 +699,7 @@ class DatabaseExperiment:
                     # Runs follow one another: only the newest can still be
                     # going. Look again from it; an older run without an end
                     # was cut off and never gets a master.
-                    running = True
+                    running = DatabaseRun(self._db, start, None)
                     self._since = start["time"]
                 else:
                     self.known.add(start["uid"])
@@ -496,7 +709,7 @@ class DatabaseExperiment:
                 continue
             summary = summaries.get(primary.get(start["uid"]))
             runs.append(DatabaseRun(self._db, start, stop, summary))
-        if not running:
+        if running is None:
             self._since = starts[-1]["time"]
         return runs, running
 

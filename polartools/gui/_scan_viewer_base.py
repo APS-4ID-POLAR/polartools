@@ -449,7 +449,8 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   detector files are looked for beside the real path, so "Img" and "Spc"
   work where that folder is mounted and show nothing where it is not.
   Refresh and Auto refresh add the runs started or ended since; a run still
-  going is listed once it ends. The database has to be reachable for this,
+  going is listed once it ends, or shown live with scan-viewer's Auto
+  refresh (see ``scan_viewer.py``). The database has to be reachable for this,
   every session.
 
 Each ``primary``/``baseline`` field is a subgroup holding ``EPOCH``, ``time``
