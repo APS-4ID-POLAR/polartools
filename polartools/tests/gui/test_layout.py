@@ -14,6 +14,7 @@ pytest.importorskip("PyQt6", reason="PyQt6 not installed — skipping GUI tests"
 GUI_MODULES = [
     "_scan_viewer_base",
     "scan_viewer",
+    "experiment_dialog",
     "spectrum_viewer",
     "image_viewer",
     "flyscan_dichro",

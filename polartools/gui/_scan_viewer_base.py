@@ -430,7 +430,27 @@ For each ``*_master.hdf`` file written by ``MyNXWriter``
   left out -- it saves only as a picture. Files are offered in an ``export``
   folder under the directory being browsed, named ``data_000171_000173`` or
   ``figure_000171_000173`` after the scans in the plot. The convention
-  followed, down to the header, is ``xmucd_live.py``'s own export.
+  followed, down to the header, is ``xmucd_live.py``'s own export. (An
+  experiment read from the database exports to
+  ``~/scan-viewer-exports/<experiment>/<folder>`` instead, its own folder
+  being out of reach.)
+- an "Open from Database…" button listing the experiments of the beamline's
+  database -- the MongoDB catalogs databroker knows on this computer, the one
+  chosen last first, else ``4id_polar`` -- and opening the one picked (see
+  ``experiment_dialog.py``). Where this computer sees the experiment's master
+  files it opens their folder, as Open Directory would: reading the files is
+  the fast path. Where it does not (``/gdata`` is not mounted everywhere),
+  its runs are read from the database the way pydiffit reads them
+  (:mod:`polartools.db_scans`), with nothing written to disk: each run is
+  registered under the path its master was written to, and everything below
+  reads those paths as it reads files -- the listing from the runs'
+  documents (1.8 s for the 462 scans of Felix_26-3/lineup), a scan's master
+  built in memory when it is selected (~0.2 s, the last 64 kept). The
+  detector files are looked for beside the real path, so "Img" and "Spc"
+  work where that folder is mounted and show nothing where it is not.
+  Refresh and Auto refresh add the runs started or ended since; a run still
+  going is listed once it ends. The database has to be reachable for this,
+  every session.
 
 Each ``primary``/``baseline`` field is a subgroup holding ``EPOCH``, ``time``
 and (for a scalar field) ``value`` datasets -- confirmed by inspecting a real
@@ -450,6 +470,7 @@ Run with the ``6idb-bits`` environment's Python, with a display available::
 
 from __future__ import annotations
 
+import json
 import sys
 from datetime import datetime
 from functools import partial
@@ -475,7 +496,11 @@ from matplotlib.ticker import NullLocator
 from matplotlib.ticker import ScalarFormatter
 from matplotlib.transforms import Bbox
 
+from .experiment_dialog import DatabaseFollow
+from .experiment_dialog import ExperimentDialog
+from .experiment_dialog import export_folder
 from .image_viewer import ImageViewerWindow
+from ..db_scans import files_here
 from ..master_file import ACOFF_FIELD
 from ..master_file import AC_FIELD
 from ..master_file import DICHRO_STREAM
@@ -601,6 +626,10 @@ HKL_TOOLTIP_SCANS = 20
 # hard to read.
 FONT_SCALES = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5)
 FONT_SCALE_KEY = "font_scale"
+# The QSettings key holding the experiment read from the database when the
+# session ended ({"catalog", "path", "name"}), so the next one reopens it:
+# "last_directory" alone is a folder this computer cannot see.
+DATABASE_KEY = "database/last"
 # The least a table row may be, in pixels, and what it gets beyond the text.
 ROW_MIN_PX = 18
 ROW_PAD_PX = 4
@@ -997,6 +1026,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._settings = QtCore.QSettings("POLAR", "scan-viewer")
         _migrate_settings(self._settings)
         self._directory: Path | None = None
+        # The experiment being read from the database (see
+        # experiment_dialog), if the directory is one, and what reads it.
+        self._db_source: dict | None = None
+        self._db_follow: DatabaseFollow | None = None
         self._fields: list[str] = []
         self._last_paths: tuple[str, ...] = ()
         self._image_windows: list[ImageViewerWindow] = []
@@ -1086,12 +1119,18 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._set_font_scale(remembered_scale, announce=False)
 
         start_dir = initial_directory
+        source = None
         if start_dir is None:
             remembered = self._settings.value("last_directory", "")
             if remembered and Path(remembered).is_dir():
                 start_dir = Path(remembered)
+            elif remembered:
+                source = self._remembered_database(remembered)
         if start_dir is not None and start_dir.is_dir():
             self._set_directory(start_dir)
+        elif source is not None:
+            # The last session ended on an experiment read from the database.
+            self._open_database(source)
 
     # -- UI construction ------------------------------------------------
 
@@ -1103,8 +1142,15 @@ class HdfViewer(QtWidgets.QMainWindow):
         top = QtWidgets.QHBoxLayout()
         open_btn = QtWidgets.QPushButton("Open Directory…")
         open_btn.clicked.connect(self._choose_directory)
+        db_btn = QtWidgets.QPushButton("Open from Database…")
+        db_btn.setToolTip(
+            "List the experiments in the beamline database and open one:\n"
+            "from its files where this computer sees them, else read from\n"
+            "the database."
+        )
+        db_btn.clicked.connect(self._choose_experiment)
         refresh_btn = QtWidgets.QPushButton("Refresh")
-        refresh_btn.clicked.connect(self._reload_file_list)
+        refresh_btn.clicked.connect(self._refresh)
         self.image_btn = QtWidgets.QPushButton("Load Image…")
         self.image_btn.setEnabled(False)
         self.image_btn.clicked.connect(self._open_image_viewers)
@@ -1131,6 +1177,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.export_btn.clicked.connect(self._export)
         self.dir_label = QtWidgets.QLabel("No directory selected")
         top.addWidget(open_btn)
+        top.addWidget(db_btn)
         top.addWidget(refresh_btn)
         top.addWidget(self.image_btn)
         top.addWidget(self.spectrum_btn)
@@ -1853,7 +1900,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             # back where it was asked to go.
             self._remember_directory()
 
-    def _set_directory(self, directory: Path):
+    def _set_directory(self, directory: Path, database: bool = False):
         """Browse *directory*, without that alone deciding what is remembered.
 
         Nothing is written here. This runs for the directory handed in on the
@@ -1862,16 +1909,89 @@ class HdfViewer(QtWidgets.QMainWindow):
         session chose: start the viewer once from a script pointed at
         somewhere else and the next plain start would open there instead.
         """
+        if not database:
+            self._leave_database()
         self._directory = directory
-        self.dir_label.setText(str(directory))
+        self.dir_label.setText(
+            self._db_follow.label() if database else str(directory)
+        )
+        self.dir_label.setToolTip(str(directory))
         # Its scans are files of the directory being left.
         self._series_request = None
         self._reload_file_list()
+
+    # -- An experiment from the database (see experiment_dialog) ----------
+
+    def _choose_experiment(self):
+        """Pick an experiment of the database and browse it: its folder
+        where its files are reachable, else its runs from the database."""
+        dialog = ExperimentDialog(self, self._settings)
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        source = dialog.choice
+        if source is None:
+            return
+        if files_here(source["path"]):
+            self._set_directory(Path(source["path"]))
+        else:
+            self._open_database(source)
+        self._remember_directory()
+
+    def _open_database(self, source: dict):
+        """Browse an experiment's runs read from the database.
+
+        The directory is the experiment's own, out of reach here: its runs
+        are registered under it as they are read, in the background, and
+        listed when they are.
+        """
+        self._leave_database()
+        self._db_source = source
+        self._db_follow = DatabaseFollow(source, self)
+        self._db_follow.updated.connect(self._database_reload)
+        self._db_follow.message.connect(self.status.showMessage)
+        self._set_directory(Path(source["path"]), database=True)
+        self._db_follow.start()
+
+    def _leave_database(self):
+        if self._db_follow is not None:
+            self._db_follow.stop()
+            self._db_follow.deleteLater()
+        self._db_follow = None
+        self._db_source = None
+
+    def _refresh(self):
+        """Relist the directory; an experiment read from the database first
+        reads the runs started or ended since (listing them when read)."""
+        if self._db_follow is not None:
+            self._db_follow.start()
+        else:
+            self._reload_file_list()
+
+    def _database_reload(self):
+        """List the runs the database follower has registered."""
+        self._reload_file_list()
+
+    def _remembered_database(self, remembered: str) -> dict | None:
+        """The experiment of the last session, if it was read from the
+        database and is *remembered*'s."""
+        try:
+            source = json.loads(self._settings.value(DATABASE_KEY, "") or "")
+        except (TypeError, ValueError):
+            return None
+        if isinstance(source, dict) and source.get("path") == remembered:
+            return source
+        return None
 
     def _remember_directory(self):
         """Store the directory being browsed as the one to open next time."""
         if self._directory is not None:
             self._settings.setValue("last_directory", str(self._directory))
+            if self._db_source is not None:
+                self._settings.setValue(
+                    DATABASE_KEY, json.dumps(self._db_source)
+                )
+            else:
+                self._settings.remove(DATABASE_KEY)
 
     def closeEvent(self, event):
         """Remember the directory in view, rather than the last one opened.
@@ -1884,6 +2004,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         Closing is the moment that actually says where the work was.
         """
         self._remember_directory()
+        self._leave_database()
         super().closeEvent(event)
 
     def _reload_file_list(self):
@@ -4182,7 +4303,12 @@ class HdfViewer(QtWidgets.QMainWindow):
         run's exports stay with the run and moving to another directory takes
         the exports with it. Nothing is created here -- the caller does that,
         and copes with a directory it may not write in.
+
+        Not for an experiment read from the database, whose directory is out
+        of reach: see :func:`experiment_dialog.export_folder`.
         """
+        if self._db_source is not None:
+            return export_folder(self._db_source)
         return (self._directory or Path.cwd()) / "export"
 
     @staticmethod

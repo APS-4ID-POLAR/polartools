@@ -20,6 +20,7 @@ import h5py
 import numpy as np
 from .master_file import SPECTRUM_DATA_PATH
 from .master_file import master_path_for_spectrum
+from .master_file import open_master
 from .master_file import read_scan_info
 
 
@@ -151,7 +152,7 @@ def stream_length(master: Path | None, stream_path: str) -> int | None:
     if master is None:
         return None
     try:
-        with h5py.File(master, "r") as f:
+        with open_master(master) as f:
             grp = f.get(stream_path)
             if grp is None:
                 return None
@@ -235,7 +236,7 @@ def primary_fields(master: Path | None) -> list[str]:
     if master is None:
         return []
     try:
-        with h5py.File(master, "r") as f:
+        with open_master(master) as f:
             grp = f.get(PRIMARY_STREAM_PATH)
             if grp is None:
                 return []
@@ -255,7 +256,7 @@ def read_primary_field(master: Path | None, name: str) -> np.ndarray | None:
     if master is None or not name:
         return None
     try:
-        with h5py.File(master, "r") as f:
+        with open_master(master) as f:
             grp = f.get(PRIMARY_STREAM_PATH)
             node = None if grp is None else grp.get(name)
             value = None if node is None else node.get("value")
@@ -276,7 +277,7 @@ def read_primary_matrix(master: Path | None, name: str) -> np.ndarray | None:
     if master is None or not name:
         return None
     try:
-        with h5py.File(master, "r") as f:
+        with open_master(master) as f:
             grp = f.get(PRIMARY_STREAM_PATH)
             node = None if grp is None else grp.get(name)
             value = None if node is None else node.get("value")
@@ -599,7 +600,7 @@ class SpectrumData:
         if self.master is None:
             return None
         try:
-            with h5py.File(self.master, "r") as f:
+            with open_master(self.master) as f:
                 grp = f.get(PRIMARY_STREAM_PATH)
                 if grp is None:
                     return None

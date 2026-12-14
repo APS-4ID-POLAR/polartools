@@ -21,6 +21,7 @@ The package is organized around data sources and processing stages.
 | `scan_analysis.py` | What the scan viewer computes: mesh grids, dichro (four-quadrant) and lock-in reduction, grouping and averaging of repeats, `curve_stats`, lmfit peak fits (via `peak_models.py`) with uncertainties, curve arithmetic, trends, export. Builds on `master_file.py`. |
 | `mca.py` | Vortex MCA cubes: `SpectrumData` (dead time, frame→point map, polarization halves, ROI trends) and the per-point trend / monitor reduction. |
 | `image_stack.py` | Area-detector stacks: `ImageData`, `read_scan_channels` (master primary stream by time), `box_series` ROI metrics. |
+| `db_scans.py` | MongoDB runs standing in for master files, for experiments whose folder is out of reach (as pydiffit reads them; nothing written to disk). `DatabaseExperiment.update` lists runs from their start/stop documents and one events aggregation; each `DatabaseRun` is registered with `master_file` under its master's real path, answers `read_scan_info` from the documents, and builds its master in memory (apstools `NXWriter`, cut down) when opened. Catalog discovery, `files_here`. |
 | `manage_database.py` | Import/export databroker data to msgpack or CSV/JSON via `databroker-pack` and `suitcase`. |
 | `area_detector_handlers.py` | Databroker asset handlers for Lambda HDF5, Eiger and SPE. |
 | `_larch.py` | Hoisted from xraylarch (`finde0`, `index_nearest`) to avoid the heavy larch install. |
@@ -64,7 +65,7 @@ module may import `gui/`, PyQt6 or pyqtgraph (`tests/test_import_boundary.py`).
 
 | Entry point | Module | Opens |
 | --- | --- | --- |
-| `scan-viewer` | `gui/scan_viewer.py` | Scan browser for a directory of `*_master.hdf` |
+| `scan-viewer` | `gui/scan_viewer.py` | Scan browser for a directory of `*_master.hdf`, or an experiment from the database |
 | `flyscan-dichro-gui` | `gui/flyscan_dichro.py` | CR/CL flyscan difference maps |
 | `xmcd-gui` | `gui/xmcd.py` | Interactive XMCD normalization |
 | `xanes-gui` | `gui/xanes.py` | Interactive XANES normalization |
@@ -87,6 +88,16 @@ the base looks the name up as its own global: a function in `master_file.py`
 calling `read_scan_info` sees the real one, not the swap.
 `tests/gui/test_layout.py` checks that every swapped name is still a base
 global the browser reads.
+
+**`experiment_dialog.py`** holds the browser's "Open from Database…"
+dialog and `DatabaseFollow`, which reads an experiment's runs
+(`db_scans.DatabaseExperiment`) in a thread and registers them with
+`master_file` in the GUI thread. `master_file` (`open_master`,
+`list_hdf_files`, `read_scan_info`, the detector-path lookups) answers for a
+registered path from the run, so the browser lists and reads a database
+experiment by the same paths as files. Kept out of the base on purpose: the
+browser gains only a button, `_choose_experiment`, `_open_database` and the
+Refresh hook.
 
 **`spectrum_viewer.py`** (Vortex MCA cubes) and **`image_viewer.py`**
 (area-detector stacks, pyqtgraph) are opened by the browser's `Spc` and `Img`

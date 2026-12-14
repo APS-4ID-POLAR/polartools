@@ -171,7 +171,13 @@ def _scandir_hdf_files(directory: Path) -> list[Path]:
 
     Errors are left to propagate, as the base version leaves them: a
     directory that has gone away should say so rather than list as empty.
+
+    An experiment read from the database lists its registered runs (see
+    :func:`master_file.database_files`), its folder being out of reach.
     """
+    registered = master_file.database_files(directory)
+    if registered is not None:
+        return registered
     with os.scandir(directory) as entries:
         return sorted(
             Path(entry.path)
@@ -744,8 +750,34 @@ class SgHdfViewer(_base.HdfViewer):
         if self._refresh_timer is None:
             self._refresh_timer = QtCore.QTimer(self)
             self._refresh_timer.setInterval(REFRESH_INTERVAL_MS)
-            self._refresh_timer.timeout.connect(self._probe_directory)
+            self._refresh_timer.timeout.connect(self._auto_refresh_tick)
         self._refresh_timer.start()
+        self._auto_refresh_tick()
+
+    def _auto_refresh_tick(self):
+        """One look for new scans: for an experiment read from the
+        database, first ask it for the runs started or ended since (in the
+        background; they are listed through _database_reload)."""
+        if self._db_follow is not None:
+            self._db_follow.start()
+        self._probe_directory()
+
+    def _database_reload(self):
+        """List the runs the database follower registered, as Auto refresh
+        lists arrivals.
+
+        Through :meth:`_probe_directory` rather than a full reload, so a fill
+        pass still running is not thrown away. The probe stands back while a
+        fill runs; then it is asked again shortly, so the last runs read are
+        not left unlisted. The first read of an experiment lists everything,
+        which is the plain reload.
+        """
+        if not self._listed_names:
+            self._reload_file_list()
+            return
+        if self._fill_timer is not None and self._fill_timer.isActive():
+            QtCore.QTimer.singleShot(1000, self._database_reload)
+            return
         self._probe_directory()
 
     def _probe_directory(self):

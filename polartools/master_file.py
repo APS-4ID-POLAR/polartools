@@ -10,6 +10,15 @@ It is the file layer under :mod:`polartools.scan_analysis` and the scan
 viewer (:mod:`polartools.gui.scan_viewer`). Moved out of the viewer
 unchanged (#135), so the reasoning in the docstrings -- and the scan numbers
 behind each default -- still speak of the viewer's behaviour.
+
+A master need not be a file. A run of the database whose master this computer
+cannot reach (:mod:`polartools.db_scans`) is registered under the path its
+master was written to, with :func:`register_database_runs`. Every function
+here then answers for that path from the run: :func:`read_scan_info` and the
+detector-file lookups from its documents alone, the rest from a master built
+in memory the first time it is opened (:func:`open_master`). Listing a folder
+of such runs (:func:`list_hdf_files`) lists the runs. Nothing else changes, so
+a path that is not registered is read from its file exactly as before.
 """
 
 from __future__ import annotations
@@ -20,6 +29,60 @@ from pathlib import Path
 import h5py
 import numpy as np
 import yaml
+
+
+# -- Runs of the database standing in for files ---------------------------
+
+# str(master path) -> the run (polartools.db_scans.DatabaseRun), and
+# str(folder) -> the paths registered in it, in name order.
+_DATABASE_RUNS: dict = {}
+_DATABASE_FOLDERS: dict[str, list[Path]] = {}
+
+
+def register_database_runs(folder, runs) -> None:
+    """Answer for each of *runs* under its master's path, in *folder*.
+
+    A run is anything with a ``path`` (where its master was written),
+    ``open()`` (an open, read-only h5py file of its master),
+    ``scan_info()`` (what :func:`read_scan_info` gives for it) and
+    ``metadata_text(key)`` (a run-start value as the master's metadata
+    holds it). Adds to what *folder* has registered already.
+    """
+    folder = str(folder)
+    listed = {str(p): p for p in _DATABASE_FOLDERS.get(folder, [])}
+    for run in runs:
+        _DATABASE_RUNS[str(run.path)] = run
+        listed[str(run.path)] = Path(run.path)
+    _DATABASE_FOLDERS[folder] = sorted(listed.values())
+
+
+def forget_database_runs(folder=None) -> None:
+    """Drop the runs registered in *folder*, or all of them."""
+    folders = [str(folder)] if folder is not None else list(_DATABASE_FOLDERS)
+    for name in folders:
+        for path in _DATABASE_FOLDERS.pop(name, []):
+            _DATABASE_RUNS.pop(str(path), None)
+
+
+def database_run(path):
+    """The run registered under *path*, or None for a plain file."""
+    return _DATABASE_RUNS.get(str(path)) if _DATABASE_RUNS else None
+
+
+def database_files(directory) -> list[Path] | None:
+    """The masters registered in *directory*, or None if it is not a
+    database folder (one registered, even with no run yet, gives a list)."""
+    found = _DATABASE_FOLDERS.get(str(directory))
+    return list(found) if found is not None else None
+
+
+def open_master(path):
+    """An open, read-only h5py file of the master at *path*: the file, or
+    for a run of the database, its master built in memory."""
+    run = database_run(path)
+    if run is not None:
+        return run.open()
+    return h5py.File(path, "r")
 
 
 STREAMS_PATH = "entry/instrument/bluesky/streams"
@@ -111,7 +174,13 @@ HDF_SUFFIXES = (".hdf", ".h5", ".hdf5")
 
 
 def list_hdf_files(directory: Path) -> list[Path]:
-    """Return the HDF5 files directly inside *directory*, sorted by name."""
+    """Return the HDF5 files directly inside *directory*, sorted by name.
+
+    For a folder of runs registered from the database, those runs.
+    """
+    registered = database_files(directory)
+    if registered is not None:
+        return registered
     return sorted(
         p
         for p in directory.iterdir()
@@ -131,7 +200,7 @@ def scan_streams(path: Path) -> list[str]:
     (:data:`NON_PLOT_STREAMS`). A dichro scan adds :data:`DICHRO_STREAM`.
     """
     try:
-        with h5py.File(path, "r") as f:
+        with open_master(path) as f:
             group = f.get(STREAMS_PATH)
             if group is None:
                 return []
@@ -158,7 +227,7 @@ def stream_fields(path: Path, stream: str) -> list[str]:
     is also the order ``default_x_field`` treats as "last".
     """
     try:
-        with h5py.File(path, "r") as f:
+        with open_master(path) as f:
             group = f.get(f"{STREAMS_PATH}/{stream}")
             if group is None:
                 return []
@@ -549,24 +618,10 @@ def _recorded_points(f) -> int:
     return _stream_rows(primary) if primary is not None else 0
 
 
-def read_scan_info(path: Path) -> dict:
-    """What the scan was: plan, points, motors and the range they covered.
-
-    The motor names come from the ``motors`` metadata, and each one's actual
-    travel is read back from its own field in the primary stream -- the
-    requested range in ``plan_args`` is not necessarily what the motor did.
-    """
-    path = Path(path)
-    try:
-        stat = path.stat()
-        key = (str(path), stat.st_mtime, stat.st_size)
-    except OSError:
-        key = None
-    if key is not None and key in _SCAN_INFO_CACHE:
-        return _SCAN_INFO_CACHE[key]
-
-    info = {
-        "file": path.name,
+def blank_scan_info(name: str) -> dict:
+    """What :func:`read_scan_info` gives before anything is read."""
+    return {
+        "file": name,
         "is_scan": False,
         "plan": "",
         "points": "",
@@ -592,38 +647,74 @@ def read_scan_info(path: Path) -> dict:
         # How many of "points" the file holds -- see _recorded_points.
         "recorded": None,
     }
+
+
+def fill_scan_info_metadata(info: dict, text) -> None:
+    """Fill *info* from a scan's run-start metadata.
+
+    ``text(key)`` gives a metadata value as the master holds it: plain text,
+    or YAML for a list or dict. Shared by a master file and a run of the
+    database (:mod:`polartools.db_scans`), so both are read alike.
+    """
+    info["is_scan"] = True
+    info["plan"] = text("plan_name")
+    info["points"] = text("num_points")
+    info["motors"] = _yaml_items(text("motors"))
+    # grid_scan records the raster size here; a 1-D plan has none.
+    info["shape"] = [
+        int(n) for n in _yaml_items(text("shape")) if n.lstrip("-").isdigit()
+    ]
+    info["detectors"] = _yaml_items(text("detectors"))
+    hints = text("hints")
+    info["hints"] = {
+        "dimensions": _hint_dimensions(hints),
+        "detectors": _yaml_block_items(hints, "detectors"),
+        # Read because the file says it, but nothing ticks Norm
+        # from it -- see :func:`default_monitor_field`.
+        "monitor": _yaml_scalar(hints, "monitor"),
+        # ``grid_scan`` and its relatives declare their raster
+        # here; ``list_grid_scan``, which the magneto-chiral
+        # macros use, does not -- see :func:`is_mesh_scan`.
+        "gridding": _yaml_scalar(hints, "gridding"),
+        # ``lockin``, ``dichro`` or ``fixed``. Only the first is
+        # acted on -- see :func:`reduce_mode`.
+        "polarization": _yaml_scalar(hints, "polarization"),
+    }
+    info["plan_args"] = text("plan_args")
+    info["uid"] = text("run_start_uid")
+
+
+def dwell_time(seconds) -> float | None:
+    """The dwell per point from a scaler clock's readings (see ``_dwell``)."""
+    return _dwell(np.asarray(seconds, dtype=float).ravel())
+
+
+def read_scan_info(path: Path) -> dict:
+    """What the scan was: plan, points, motors and the range they covered.
+
+    The motor names come from the ``motors`` metadata, and each one's actual
+    travel is read back from its own field in the primary stream -- the
+    requested range in ``plan_args`` is not necessarily what the motor did.
+    """
+    path = Path(path)
+    run = database_run(path)
+    if run is not None:
+        # From the run's documents: the listing builds nothing.
+        return run.scan_info()
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime, stat.st_size)
+    except OSError:
+        key = None
+    if key is not None and key in _SCAN_INFO_CACHE:
+        return _SCAN_INFO_CACHE[key]
+
+    info = blank_scan_info(path.name)
     try:
         with h5py.File(path, "r") as f:
             meta = f.get(METADATA_PATH)
             if meta is not None:
-                info["is_scan"] = True
-                info["plan"] = _meta_text(meta, "plan_name")
-                info["points"] = _meta_text(meta, "num_points")
-                info["motors"] = _yaml_items(_meta_text(meta, "motors"))
-                # grid_scan records the raster size here; a 1-D plan has none.
-                info["shape"] = [
-                    int(n)
-                    for n in _yaml_items(_meta_text(meta, "shape"))
-                    if n.lstrip("-").isdigit()
-                ]
-                info["detectors"] = _yaml_items(_meta_text(meta, "detectors"))
-                hints = _meta_text(meta, "hints")
-                info["hints"] = {
-                    "dimensions": _hint_dimensions(hints),
-                    "detectors": _yaml_block_items(hints, "detectors"),
-                    # Read because the file says it, but nothing ticks Norm
-                    # from it -- see :func:`default_monitor_field`.
-                    "monitor": _yaml_scalar(hints, "monitor"),
-                    # ``grid_scan`` and its relatives declare their raster
-                    # here; ``list_grid_scan``, which the magneto-chiral
-                    # macros use, does not -- see :func:`is_mesh_scan`.
-                    "gridding": _yaml_scalar(hints, "gridding"),
-                    # ``lockin``, ``dichro`` or ``fixed``. Only the first is
-                    # acted on -- see :func:`reduce_mode`.
-                    "polarization": _yaml_scalar(hints, "polarization"),
-                }
-                info["plan_args"] = _meta_text(meta, "plan_args")
-                info["uid"] = _meta_text(meta, "run_start_uid")
+                fill_scan_info_metadata(info, lambda key: _meta_text(meta, key))
 
             if info["is_scan"]:
                 info["recorded"] = _recorded_points(f)
@@ -961,7 +1052,7 @@ def read_stream(
     have no number to plot, and casting them raised.
     """
     out: dict[str, np.ndarray] = {}
-    with h5py.File(path, "r") as f:
+    with open_master(path) as f:
         group = f.get(f"{STREAMS_PATH}/{stream}")
         if group is None:
             return out
@@ -1029,7 +1120,7 @@ def read_baseline(path: Path) -> dict[str, tuple[object, object]]:
     for an array-valued one (see :func:`_scalarize`).
     """
     out: dict[str, tuple[object, object]] = {}
-    with h5py.File(path, "r") as f:
+    with open_master(path) as f:
         group = f.get(BASELINE_PATH)
         if group is None:
             return out
@@ -1143,7 +1234,7 @@ def read_metadata(path: Path) -> dict[str, object]:
     other text as text. A file without the metadata group gives ``{}``.
     """
     out: dict[str, object] = {}
-    with h5py.File(path, "r") as f:
+    with open_master(path) as f:
         group = f.get(METADATA_PATH)
         if group is None:
             return out
@@ -1236,7 +1327,7 @@ def stream_statistics(
         return _STREAM_STATS_CACHE[key]
     stats: dict[str, tuple[float, float]] = {}
     try:
-        with h5py.File(path, "r") as f:
+        with open_master(path) as f:
             group = f.get(f"{STREAMS_PATH}/{stream}")
             for name in group.keys() if group is not None else ():
                 item = group[name]
@@ -1347,6 +1438,14 @@ def _recorded_image_paths(master: Path) -> list[str]:
     a beamline mount, so a second open per master is worth avoiding.
     """
     found: list[str] = []
+    run = database_run(master)
+    if run is not None:
+        # From the run's documents, without building its master.
+        for path, key in RECORDED_IMAGE_SOURCES:
+            value = _block_value(run.metadata_text(path.rsplit("/", 1)[1]), key)
+            if value:
+                found.append(value)
+        return found
     try:
         with h5py.File(master, "r") as f:
             for path, key in RECORDED_IMAGE_SOURCES:
@@ -1382,6 +1481,10 @@ def recorded_detector_file(
     What comes back is a *claim*, not a path that exists: see
     :func:`spectrum_path_for_master` for how far it can be trusted.
     """
+    run = database_run(master)
+    if run is not None:
+        text = run.metadata_text(DETECTORS_FILE_PATH.rsplit("/", 1)[1])
+        return _block_value(text, detector)
     try:
         with h5py.File(master, "r") as f:
             item = f.get(DETECTORS_FILE_PATH)
@@ -1455,6 +1558,8 @@ def master_path_for_image(image: Path) -> Path | None:
 
 def is_image_file(path: Path) -> bool:
     """Whether *path* is itself an image file (i.e. it holds an image stack)."""
+    if database_run(path) is not None:
+        return False  # a master of the database, never an image file
     try:
         with h5py.File(path, "r") as f:
             return isinstance(f.get(IMAGE_DATA_PATH), h5py.Dataset)

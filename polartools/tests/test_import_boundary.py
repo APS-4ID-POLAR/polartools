@@ -23,6 +23,7 @@ LIBRARY_MODULES = [
     "polartools._pyrixs",
     "polartools.absorption",
     "polartools.area_detector_handlers",
+    "polartools.db_scans",
     "polartools.dichro_maps",
     "polartools.diffraction",
     "polartools.image_stack",

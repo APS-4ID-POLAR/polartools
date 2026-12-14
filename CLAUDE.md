@@ -53,12 +53,14 @@ polartools/
   scan_analysis.py          scan-viewer analysis: grids, dichro/lock-in, averaging, peak fits
   mca.py                    Vortex MCA cubes (SpectrumData) and the trend reduction
   image_stack.py            area-detector stacks (ImageData) and box-ROI metrics
+  db_scans.py               MongoDB runs standing in for master files (unreachable experiments)
   manage_database.py        databroker-pack / suitcase import-export
   area_detector_handlers.py Lambda / Eiger / SPE asset handlers
   _larch.py  _pyrixs.py     hoisted upstream helpers — do not reformat
   gui/                      PyQt6 apps; may import the library, never the reverse
     _scan_viewer_base.py    the scan browser (~6300 lines)
     scan_viewer.py          rebinds the base; `scan-viewer`
+    experiment_dialog.py    Open from Database… dialog + background reader for the browser
     spectrum_viewer.py      Vortex MCA cubes, behind Spc; `spectrum-viewer`
     image_viewer.py         area-detector stacks (pyqtgraph), behind Img; `image-viewer`
     flyscan_dichro.py       `flyscan-dichro-gui`

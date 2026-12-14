@@ -20,6 +20,7 @@ import numpy as np
 from .master_file import IMAGE_DATA_PATH
 import h5py
 from .master_file import master_path_for_image
+from .master_file import open_master
 
 
 try:  # Registers the blosc/lz4/bitshuffle filters that entry/data/data needs.
@@ -163,7 +164,7 @@ def read_scan_channels(
     if master is None:
         return {}
     try:
-        with h5py.File(master, "r") as f:
+        with open_master(master) as f:
             group = f.get(MASTER_PRIMARY_PATH)
             if group is None:
                 return {}
