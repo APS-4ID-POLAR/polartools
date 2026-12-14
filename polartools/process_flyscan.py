@@ -5,7 +5,11 @@ import re
 from h5py import File
 import hdf5plugin  # noqa: F401  -- registers the HDF5 codecs these files use
 import numpy as np
-import matplotlib.pyplot as plt
+import h5py
+import yaml
+
+from .master_file import _MetadataLoader
+from .master_file import read_metadata
 
 FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 
@@ -14,7 +18,8 @@ FNAME_FORMAT = "{}/{}/scan_{:06d}.h5"
 # ckIM 1-5 carry eigerTrig 0 and belong to no exposure, and detector frame k
 # is exposed during the ckIM ticks carrying eigerTrig value k + FIRST_TRIGGER.
 # Both counters are recorded in the position stream (columns 1 and 2), and
-# this holds absolutely -- the counters are zeroed together at each scan.
+# are normally zeroed together at each scan -- but not always: scan 12 of the
+# 26-3 test folder starts at 834. groups_for_frames handles both.
 FIRST_TRIGGER = 1
 
 # ckIM ticks per eigerTrig pulse, i.e. position samples per exposure. Only a
@@ -175,18 +180,32 @@ def groups_for_frames(trigs, n_frames):
     frames = np.arange(int(n_frames))
     if trigs.size == 0 or frames.size == 0:
         return frames[:0], np.zeros(0, dtype=np.intp)
-    # Count from the first group's trigger value rather than from a literal 1,
-    # so this still works when the MCS counter was not zeroed at the start of
-    # the scan (scan 12 in the 26-3 test folder starts at 834).
-    want = FIRST_TRIGGER + frames
     # Don't assume the column is sorted: it is non-decreasing in a normal
     # scan, but a counter that wraps mid-scan is not. Sorting first also
     # makes duplicates resolve to their earliest group.
     order = np.argsort(trigs, kind="stable")
     ordered = trigs[order]
-    pos = np.searchsorted(ordered, want)
-    ok = pos < ordered.size
-    ok[ok] = ordered[pos[ok]] == want[ok]
+
+    def match(first):
+        want = first + frames
+        pos = np.searchsorted(ordered, want)
+        ok = pos < ordered.size
+        ok[ok] = ordered[pos[ok]] == want[ok]
+        return ok, pos
+
+    ok, pos = match(FIRST_TRIGGER)
+    # A counter that was not zeroed (scan 12 of the 26-3 test folder starts
+    # at 834) is also tried counted from its first group, and whichever
+    # pairs more frames wins. On a tie the literal match is kept, so a
+    # stream that started a few groups late still leaves those frames out
+    # rather than shifting all of them -- both pair the same number there.
+    # shortcut: untested on a real non-zeroed scan; replace with the
+    # recorded start if the IOC ever saves one.
+    first = ordered[ordered >= FIRST_TRIGGER]
+    if first.size and first[0] != FIRST_TRIGGER:
+        shifted_ok, shifted_pos = match(int(first[0]))
+        if shifted_ok.sum() > ok.sum():
+            ok, pos = shifted_ok, shifted_pos
     return frames[ok], order[pos[ok]]
 
 
@@ -283,17 +302,6 @@ def reduce_position_stream(scan_number, folder, fname_format=FNAME_FORMAT):
     )
 
 
-def process_position_stream(scan_number, folder, fname_format=FNAME_FORMAT):
-    """``(i0s, xs, ys, dxs, dys)`` from :func:`reduce_position_stream`.
-
-    Kept for callers that predate :class:`PositionGroups`; new code should
-    use :func:`reduce_position_stream` so it also gets the trigger values
-    and the partial-group flags.
-    """
-    g = reduce_position_stream(scan_number, folder, fname_format=fname_format)
-    return g.i0s, g.xs, g.ys, g.dxs, g.dys
-
-
 @dataclass
 class ScanGeometry:
     """Beam and detector geometry recorded for a scan.
@@ -323,36 +331,40 @@ def _master_path(folder, scan_number):
 
 
 def _beam_from_master(path):
-    """Pull the beam block out of the master file's diffractometer metadata."""
-    with File(path, "r") as f:
-        key = "entry/instrument/bluesky/metadata/diffractometers"
-        if key not in f:
-            return {}
-        blob = f[key][()]
-    if isinstance(blob, bytes):
-        blob = blob.decode("utf-8", errors="replace")
-    try:
-        import yaml
+    """Pull the beam block out of the master file's diffractometer metadata.
 
-        doc = yaml.safe_load(blob) or {}
+    Parsed by :func:`polartools.master_file.read_metadata`, whose loader
+    reads the numpy-tagged scalars the writer can emit -- ``yaml.safe_load``
+    refused those, and the regex fallback could not read them either, so the
+    wavelength and energy were silently lost.
+    """
+    doc = read_metadata(path).get("diffractometers")
+    if isinstance(doc, str):
+        try:
+            # A SafeLoader subclass; Bandit only sees yaml.load.
+            doc = yaml.load(doc, Loader=_MetadataLoader)  # nosec B506
+        except yaml.YAMLError:
+            pass  # Not YAML: the regex fallback below reads the scalars.
+    if isinstance(doc, dict):
         for entry in doc.values():
-            beam = (entry or {}).get("beam")
+            beam = entry.get("beam") if isinstance(entry, dict) else None
             if beam:
-                return beam
+                return dict(beam)
         return {}
-    except Exception:
-        # No PyYAML, or the blob isn't what we expect: pick the scalars out
-        # directly. `wavelength_PV` and `wavelength_units` don't match, since
-        # the key must be followed immediately by the colon.
-        out = {}
-        for field in ("wavelength", "energy"):
-            m = re.search(rf"^\s*{field}:\s*([-+0-9.eE]+)\s*$", blob, re.M)
-            if m:
-                out[field] = float(m.group(1))
-            m = re.search(rf"^\s*{field}_units:\s*(\S+)\s*$", blob, re.M)
-            if m:
-                out[field + "_units"] = m.group(1)
-        return out
+    if not isinstance(doc, str):
+        return {}
+    # Not YAML after all: pick the scalars out directly. `wavelength_PV` and
+    # `wavelength_units` don't match, since the key must be followed
+    # immediately by the colon.
+    out = {}
+    for field in ("wavelength", "energy"):
+        m = re.search(rf"^\s*{field}:\s*([-+0-9.eE]+)\s*$", doc, re.M)
+        if m:
+            out[field] = float(m.group(1))
+        m = re.search(rf"^\s*{field}_units:\s*(\S+)\s*$", doc, re.M)
+        if m:
+            out[field + "_units"] = m.group(1)
+    return out
 
 
 def read_scan_geometry(folder, scan_number, fname_format=FNAME_FORMAT):
@@ -398,36 +410,6 @@ def read_scan_geometry(folder, scan_number, fname_format=FNAME_FORMAT):
     return geo
 
 
-def process_images_v0(scan_number, folder, fname_format=FNAME_FORMAT):
-    """Sum a fixed ROI across all Eiger images in a scan (eager version).
-
-    Loads the entire image stack into memory before slicing. Kept as a
-    reference implementation; use :func:`process_images` for large scans
-    to avoid running out of memory.
-
-    Parameters
-    ----------
-    scan_number : int
-        Scan number used to build the HDF5 file name.
-    folder : str
-        Root folder containing the ``eiger`` subfolder.
-    fname_format : str, optional
-        Format string for the HDF5 path. Defaults to :data:`FNAME_FORMAT`.
-
-    Returns
-    -------
-    sums : ndarray, shape (n_images,)
-        ROI intensity sum for each image.
-    """
-    fname = fname_format.format(folder, "eiger", scan_number)
-    images = File(fname)["entry/data/data"][()]
-    rois = ((678, 888), (333, 480))
-    sums = images[:, rois[1][0] : rois[1][1], rois[0][0] : rois[0][1]].sum(
-        axis=(1, 2)
-    )
-    return sums
-
-
 def process_images(
     scan_number,
     folder,
@@ -448,8 +430,12 @@ def process_images(
     folder : str
         Root folder containing the ``eiger`` subfolder.
     roi : tuple of tuple, optional
-        ROI as ``((col_start, col_stop), (row_start, row_stop))``. The
-        column range is the x extent and the row range is the y extent.
+        ROI as ``((col_start, col_stop), (row_start, row_stop))``, each
+        half-open: the first pair slices the frame's last axis, the second
+        its second-to-last (``frame[r0:r1, c0:c1]``). This is the flyscan
+        viewer's convention; the image viewer indexes its stacks
+        ``[frame, x, y]`` the other way round, so its box numbers cannot be
+        typed in here unchanged.
     batch : int, optional
         Number of frames to read per HDF5 access. Larger values reduce
         per-call overhead at the cost of higher peak memory.
@@ -494,7 +480,8 @@ def process_vortex(
     folder : str
         Root folder containing the ``vortex`` subfolder.
     roi : tuple of int, optional
-        Energy channel range ``(start, stop)`` to integrate over.
+        Energy channel range ``(start, stop)`` to integrate over, half-open
+        (``stop`` excluded). The spectrum viewer's ROIs include both ends.
     batch : int, optional
         Number of spectra to read per HDF5 access.
     fname_format : str, optional
@@ -519,56 +506,115 @@ def process_vortex(
     return sums
 
 
-def plot_data(x, y, z, i0=None, scatter=False, **kwargs):
-    """Plot a scalar field ``z(x, y)`` from a flyscan as scatter or contour.
+_FNAME_PATTERNS = (
+    "{}/{}/scan_{:06d}.h5",
+    "{}/{}/scan_{:d}.h5",
+)
 
-    Drops the first sample and, if needed, the last ``z`` value so the
-    three arrays align. Optionally normalizes by an incident-intensity
-    monitor ``i0``.
 
-    Parameters
-    ----------
-    x, y : array_like
-        Per-image x and y positions, typically the means returned by
-        :func:`process_position_stream`.
-    z : array_like
-        Per-image scalar values (e.g. ROI sum from :func:`process_images`).
-        May be one shorter than ``x``/``y`` when image triggers and
-        position samples differ by one; in that case it is used as-is.
-    i0 : array_like or None, optional
-        Per-image incident intensity. When provided, ``z`` is divided by
-        ``i0`` element-wise before plotting.
-    scatter : bool, optional
-        If True, use ``plt.scatter`` with one marker per point. If False
-        (default), use ``plt.tricontourf`` for a filled contour plot.
-    **kwargs
-        Forwarded to the underlying matplotlib call.
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
 
-    Returns
-    -------
-    fig : matplotlib.figure.Figure
-    ax : matplotlib.axes.Axes
-    cbar : matplotlib.colorbar.Colorbar
+
+def _resolve_h5(folder, stream, scan_number):
+    for fmt in _FNAME_PATTERNS:
+        path = fmt.format(folder, stream, scan_number)
+        if os.path.exists(path):
+            return path, fmt
+    return None, None
+
+
+def _parse_scan_list(text):
+    """Parse a scan spec into a list of scan numbers.
+
+    Accepts comma/whitespace-separated integers and inclusive ranges
+    ``a-b`` (optionally with a step ``a-b:s``). Examples::
+
+        "490"              -> [490]
+        "490, 492, 494"    -> [490, 492, 494]
+        "754-765"          -> [754, 755, ..., 765]
+        "754-764:2"        -> [754, 756, 758, 760, 762, 764]
     """
-    # Drop the first position sample; the detector skips the first trigger.
-    xi = x[1:]
-    yi = y[1:]
+    scans = []
+    for token in re.split(r"[,\s]+", text.strip()):
+        if not token:
+            continue
+        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", token)
+        if m:
+            a = int(m.group(1))
+            b = int(m.group(2))
+            step = int(m.group(3)) if m.group(3) else 1
+            if step <= 0:
+                raise ValueError(f"step must be > 0 in '{token}'")
+            scans.extend(range(a, b + 1, step))
+        else:
+            scans.append(int(token))
+    return scans
 
-    # `z` may already match `yi` in length; otherwise trim its trailing element.
-    zi = z[:-1] if z.size != yi.size else z
 
-    if i0 is not None:
-        # Align i0 to z the same way before normalizing.
-        i0i = i0[:-1] if i0.size != zi.size else i0
-        zi /= i0i
+def _offset_scan_spec(text, delta):
+    """Shift every scan number in a spec by ``delta``, keeping its syntax.
 
-    fig, ax = plt.subplots()
+    The field accepts more than a bare number, so stepping it cannot just add
+    to an int -- the ranges and separators have to survive::
 
-    if scatter:
-        plt.scatter(xi, yi, c=zi, **kwargs)
-    else:
-        plt.tricontourf(xi, yi, zi, **kwargs)
+        "490"            -> "491"
+        "490, 492, 494"  -> "491, 493, 495"
+        "754-764:2"      -> "755-765:2"
 
-    cbar = plt.colorbar()
+    The step of a stepped range is a stride, not a scan number, so it is left
+    alone. Returns ``None`` if the text is not a spec this can step, or if the
+    shift would take any scan below zero -- callers leave the field untouched
+    rather than mangle what the user typed.
+    """
+    if not text.strip():
+        return None
+    out = []
+    for part in re.split(r"([,\s]+)", text.strip()):
+        if not part or re.fullmatch(r"[,\s]+", part):
+            out.append(part)
+            continue
+        m = re.fullmatch(r"(\d+)-(\d+)(?::(\d+))?", part)
+        if m:
+            a = int(m.group(1)) + delta
+            b = int(m.group(2)) + delta
+            if a < 0 or b < 0:
+                return None
+            out.append(f"{a}-{b}" + (f":{m.group(3)}" if m.group(3) else ""))
+        elif re.fullmatch(r"\d+", part):
+            v = int(part) + delta
+            if v < 0:
+                return None
+            out.append(str(v))
+        else:
+            return None
+    return "".join(out)
 
-    return fig, ax, cbar
+
+def _read_eiger_frame(folder, scan_number, index=0):
+    path, _ = _resolve_h5(folder, "eiger", scan_number)
+    if path is None:
+        return None
+    with h5py.File(path, "r") as f:
+        return f["entry/data/data"][index].astype(np.float32)
+
+
+def _read_vortex_spectrum(folder, scan_number, index=0):
+    path, _ = _resolve_h5(folder, "vortex", scan_number)
+    if path is None:
+        return None
+    with h5py.File(path, "r") as f:
+        frame = f["entry/data/data"][index]
+    return frame.astype(np.float64).sum(axis=0)
+
+
+def _get_frame_count(folder, stream, scan_number):
+    path, _ = _resolve_h5(folder, stream, scan_number)
+    if path is None:
+        return 0
+    try:
+        with h5py.File(path, "r") as f:
+            return int(f["entry/data/data"].shape[0])
+    except Exception:
+        return 0

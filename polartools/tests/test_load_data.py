@@ -1,6 +1,7 @@
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+import numpy as np
 import pytest
 from polartools import load_data
 from os.path import join
@@ -33,6 +34,29 @@ def test_load_hdf5_data():
 
     table2 = load_data.load_table(25, source="hdf", folder=path)
     assert table2.shape == (2, 9)
+
+
+def test_load_table_used_kwargs_do_not_warn():
+    import warnings
+
+    path = join("polartools", "tests", "data_for_test")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        load_data.load_table(
+            1049,
+            "csv",
+            folder=join(path, "csv"),
+            name_format="scan_{}_primary.csv",
+        )
+        load_data.load_table(
+            25,
+            "hdf",
+            folder=path,
+            fname_format=load_data.HDF_DEFAULT_FNAME_FORMAT,
+            h5_location=load_data.BLUESKY_DEFAULT_LOCATION,
+        )
+    with pytest.warns(UserWarning, match="not used"):
+        load_data.load_table(1049, "csv", folder=join(path, "csv"), bogus=1)
 
 
 def test_load_databroker(db):
@@ -82,6 +106,10 @@ def test_db_query(db):
     query = dict(since="2020-12-18", until="2020-12-19")
     search = load_data.db_query(db, query)
     assert len(list(search)) == 0
+    # The caller's dict is reused (e.g. inspect, then export) and must keep
+    # its time range.
+    assert query == dict(since="2020-12-18", until="2020-12-19")
+    assert len(list(load_data.db_query(db, query))) == 0
 
 
 def test_show_meta(capsys, db):
@@ -196,6 +224,24 @@ def test_load_catalog_tiled():
     mock_cat.register_handler.assert_not_called()
 
 
+def test_load_catalog_unknown_name():
+    from unittest.mock import patch
+    from tiled.profiles import ProfileNotFound
+
+    with (
+        patch(
+            "polartools.load_data.getDatabase",
+            side_effect=KeyError("not found"),
+        ),
+        patch(
+            "polartools.load_data.from_profile",
+            side_effect=ProfileNotFound("nope"),
+        ),
+        pytest.raises(ValueError, match="nope_db"),
+    ):
+        load_data.load_catalog(name="nope_db")
+
+
 def test_load_databroker_tiled():
     pytest.importorskip("tiled")
     from unittest.mock import MagicMock, patch
@@ -213,3 +259,57 @@ def test_load_databroker_tiled():
     with patch("polartools.load_data._is_tiled", return_value=True):
         result = load_data.load_databroker(1049, db=mock_db)
     pd.testing.assert_frame_equal(result, expected_df)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("1, 2, 3", [1, 2, 3]),
+        ("4;5;6", [4, 5, 6]),
+        ("10", [10]),
+        (" 7 , 8 ", [7, 8]),
+        ("12, 3f2a9c", [12, "3f2a9c"]),
+    ],
+)
+def test_parse_scan_list(text, expected):
+    assert load_data.parse_scan_list(text) == expected
+
+
+@pytest.mark.parametrize("text", ["", "   ", " , ;"])
+def test_parse_scan_list_empty_raises(text):
+    with pytest.raises(ValueError):
+        load_data.parse_scan_list(text)
+
+
+def test_hdf5_table_cuts_ragged_columns_and_skips_frames(make_master):
+    path = make_master(
+        "scan_000007_master.hdf",
+        primary={
+            "a": [1, 2, 3],
+            "b": [4.0, 5.0],  # a scan stopped part way
+            "frame": np.zeros((3, 2, 2)),  # not a column
+            "name": [b"x", b"y", b"z"],
+        },
+    )
+    table = load_data.load_table(7, "hdf5", folder=str(path.parent))
+    assert list(table["a"]) == [1, 2] and list(table["b"]) == [4.0, 5.0]
+    assert "frame" not in table and list(table["name"]) == [b"x", b"y"]
+
+
+def test_hdf5_table_leaves_out_a_broken_short_column(make_master):
+    # One value in an otherwise complete scan: drop it, keep the scan.
+    path = make_master(
+        "scan_000008_master.hdf",
+        primary={"a": [1, 2, 3, 4], "b": [5, 6, 7, 8], "broken": [9.0]},
+    )
+    with pytest.warns(UserWarning, match="broken"):
+        table = load_data.load_table(8, "hdf5", folder=str(path.parent))
+    assert len(table) == 4 and "broken" not in table
+
+
+def test_load_table_hdf5_kwargs_raise_no_warning(make_master, recwarn):
+    path = make_master("other_7.h5", primary={"a": [1, 2]})
+    load_data.load_table(
+        7, "hdf5", folder=str(path.parent), fname_format="other_{}.h5"
+    )
+    assert not [w for w in recwarn if "not used" in str(w.message)]

@@ -19,11 +19,11 @@ Base functions to load data from various sources.
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
 # See LICENSE file for details.
 
+import numpy as np
 from pandas import read_csv, DataFrame
 from os.path import join
 from spec2nexus.spec import SpecDataFile
 from warnings import warn
-import copy
 from datetime import datetime
 from collections import OrderedDict
 from pyRestTable import Table
@@ -70,9 +70,12 @@ def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
     try:
         cat = getDatabase(catalog_name=name)
     except KeyError:
-        cat = from_profile(name)[tiled_path]
-    except ProfileNotFound:
-        raise ValueError(f"No database {name} was not found!")
+        try:
+            cat = from_profile(name)[tiled_path]
+        except ProfileNotFound:
+            raise ValueError(
+                f"No databroker catalog or tiled profile named {name!r}."
+            ) from None
 
     if query is not None:
         cat = db_query(cat, query)
@@ -224,7 +227,11 @@ def hdf5_to_dataframe(data):
     Returns
     -------
     pandas.DataFrame
-        Table with one column per top-level key.
+        Table with one column per top-level key holding 1-D data, cut to
+        the shortest column so a partly written scan still loads. A column
+        more than one row short of the typical (median) length is not a
+        stopped scan but a broken field: it is left out, with a warning,
+        rather than cutting every other column down to it.
 
     See also
     --------
@@ -234,9 +241,25 @@ def hdf5_to_dataframe(data):
     output = {}
     for key in data.keys():
         value = data[key].get("value", None)
-        if value is not None:
+        # Only 1-D columns fit a table; area-detector frames and the like
+        # stay in the file.
+        if value is not None and value.ndim == 1:
             output[key] = value[()]
-    return DataFrame(output)
+    # A scan stopped part way can leave its columns one row apart: the
+    # shortest wins, as in the scan viewer. Further apart than that, the
+    # short column is the odd one out and goes, not the rest of the table.
+    if output:
+        typical = np.median([column.size for column in output.values()])
+        short = sorted(k for k, c in output.items() if c.size < typical - 1)
+        if short:
+            warn(
+                f"Left out column(s) {short}: more than one row shorter than "
+                f"the rest of the scan ({int(typical)} rows)."
+            )
+            for key in short:
+                del output[key]
+    size = min((column.size for column in output.values()), default=0)
+    return DataFrame({key: column[:size] for key, column in output.items()})
 
 
 def load_hdf5_master(scan, folder, fname_format=HDF_DEFAULT_FNAME_FORMAT):
@@ -297,9 +320,8 @@ def load_hdf5_data(
     :func:`polartools.load_data.hdf5_to_dataframe`
     :func:`h5py.File`
     """
-    return hdf5_to_dataframe(
-        load_hdf5_master(scan, folder, fname_format=fname_format)[h5_location]
-    )
+    with load_hdf5_master(scan, folder, fname_format=fname_format) as f:
+        return hdf5_to_dataframe(f[h5_location])
 
 
 def load_table(scan, source=None, **kwargs):
@@ -343,14 +365,14 @@ def load_table(scan, source=None, **kwargs):
     :func:`polartools.load_data.load_spec`
     """
 
-    _kwargs = copy.deepcopy(kwargs)
+    _kwargs = dict(kwargs)
     folder = _kwargs.pop("folder", "")
     if source == "csv":
-        name_format = kwargs.pop("name_format", "scan_{}_primary.csv")
+        name_format = _kwargs.pop("name_format", "scan_{}_primary.csv")
         table = load_csv(scan, folder=folder, name_format=name_format)
     elif source in ("hdf5", "h5", "hdf"):
-        fname_format = kwargs.pop("fname_format", HDF_DEFAULT_FNAME_FORMAT)
-        h5_location = kwargs.pop("h5_location", BLUESKY_DEFAULT_LOCATION)
+        fname_format = _kwargs.pop("fname_format", HDF_DEFAULT_FNAME_FORMAT)
+        h5_location = _kwargs.pop("h5_location", BLUESKY_DEFAULT_LOCATION)
         table = load_hdf5_data(
             scan, folder, fname_format=fname_format, h5_location=h5_location
         )
@@ -424,6 +446,7 @@ def db_query(db, query):
     :func:`databroker.catalog.search`
     """
 
+    query = dict(query)  # callers reuse their dict; don't strip since/until
     since = query.pop("since", None)
     until = query.pop("until", None)
 
@@ -685,3 +708,37 @@ def lookup_position(db, scan, search_string="", query=None):
                     print(f"{key:>50}{baseline[key][1]:>25}")
 
     print("-".center(100, "-"))
+
+
+def parse_scan_list(text):
+    """
+    Parse a comma- or semicolon-separated list of scans.
+
+    Each entry becomes an ``int`` (a scan number) when it is one, and stays a
+    string otherwise (e.g. a run uid), as :func:`load_table` accepts both.
+
+    Parameters
+    ----------
+    text : str
+        For example ``"10, 11; 12"`` or ``"10, 3f2a9c"``.
+
+    Returns
+    -------
+    scans : list
+        The scans, in the order given.
+
+    Raises
+    ------
+    ValueError
+        If *text* holds no entries.
+    """
+    parts = [p.strip() for p in text.replace(";", ",").split(",") if p.strip()]
+    if not parts:
+        raise ValueError("No scan numbers provided.")
+    result = []
+    for p in parts:
+        try:
+            result.append(int(p))
+        except ValueError:
+            result.append(p)
+    return result

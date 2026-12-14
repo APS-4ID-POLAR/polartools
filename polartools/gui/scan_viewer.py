@@ -2,14 +2,14 @@
 """The scan browser, with the softglue spectrum window behind its Spc button.
 
 Everything in the browser itself -- the file tree, the scan table, the plots,
-the reduce tab -- is :mod:`polartools._scan_viewer_base`, unchanged and
+the reduce tab -- is :mod:`polartools.gui._scan_viewer_base`, unchanged and
 imported. The only difference is which spectrum viewer its "Load Spectrum"
-button opens: :mod:`polartools.spectrum_viewer`, the softglue edition, which
+button opens: :mod:`polartools.gui.spectrum_viewer`, the softglue edition, which
 adds the Combine box for scans that took more than one vortex frame per point
 and offers ``vortex_total_el1`` and ``vortex_total_el7`` as monitors.
 
 The browser itself gains five things, all through the same subclass: bold
-text throughout; a coloured scan number for the scans that need a second
+buttons and headings (see :func:`apply_header_bold`); a coloured scan number for the scans that need a second
 look -- red for a dichro scan and green for a lock-in one, going by the
 ``polarization`` hint the macro wrote, and blue on any other scan that wrote
 more than one vortex frame per point, the sgz softglue layout and the scans
@@ -46,9 +46,12 @@ from pathlib import Path
 from PyQt6 import QtCore
 from PyQt6 import QtGui
 from PyQt6 import QtWidgets
+from matplotlib import rcParams
 
 from . import _scan_viewer_base as _base
 from . import spectrum_viewer
+from .. import master_file
+from .. import mca
 
 # Blue, and nothing else about the row: the scan number is the cell the eye
 # goes to down a listing, and a colour says "look here" without taking a
@@ -58,17 +61,17 @@ from . import spectrum_viewer
 SOFTGLUE_COLOR = QtGui.QColor("blue")
 
 # The same idea for the scans whose ``polarization`` hint says the retarder
-# was doing something: the two values :func:`_base.reduce_mode` and the
+# was doing something: the two values :func:`master_file.reduce_mode` and the
 # reduce tab care about. ``fixed``, which nearly every scan says, gets nothing.
 # These win over the softglue blue on a scan that is both, since the hint is
 # what the macro meant -- though no softglue scan seen so far says anything
 # but ``fixed``.
 POLARIZATION_COLORS = {
-    spectrum_viewer.DICHRO_HINT: (
+    mca.DICHRO_HINT: (
         QtGui.QColor("red"),
         "A dichro scan: the retarder was stepped between helicities.",
     ),
-    _base.LOCKIN_HINT: (
+    master_file.LOCKIN_HINT: (
         QtGui.QColor("green"),
         "A lock-in scan: the retarder was modulated against the lock-in.",
     ),
@@ -173,7 +176,8 @@ def _scandir_hdf_files(directory: Path) -> list[Path]:
         return sorted(
             Path(entry.path)
             for entry in entries
-            if os.path.splitext(entry.name)[1].lower() in _base.HDF_SUFFIXES
+            if os.path.splitext(entry.name)[1].lower()
+            in master_file.HDF_SUFFIXES
             and entry.is_file()
         )
 
@@ -244,10 +248,61 @@ def _module_global(module, name: str, value):
         setattr(module, name, original)
 
 
+def _bold() -> QtGui.QFont:
+    """Weight alone, nothing else resolved.
+
+    An item given this keeps the table's own family and size, so the coloured
+    scan numbers grow with the text. Made on demand: a QFont wants the
+    application to exist first.
+    """
+    font = QtGui.QFont()
+    font.setBold(True)
+    return font
+
+
+# What the edition draws bold: the controls and the headings, by widget type
+# and by the ``header`` property the base puts on its section titles. The text
+# being read -- tables, fields, values, plain labels -- stays at normal weight.
+HEADER_BOLD_STYLE = (
+    "QPushButton, QToolButton, QHeaderView::section, "
+    'QLabel[header="true"] { font-weight: bold; }'
+)
+
+
+def apply_header_bold(app) -> None:
+    """Bold on the buttons and headings of the window, nowhere else.
+
+    Replaces bolding everything (:func:`spectrum_viewer.apply_bold_defaults`),
+    which was done for 5K screens before the text could be made larger --
+    Ctrl+= now does that. A stylesheet rather than fonts set on each widget,
+    so a button made later, in a spectrum or image window opened from here,
+    is bold too, and the size still follows the application font. The plots
+    are all normal weight, matplotlib's own default: bold titles and axis
+    labels on a colour map came out heavy and squashed. Set explicitly
+    rather than left alone, so that a spectrum window having bolded the
+    plots (:func:`spectrum_viewer.apply_bold_defaults`) does not carry over.
+    Called at start, not at import, so that importing the module for a test
+    leaves the process's fonts alone.
+    """
+    if app is not None:
+        font = app.font()
+        font.setBold(False)
+        app.setFont(font)
+        app.setStyleSheet(HEADER_BOLD_STYLE)
+    rcParams.update(
+        {
+            "font.weight": "normal",
+            "axes.labelweight": "normal",
+            "axes.titleweight": "normal",
+        }
+    )
+
+
 class SgHdfViewer(_base.HdfViewer):
     """The browser, with dichro, lock-in and softglue scans in colour.
 
-    Their scan numbers are bold, in red, green and blue respectively.
+    Their scan numbers are bold, in red, green and blue respectively; set
+    on the item, since the rest of the table is normal weight.
 
     A subclass and not an edit to ``_scan_viewer_base.py``: that file is what the
     beamline runs every day and stays byte-for-byte identical. Both additions
@@ -281,12 +336,12 @@ class SgHdfViewer(_base.HdfViewer):
         self._listed_names: set[str] = set()
         self._suppress_replot = False
         # Also before super(), so every widget the browser builds is laid out
-        # against the bold font rather than resized under it afterwards.
+        # against the final fonts rather than resized under them afterwards.
         # _base.main() builds the QApplication and calls exec_() itself,
         # with no seam between the two to set a font in -- this constructor is
         # that seam, and it keeps main() as the one place the startup
         # sequence lives.
-        spectrum_viewer.apply_bold_defaults(QtWidgets.QApplication.instance())
+        apply_header_bold(QtWidgets.QApplication.instance())
         super().__init__(*args, **kwargs)
         self._add_auto_refresh_button()
 
@@ -596,7 +651,7 @@ class SgHdfViewer(_base.HdfViewer):
         own, as it used to be: it needs the same ``resolve_spectrum_file`` the
         "Spc" cell just asked for, and one pass over the listing is one set of
         opens instead of two.
-        Both that and :func:`spectrum_viewer.is_multi_frame_scan` cache on
+        Both that and :func:`mca.is_multi_frame_scan` cache on
         (path, mtime, size), so the second ask costs a dict lookup and a
         refresh of an unchanged directory reopens nothing at all.
         """
@@ -607,16 +662,17 @@ class SgHdfViewer(_base.HdfViewer):
         if hint in POLARIZATION_COLORS:
             color, tip = POLARIZATION_COLORS[hint]
             item.setForeground(QtGui.QBrush(color))
+            item.setFont(_bold())
             item.setToolTip(tip)
             return
-        cube = spectrum_viewer.resolve_spectrum_file(path)
-        if cube is None or not spectrum_viewer.is_multi_frame_scan(cube):
+        cube = master_file.resolve_spectrum_file(path)
+        if cube is None or not mca.is_multi_frame_scan(cube):
             return
         item.setForeground(QtGui.QBrush(SOFTGLUE_COLOR))
+        item.setFont(_bold())
         item.setToolTip(
-            "More than one vortex frame per scan point: a potential sgz\n"
-            "softglue scan. Load its spectrum to split the frames into\n"
-            "odd and even with the Combine box."
+            "Several vortex frames per point (possible softglue scan).\n"
+            "Load its spectrum to split them with Combine."
         )
 
     def _scan_count(self) -> int:
@@ -667,12 +723,8 @@ class SgHdfViewer(_base.HdfViewer):
         self.auto_btn = QtWidgets.QPushButton("Auto refresh")
         self.auto_btn.setCheckable(True)
         self.auto_btn.setToolTip(
-            f"Look for new scans every {REFRESH_INTERVAL_MS // 1000} s and add\n"
-            "them to the list, scrolling down to follow them if the list is\n"
-            "already at the bottom. Nothing is selected or plotted.\n"
-            "A scan whose file is still being written is listed with its\n"
-            "number alone; the rest of its row fills in when the file is\n"
-            "complete."
+            f"Add new scans to the list every {REFRESH_INTERVAL_MS // 1000} s.\n"
+            "Nothing is selected or plotted."
         )
         self.auto_btn.toggled.connect(self._toggle_auto_refresh)
         row.insertWidget(row.indexOf(self.image_btn), self.auto_btn)
