@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=2aac9b07"></script>
+    <script src="../../../_static/documentation_options.js?v=8b3c679d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post86+g1d2a89337" />
+  <meta name="docsearch:version" content="0.7.0.post87+ga52748dac" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -643,6 +643,12 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.lookup_position" title="polartools.load_data.lookup_position"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lookup_position</span></code></a>(db, scan[, search_string, query])</p></td>
 <td><p>Lookup positioner values in past scans.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.list_experiments" title="polartools.load_data.list_experiments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_experiments</span></code></a>([name, since, until])</p></td>
+<td><p>Lists the experiments recorded in a MongoDB databroker catalog.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_experiment</span></code></a>(experiment[, name, ...])</p></td>
+<td><p>Loads the catalog of the runs of one experiment.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -650,10 +656,16 @@
 <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.HDF_DEFAULT_FNAME_FORMAT" title="polartools.load_data.HDF_DEFAULT_FNAME_FORMAT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HDF_DEFAULT_FNAME_FORMAT</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.DEFAULT_CATALOG" title="polartools.load_data.DEFAULT_CATALOG"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_CATALOG</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.BLUESKY_DEFAULT_LOCATION" title="polartools.load_data.BLUESKY_DEFAULT_LOCATION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BLUESKY_DEFAULT_LOCATION</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.HDF_DEFAULT_FNAME_FORMAT" title="polartools.load_data.HDF_DEFAULT_FNAME_FORMAT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HDF_DEFAULT_FNAME_FORMAT</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.BLUESKY_DEFAULT_LOCATION" title="polartools.load_data.BLUESKY_DEFAULT_LOCATION"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BLUESKY_DEFAULT_LOCATION</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.EXPERIMENT_COLUMNS" title="polartools.load_data.EXPERIMENT_COLUMNS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EXPERIMENT_COLUMNS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -666,6 +678,12 @@
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_catalog</span></code></a>([name, query, handlers, tiled_path])</p></td>
 <td><p>Loads a databroker catalog and register data handlers.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.list_experiments" title="polartools.load_data.list_experiments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_experiments</span></code></a>([name, since, until])</p></td>
+<td><p>Lists the experiments recorded in a MongoDB databroker catalog.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_experiment</span></code></a>(experiment[, name, handlers, query, ...])</p></td>
+<td><p>Loads the catalog of the runs of one experiment.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#polartools.load_data.load_spec" title="polartools.load_data.load_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_spec</span></code></a>(scan_id, spec_file[, folder])</p></td>
 <td><p>Load data from spec file.</p></td>
@@ -713,6 +731,11 @@
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
 <dl class="py data">
+<dt class="sig sig-object py" id="polartools.load_data.DEFAULT_CATALOG">
+<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_CATALOG</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'4id_polar'</span></span><a class="headerlink" href="#polartools.load_data.DEFAULT_CATALOG" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="polartools.load_data.HDF_DEFAULT_FNAME_FORMAT">
 <span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">HDF_DEFAULT_FNAME_FORMAT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'scan_{:06d}_master.hdf'</span></span><a class="headerlink" href="#polartools.load_data.HDF_DEFAULT_FNAME_FORMAT" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
@@ -724,12 +747,13 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="polartools.load_data.load_catalog">
-<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">load_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">handlers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tiled_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/raw'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/load_data.html#load_catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.load_data.load_catalog" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">load_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">DEFAULT_CATALOG</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">handlers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tiled_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/raw'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/load_data.html#load_catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.load_data.load_catalog" title="Link to this definition">#</a></dt>
 <dd><p>Loads a databroker catalog and register data handlers.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>name</strong><span class="classifier">str, optional</span></dt><dd><p>Name of the database. Defaults to 4-ID-D name.</p>
+<dt><strong>name</strong><span class="classifier">str, optional</span></dt><dd><p>Name of the databroker catalog or tiled profile. Defaults to
+“4id_polar”.</p>
 </dd>
 <dt><strong>query</strong><span class="classifier">dict, optional</span></dt><dd><p>Dictionary with search parameters for the database.</p>
 </dd>
@@ -745,6 +769,89 @@ defaults to handlers used at 4-ID-D.</p>
 </dl>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="polartools.load_data.EXPERIMENT_COLUMNS">
+<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">EXPERIMENT_COLUMNS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('experiment_name',</span> <span class="pre">'experiment_path',</span> <span class="pre">'runs',</span> <span class="pre">'first',</span> <span class="pre">'last',</span> <span class="pre">'scan_lo',</span> <span class="pre">'scan_hi',</span> <span class="pre">'esaf',...</span></span><a class="headerlink" href="#polartools.load_data.EXPERIMENT_COLUMNS" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.load_data.list_experiments">
+<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">list_experiments</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">DEFAULT_CATALOG</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">since</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">until</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/load_data.html#list_experiments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.load_data.list_experiments" title="Link to this definition">#</a></dt>
+<dd><p>Lists the experiments recorded in a MongoDB databroker catalog.</p>
+<p>Every run at 4-ID records the experiment it belongs to in its start
+document (<code class="docutils literal notranslate"><span class="pre">experiment_name</span></code>, <code class="docutils literal notranslate"><span class="pre">experiment_path</span></code>). The runs are grouped
+by experiment on the database server, in a single aggregation; runs that
+record no experiment are left out.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>name</strong><span class="classifier">str or databroker catalog, optional</span></dt><dd><p>Name of the databroker catalog (as in <a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_catalog()</span></code></a>), or a
+catalog already loaded. Defaults to “4id_polar”.</p>
+</dd>
+<dt><strong>since, until</strong><span class="classifier">str, datetime or float, optional</span></dt><dd><p>Only count runs started in [since, until): ISO dates such as
+“2026-01-01” (local time), datetimes or epoch seconds.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>experiments</strong><span class="classifier">pandas.DataFrame</span></dt><dd><p>One row per experiment, most recent first (row 0), with columns
+experiment_name, experiment_path, runs, first and last (start times
+of the first and last run), scan_lo, scan_hi, esaf, proposal and
+samples.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_experiment()</span></code></a></dt><dd></dd>
+</dl>
+</div>
+<p class="rubric">Notes</p>
+<p>Only MongoDB-backed databroker catalogs are supported, not tiled.
+The beamline’s MongoDB (4.2) needs pymongo &lt; 4.17.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="polartools.load_data.load_experiment">
+<span class="sig-prename descclassname"><span class="pre">polartools.load_data.</span></span><span class="sig-name descname"><span class="pre">load_experiment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">experiment</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">DEFAULT_CATALOG</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">handlers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/load_data.html#load_experiment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.load_data.load_experiment" title="Link to this definition">#</a></dt>
+<dd><p>Loads the catalog of the runs of one experiment.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl>
+<dt><strong>experiment</strong><span class="classifier">int, str or row of <a class="reference internal" href="#polartools.load_data.list_experiments" title="polartools.load_data.list_experiments"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_experiments()</span></code></a></span></dt><dd><p>The experiment: its row number in <code class="docutils literal notranslate"><span class="pre">list_experiments(name)</span></code> (0 is
+the most recent), its experiment_path, its experiment_name, or a row
+of that table.</p>
+</dd>
+<dt><strong>name</strong><span class="classifier">str, optional</span></dt><dd><p>Name of the databroker catalog. Defaults to “4id_polar”.</p>
+</dd>
+<dt><strong>handlers</strong><span class="classifier">dict, optional</span></dt><dd><p>Passed to <a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_catalog()</span></code></a>.</p>
+</dd>
+<dt><strong>query</strong><span class="classifier">dict, optional</span></dt><dd><p>Further search parameters (e.g. since/until), as in <a class="reference internal" href="#polartools.load_data.db_query" title="polartools.load_data.db_query"><code class="xref py py-func docutils literal notranslate"><span class="pre">db_query()</span></code></a>.</p>
+</dd>
+<dt><strong>sample</strong><span class="classifier">str, optional</span></dt><dd><p>Only the runs of this sample (the start document’s <code class="docutils literal notranslate"><span class="pre">sample</span></code>), for
+experiments that measured several. It also picks the folder when an
+experiment_name has several and only one of them has this sample.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>cat</strong><span class="classifier">databroker catalog</span></dt><dd><p>The runs whose start documents record this experiment (and sample).</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#polartools.load_data.list_experiments" title="polartools.load_data.list_experiments"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_experiments()</span></code></a></dt><dd></dd>
+</dl>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1206,9 +1313,13 @@ string otherwise (e.g. a run uid), as <a class="reference internal" href="#polar
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.DEFAULT_CATALOG"><code class="docutils literal notranslate"><span class="pre">DEFAULT_CATALOG</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.HDF_DEFAULT_FNAME_FORMAT"><code class="docutils literal notranslate"><span class="pre">HDF_DEFAULT_FNAME_FORMAT</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.BLUESKY_DEFAULT_LOCATION"><code class="docutils literal notranslate"><span class="pre">BLUESKY_DEFAULT_LOCATION</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.load_catalog"><code class="docutils literal notranslate"><span class="pre">load_catalog()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.EXPERIMENT_COLUMNS"><code class="docutils literal notranslate"><span class="pre">EXPERIMENT_COLUMNS</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.list_experiments"><code class="docutils literal notranslate"><span class="pre">list_experiments()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.load_experiment"><code class="docutils literal notranslate"><span class="pre">load_experiment()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.load_spec"><code class="docutils literal notranslate"><span class="pre">load_spec()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.load_csv"><code class="docutils literal notranslate"><span class="pre">load_csv()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.load_data.load_databroker"><code class="docutils literal notranslate"><span class="pre">load_databroker()</span></code></a></li>

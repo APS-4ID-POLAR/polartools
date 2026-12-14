@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=2aac9b07"></script>
+    <script src="../_static/documentation_options.js?v=8b3c679d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post86+g1d2a89337" />
+  <meta name="docsearch:version" content="0.7.0.post87+ga52748dac" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -642,6 +642,27 @@ it tries <code class="docutils literal notranslate"><span class="pre">databroker
 <p>For tiled, the default <code class="docutils literal notranslate"><span class="pre">tiled_path</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;/raw&quot;</span></code>. Pass a deeper path if your
 profile is laid out differently.</p>
 </section>
+<section id="experiments-in-the-database">
+<h2>Experiments in the database<a class="headerlink" href="#experiments-in-the-database" title="Link to this heading">#</a></h2>
+<p>Every run records the experiment it belongs to (<code class="docutils literal notranslate"><span class="pre">experiment_name</span></code>,
+<code class="docutils literal notranslate"><span class="pre">experiment_path</span></code>). <code class="docutils literal notranslate"><span class="pre">list_experiments</span></code> groups the runs of a MongoDB databroker
+catalog by experiment — one aggregation on the server — and <code class="docutils literal notranslate"><span class="pre">load_experiment</span></code>
+returns the catalog of one of them. Both read the <code class="docutils literal notranslate"><span class="pre">4id_polar</span></code> catalog
+unless given another <code class="docutils literal notranslate"><span class="pre">name</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_experiments</span><span class="p">,</span> <span class="n">load_experiment</span>
+
+<span class="n">table</span> <span class="o">=</span> <span class="n">list_experiments</span><span class="p">(</span><span class="n">since</span><span class="o">=</span><span class="s2">"2026-01-01"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">table</span><span class="p">[[</span><span class="s2">"experiment_name"</span><span class="p">,</span> <span class="s2">"runs"</span><span class="p">,</span> <span class="s2">"first"</span><span class="p">,</span> <span class="s2">"last"</span><span class="p">,</span> <span class="s2">"scan_lo"</span><span class="p">,</span> <span class="s2">"scan_hi"</span><span class="p">]])</span>
+
+<span class="n">cat</span> <span class="o">=</span> <span class="n">load_experiment</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># the most recent experiment</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">load_experiment</span><span class="p">(</span><span class="s2">"/gdata/dm/4ID/2026-3/Felix_26-3/data/lineup"</span><span class="p">)</span>  <span class="c1"># by path</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">load_experiment</span><span class="p">(</span><span class="s2">"my_experiment"</span><span class="p">)</span>  <span class="c1"># by name, if it has one folder</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">load_experiment</span><span class="p">(</span><span class="s2">"Felix_26-3"</span><span class="p">,</span> <span class="n">sample</span><span class="o">=</span><span class="s2">"lineup"</span><span class="p">)</span>  <span class="c1"># name + sample</span>
+</pre></div>
+</div>
+<p>Rows are ordered most recent first. Runs that record no experiment are not
+listed. Only MongoDB-backed databroker catalogs are supported, not tiled.</p>
+</section>
 <section id="discovering-scans">
 <h2>Discovering scans<a class="headerlink" href="#discovering-scans" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">polartools.load_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">db_query</span><span class="p">,</span> <span class="n">show_meta</span><span class="p">,</span> <span class="n">collect_meta</span>
@@ -733,6 +754,7 @@ between scans (issue <a class="reference external" href="https://github.com/APS-
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#auto-routed-loading">Auto-routed loading</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-a-backend-explicitly">Choosing a backend explicitly</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#catalog-backends-side-by-side">Catalog backends side-by-side</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#experiments-in-the-database">Experiments in the database</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discovering-scans">Discovering scans</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lookup-a-motor-position">Lookup a motor position</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
