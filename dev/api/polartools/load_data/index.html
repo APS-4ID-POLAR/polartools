@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=4ac7cea3"></script>
+    <script src="../../../_static/documentation_options.js?v=ecc27554"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post91+g3d01acda4" />
+  <meta name="docsearch:version" content="0.7.0.post93+g32eae48df" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -764,7 +764,9 @@ defaults to handlers used at 4-ID-D.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt><strong>cat</strong><span class="classifier">databroker catalog</span></dt><dd><p>Catalog after running the query, and registering the handler.</p>
+<dt><strong>cat</strong><span class="classifier">databroker catalog</span></dt><dd><p>Catalog after running the query, and registering the handler. It
+becomes the catalog that functions given no <code class="docutils literal notranslate"><span class="pre">db</span></code> read (e.g.
+<a class="reference internal" href="#polartools.load_data.show_meta" title="polartools.load_data.show_meta"><code class="xref py py-func docutils literal notranslate"><span class="pre">show_meta()</span></code></a>, <a class="reference internal" href="#polartools.load_data.load_databroker" title="polartools.load_data.load_databroker"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_databroker()</span></code></a>).</p>
 </dd>
 </dl>
 </dd>
@@ -928,7 +930,8 @@ retrievable through: <cite>file_name_format.format(scan_id)</cite></p>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>scan_id</strong><span class="classifier">int</span></dt><dd><p>Scan_id of the scan to be retrieved</p>
 </dd>
-<dt><strong>db</strong></dt><dd><p><cite>databroker</cite> database</p>
+<dt><strong>db</strong><span class="classifier">databroker or tiled catalog, optional</span></dt><dd><p>Defaults to the catalog last returned by <a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_catalog()</span></code></a> or
+<a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_experiment()</span></code></a>, else “4id_polar”.</p>
 </dd>
 <dt><strong>stream</strong><span class="classifier">string, optional</span></dt><dd><p>Selects the stream from which data will be loaded.</p>
 </dd>
@@ -1168,7 +1171,8 @@ same format as db.</p>
 <dt><strong>scans_to</strong><span class="classifier">int, list</span></dt><dd><p>Final scan number to process. Note that this is only meaningful if
 an integer is passed to <cite>scans</cite>.</p>
 </dd>
-<dt><strong>db</strong><span class="classifier">databroker database (optional)</span></dt><dd><p>Searcheable database</p>
+<dt><strong>db</strong><span class="classifier">databroker or tiled catalog, optional</span></dt><dd><p>Defaults to the catalog last returned by <a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_catalog()</span></code></a> or
+<a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_experiment()</span></code></a>, else “4id_polar”.</p>
 </dd>
 <dt><strong>query</strong><span class="classifier">dictionary, optional</span></dt><dd><p>Search parameters.</p>
 </dd>
@@ -1189,7 +1193,8 @@ that can be used with <cite>meta_keys=”short”</cite> or <cite>meta_keys=”l
 <dd class="field-odd"><dl class="simple">
 <dt><strong>scan_numbers</strong><span class="classifier">list</span></dt><dd><p>List of scan number range to be displayed</p>
 </dd>
-<dt><strong>db</strong><span class="classifier">databroker database</span></dt><dd><p>Searcheable database</p>
+<dt><strong>db</strong><span class="classifier">databroker or tiled catalog, optional</span></dt><dd><p>Defaults to the catalog last returned by <a class="reference internal" href="#polartools.load_data.load_catalog" title="polartools.load_data.load_catalog"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_catalog()</span></code></a> or
+<a class="reference internal" href="#polartools.load_data.load_experiment" title="polartools.load_data.load_experiment"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_experiment()</span></code></a>, else “4id_polar”.</p>
 </dd>
 <dt><strong>meta_keys</strong><span class="classifier">iterable</span></dt><dd><p>List with metadata keys to read.</p>
 </dd>

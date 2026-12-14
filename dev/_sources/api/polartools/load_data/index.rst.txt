@@ -100,7 +100,9 @@ Module Contents
    :Returns:
 
        **cat** : databroker catalog
-           Catalog after running the query, and registering the handler.
+           Catalog after running the query, and registering the handler. It
+           becomes the catalog that functions given no ``db`` read (e.g.
+           :func:`show_meta`, :func:`load_databroker`).
 
 
 
@@ -326,8 +328,9 @@ Module Contents
        **scan_id** : int
            Scan_id of the scan to be retrieved
 
-       **db**
-           `databroker` database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **stream** : string, optional
            Selects the stream from which data will be loaded.
@@ -654,8 +657,9 @@ Module Contents
            Final scan number to process. Note that this is only meaningful if
            an integer is passed to `scans`.
 
-       **db** : databroker database (optional)
-           Searcheable database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **query** : dictionary, optional
            Search parameters.
@@ -691,8 +695,9 @@ Module Contents
        **scan_numbers** : list
            List of scan number range to be displayed
 
-       **db** : databroker database
-           Searcheable database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **meta_keys** : iterable
            List with metadata keys to read.
