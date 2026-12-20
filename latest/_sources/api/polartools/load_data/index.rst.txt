@@ -20,6 +20,8 @@ polartools.load_data
        ~show_meta
        ~collect_meta
        ~lookup_position
+       ~list_experiments
+       ~load_experiment
 
    ..
        !! processed by numpydoc !!
@@ -30,8 +32,10 @@ Attributes
 
 .. autoapisummary::
 
+   polartools.load_data.DEFAULT_CATALOG
    polartools.load_data.HDF_DEFAULT_FNAME_FORMAT
    polartools.load_data.BLUESKY_DEFAULT_LOCATION
+   polartools.load_data.EXPERIMENT_COLUMNS
 
 
 Functions
@@ -40,6 +44,8 @@ Functions
 .. autoapisummary::
 
    polartools.load_data.load_catalog
+   polartools.load_data.list_experiments
+   polartools.load_data.load_experiment
    polartools.load_data.load_spec
    polartools.load_data.load_csv
    polartools.load_data.load_databroker
@@ -58,6 +64,10 @@ Functions
 Module Contents
 ---------------
 
+.. py:data:: DEFAULT_CATALOG
+   :value: '4id_polar'
+
+
 .. py:data:: HDF_DEFAULT_FNAME_FORMAT
    :value: 'scan_{:06d}_master.hdf'
 
@@ -66,7 +76,7 @@ Module Contents
    :value: 'entry/instrument/bluesky/streams/primary'
 
 
-.. py:function:: load_catalog(name=None, query=None, handlers=None, tiled_path='/raw')
+.. py:function:: load_catalog(name=DEFAULT_CATALOG, query=None, handlers=None, tiled_path='/raw')
 
    
    Loads a databroker catalog and register data handlers.
@@ -75,7 +85,8 @@ Module Contents
    :Parameters:
 
        **name** : str, optional
-           Name of the database. Defaults to 4-ID-D name.
+           Name of the databroker catalog or tiled profile. Defaults to
+           "4id_polar".
 
        **query** : dict, optional
            Dictionary with search parameters for the database.
@@ -89,7 +100,9 @@ Module Contents
    :Returns:
 
        **cat** : databroker catalog
-           Catalog after running the query, and registering the handler.
+           Catalog after running the query, and registering the handler. It
+           becomes the catalog that functions given no ``db`` read (e.g.
+           :func:`show_meta`, :func:`load_databroker`).
 
 
 
@@ -98,6 +111,114 @@ Module Contents
 
 
 
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:data:: EXPERIMENT_COLUMNS
+   :value: ('experiment_name', 'experiment_path', 'runs', 'first', 'last', 'scan_lo', 'scan_hi', 'esaf',...
+
+
+.. py:function:: list_experiments(name=DEFAULT_CATALOG, since=None, until=None)
+
+   
+   Lists the experiments recorded in a MongoDB databroker catalog.
+
+   Every run at 4-ID records the experiment it belongs to in its start
+   document (``experiment_name``, ``experiment_path``). The runs are grouped
+   by experiment on the database server, in a single aggregation; runs that
+   record no experiment are left out.
+
+   :Parameters:
+
+       **name** : str or databroker catalog, optional
+           Name of the databroker catalog (as in :func:`load_catalog`), or a
+           catalog already loaded. Defaults to "4id_polar".
+
+       **since, until** : str, datetime or float, optional
+           Only count runs started in [since, until): ISO dates such as
+           "2026-01-01" (local time), datetimes or epoch seconds.
+
+
+
+   :Returns:
+
+       **experiments** : pandas.DataFrame
+           One row per experiment, most recent first (row 0), with columns
+           experiment_name, experiment_path, runs, first and last (start times
+           of the first and last run), scan_lo, scan_hi, esaf, proposal and
+           samples.
+
+
+
+
+
+
+
+   .. seealso::
+
+       
+       :func:`load_experiment`
+           ..
+       
+   .. rubric:: Notes
+
+   Only MongoDB-backed databroker catalogs are supported, not tiled.
+   The beamline's MongoDB (4.2) needs pymongo < 4.17.
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:function:: load_experiment(experiment, name=DEFAULT_CATALOG, handlers=None, query=None, sample=None)
+
+   
+   Loads the catalog of the runs of one experiment.
+
+
+   :Parameters:
+
+       **experiment** : int, str or row of :func:`list_experiments`
+           The experiment: its row number in ``list_experiments(name)`` (0 is
+           the most recent), its experiment_path, its experiment_name, or a row
+           of that table.
+
+       **name** : str, optional
+           Name of the databroker catalog. Defaults to "4id_polar".
+
+       **handlers** : dict, optional
+           Passed to :func:`load_catalog`.
+
+       **query** : dict, optional
+           Further search parameters (e.g. since/until), as in :func:`db_query`.
+
+       **sample** : str, optional
+           Only the runs of this sample (the start document's ``sample``), for
+           experiments that measured several. It also picks the folder when an
+           experiment_name has several and only one of them has this sample.
+
+
+
+   :Returns:
+
+       **cat** : databroker catalog
+           The runs whose start documents record this experiment (and sample).
+
+
+
+
+
+
+
+   .. seealso::
+
+       
+       :func:`list_experiments`
+           ..
+       
 
 
 
@@ -207,8 +328,9 @@ Module Contents
        **scan_id** : int
            Scan_id of the scan to be retrieved
 
-       **db**
-           `databroker` database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **stream** : string, optional
            Selects the stream from which data will be loaded.
@@ -535,8 +657,9 @@ Module Contents
            Final scan number to process. Note that this is only meaningful if
            an integer is passed to `scans`.
 
-       **db** : databroker database (optional)
-           Searcheable database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **query** : dictionary, optional
            Search parameters.
@@ -572,8 +695,9 @@ Module Contents
        **scan_numbers** : list
            List of scan number range to be displayed
 
-       **db** : databroker database
-           Searcheable database
+       **db** : databroker or tiled catalog, optional
+           Defaults to the catalog last returned by :func:`load_catalog` or
+           :func:`load_experiment`, else "4id_polar".
 
        **meta_keys** : iterable
            List with metadata keys to read.

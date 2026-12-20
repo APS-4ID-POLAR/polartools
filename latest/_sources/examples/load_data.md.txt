@@ -71,6 +71,29 @@ cat = load_catalog(
 For tiled, the default `tiled_path` is `"/raw"`. Pass a deeper path if your
 profile is laid out differently.
 
+## Experiments in the database
+
+Every run records the experiment it belongs to (`experiment_name`,
+`experiment_path`). `list_experiments` groups the runs of a MongoDB databroker
+catalog by experiment — one aggregation on the server — and `load_experiment`
+returns the catalog of one of them. Both read the `4id_polar` catalog
+unless given another `name`:
+
+```python
+from polartools.load_data import list_experiments, load_experiment
+
+table = list_experiments(since="2026-01-01")
+print(table[["experiment_name", "runs", "first", "last", "scan_lo", "scan_hi"]])
+
+cat = load_experiment(0)  # the most recent experiment
+cat = load_experiment("/gdata/dm/4ID/2026-3/Felix_26-3/data/lineup")  # by path
+cat = load_experiment("my_experiment")  # by name, if it has one folder
+cat = load_experiment("Felix_26-3", sample="lineup")  # name + sample
+```
+
+Rows are ordered most recent first. Runs that record no experiment are not
+listed. Only MongoDB-backed databroker catalogs are supported, not tiled.
+
 ## Discovering scans
 
 ```python
