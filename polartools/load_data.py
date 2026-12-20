@@ -14,6 +14,8 @@ Base functions to load data from various sources.
     ~show_meta
     ~collect_meta
     ~lookup_position
+    ~list_experiments
+    ~load_experiment
 """
 
 # Copyright (c) 2020-2021, UChicago Argonne, LLC.
@@ -39,6 +41,7 @@ from .area_detector_handlers import (
 
 # TODO: This should be just temp fix
 LambdaHDF5Handler.specs = {"AD_HDF5_lambda"} | LambdaHDF5Handler.specs
+DEFAULT_CATALOG = "4id_polar"
 HDF_DEFAULT_FNAME_FORMAT = "scan_{:06d}_master.hdf"
 BLUESKY_DEFAULT_LOCATION = "entry/instrument/bluesky/streams/primary"
 
@@ -48,14 +51,32 @@ def _is_tiled(obj):
     return "tiled" in type(obj).__module__
 
 
-def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
+# The catalog the last load_catalog / load_experiment returned: what the
+# functions taking ``db=None`` read.
+_current_catalog = None
+
+
+def _resolve_db(db):
+    """The catalog to read: ``db`` if given, else the last one loaded with
+    :func:`load_catalog` or :func:`load_experiment`, else "4id_polar"."""
+    if db is not None:
+        return db if _is_tiled(db) else getDatabase(db=db)
+    if _current_catalog is None:
+        load_catalog()
+    return _current_catalog
+
+
+def load_catalog(
+    name=DEFAULT_CATALOG, query=None, handlers=None, tiled_path="/raw"
+):
     """
     Loads a databroker catalog and register data handlers.
 
     Parameters
     ----------
     name : str, optional
-        Name of the database. Defaults to 4-ID-D name.
+        Name of the databroker catalog or tiled profile. Defaults to
+        "4id_polar".
     query : dict, optional
         Dictionary with search parameters for the database.
     handlers : dict, optional
@@ -65,7 +86,9 @@ def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
     Returns
     -------
     cat : databroker catalog
-        Catalog after running the query, and registering the handler.
+        Catalog after running the query, and registering the handler. It
+        becomes the catalog that functions given no ``db`` read (e.g.
+        :func:`show_meta`, :func:`load_databroker`).
     """
     try:
         cat = getDatabase(catalog_name=name)
@@ -91,7 +114,233 @@ def load_catalog(name=None, query=None, handlers=None, tiled_path="/raw"):
         for hname, handler in handlers.items():
             cat.register_handler(hname, handler, overwrite=True)
     # For tiled: handler registration is server-side.
+    global _current_catalog
+    _current_catalog = cat
     return cat
+
+
+def _run_start_collection(cat):
+    """The MongoDB run-start collection behind a databroker catalog."""
+    coll = (
+        None if _is_tiled(cat) else getattr(cat, "_run_start_collection", None)
+    )
+    if coll is None:
+        raise TypeError(
+            "Listing experiments needs a MongoDB databroker catalog, not "
+            f"{type(cat).__name__}."
+        )
+    return coll
+
+
+def _epoch(t):
+    """Epoch seconds of ``t``: a number, a datetime, or an ISO date string
+    (local time, as databroker's TimeRange reads it); None stays None."""
+    if t is None:
+        return None
+    if isinstance(t, (int, float)):
+        return float(t)
+    if isinstance(t, str):
+        t = datetime.fromisoformat(t)
+    return t.timestamp()
+
+
+EXPERIMENT_COLUMNS = (
+    "experiment_name",
+    "experiment_path",
+    "runs",
+    "first",
+    "last",
+    "scan_lo",
+    "scan_hi",
+    "esaf",
+    "proposal",
+    "samples",
+)
+
+
+def list_experiments(name=DEFAULT_CATALOG, since=None, until=None):
+    """
+    Lists the experiments recorded in a MongoDB databroker catalog.
+
+    Every run at 4-ID records the experiment it belongs to in its start
+    document (``experiment_name``, ``experiment_path``). The runs are grouped
+    by experiment on the database server, in a single aggregation; runs that
+    record no experiment are left out.
+
+    Parameters
+    ----------
+    name : str or databroker catalog, optional
+        Name of the databroker catalog (as in :func:`load_catalog`), or a
+        catalog already loaded. Defaults to "4id_polar".
+    since, until : str, datetime or float, optional
+        Only count runs started in [since, until): ISO dates such as
+        "2026-01-01" (local time), datetimes or epoch seconds.
+
+    Returns
+    -------
+    experiments : pandas.DataFrame
+        One row per experiment, most recent first (row 0), with columns
+        experiment_name, experiment_path, runs, first and last (start times
+        of the first and last run), scan_lo, scan_hi, esaf, proposal and
+        samples.
+
+    Notes
+    -----
+    Only MongoDB-backed databroker catalogs are supported, not tiled.
+    The beamline's MongoDB (4.2) needs pymongo < 4.17.
+
+    See also
+    --------
+    :func:`load_experiment`
+    """
+    cat = getDatabase(catalog_name=name) if isinstance(name, str) else name
+    coll = _run_start_collection(cat)
+
+    match = {
+        "experiment_name": {"$exists": True, "$nin": [None, ""]},
+        "experiment_path": {"$exists": True, "$nin": [None, ""]},
+    }
+    since, until = _epoch(since), _epoch(until)
+    if since is not None or until is not None:
+        match["time"] = {}
+        if since is not None:
+            match["time"]["$gte"] = since
+        if until is not None:
+            match["time"]["$lt"] = until
+    if getattr(cat, "_query", None):  # a catalog that is already a search
+        match = {"$and": [cat._query, match]}
+
+    group = {
+        "_id": {"name": "$experiment_name", "path": "$experiment_path"},
+        "runs": {"$sum": 1},
+        "first": {"$min": "$time"},
+        "last": {"$max": "$time"},
+        "scan_lo": {"$min": "$scan_id"},
+        "scan_hi": {"$max": "$scan_id"},
+        "esaf": {"$last": "$esaf_id"},
+        "proposal": {"$last": "$proposal_id"},
+        "samples": {"$addToSet": "$sample"},
+    }
+    rows = []
+    for r in coll.aggregate([{"$match": match}, {"$group": group}]):
+        samples = r.get("samples") or []
+        rows.append(
+            {
+                "experiment_name": r["_id"].get("name"),
+                "experiment_path": r["_id"].get("path"),
+                "runs": int(r.get("runs") or 0),
+                "first": r.get("first"),
+                "last": r.get("last"),
+                "scan_lo": r.get("scan_lo"),
+                "scan_hi": r.get("scan_hi"),
+                "esaf": r.get("esaf"),
+                "proposal": r.get("proposal"),
+                "samples": sorted(
+                    {str(s) for s in samples if s not in (None, "")}
+                ),
+            }
+        )
+    rows.sort(key=lambda r: r["last"] or 0, reverse=True)
+    for r in rows:
+        for key in ("first", "last"):
+            if r[key] is not None:
+                r[key] = datetime.fromtimestamp(r[key])
+    return DataFrame(rows, columns=list(EXPERIMENT_COLUMNS))
+
+
+def load_experiment(
+    experiment, name=DEFAULT_CATALOG, handlers=None, query=None, sample=None
+):
+    """
+    Loads the catalog of the runs of one experiment.
+
+    Parameters
+    ----------
+    experiment : int, str or row of :func:`list_experiments`
+        The experiment: its row number in ``list_experiments(name)`` (0 is
+        the most recent), its experiment_path, its experiment_name, or a row
+        of that table.
+    name : str, optional
+        Name of the databroker catalog. Defaults to "4id_polar".
+    handlers : dict, optional
+        Passed to :func:`load_catalog`.
+    query : dict, optional
+        Further search parameters (e.g. since/until), as in :func:`db_query`.
+    sample : str, optional
+        Only the runs of this sample (the start document's ``sample``), for
+        experiments that measured several. It also picks the folder when an
+        experiment_name has several and only one of them has this sample.
+
+    Returns
+    -------
+    cat : databroker catalog
+        The runs whose start documents record this experiment (and sample).
+
+    See also
+    --------
+    :func:`list_experiments`
+    """
+    exp_query = {}
+    row = None
+    if isinstance(experiment, str) and "/" in experiment:
+        exp_query["experiment_path"] = experiment
+    elif isinstance(experiment, str) or isinstance(
+        experiment, (int, np.integer)
+    ):
+        table = list_experiments(name)
+        if isinstance(experiment, str):
+            found = table[table["experiment_path"] == experiment]
+            if len(found) == 0:
+                found = table[table["experiment_name"] == experiment]
+            if len(found) == 0:
+                raise ValueError(
+                    f"No experiment {experiment!r} in the catalog."
+                )
+            if len(found) > 1 and sample is not None:
+                with_sample = found[
+                    found["samples"].apply(lambda s: str(sample) in s)
+                ]
+                if len(with_sample) > 0:
+                    found = with_sample
+            if len(found) > 1:
+                folders = "; ".join(
+                    f"{p} (sample {', '.join(smp) or 'none'})"
+                    for p, smp in zip(
+                        found["experiment_path"], found["samples"]
+                    )
+                )
+                raise ValueError(
+                    f"Experiment name {experiment!r} has several folders: "
+                    f"{folders}. Give the experiment_path or a sample."
+                )
+            row = found.iloc[0]
+        else:
+            if not 0 <= experiment < len(table):
+                raise ValueError(
+                    f"No experiment number {experiment}: the catalog lists "
+                    f"{len(table)}."
+                )
+            row = table.iloc[int(experiment)]
+        exp_query["experiment_path"] = row["experiment_path"]
+        exp_query["experiment_name"] = row["experiment_name"]
+    else:  # a row of list_experiments
+        row = experiment
+        exp_query["experiment_path"] = experiment["experiment_path"]
+        if experiment.get("experiment_name"):
+            exp_query["experiment_name"] = experiment["experiment_name"]
+
+    if sample is not None:
+        samples = None if row is None else row.get("samples")
+        if samples is not None and str(sample) not in samples:
+            raise ValueError(
+                f"No sample {sample!r} in {exp_query['experiment_path']}; "
+                f"its samples are: {', '.join(samples) or 'none recorded'}."
+            )
+        exp_query["sample"] = sample
+
+    return load_catalog(
+        name, query={**exp_query, **(query or {})}, handlers=handlers
+    )
 
 
 def load_spec(scan_id, spec_file, folder=""):
@@ -170,8 +419,9 @@ def load_databroker(
     ----------
     scan_id : int
         Scan_id of the scan to be retrieved
-    db :
-        `databroker` database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     stream : string, optional
         Selects the stream from which data will be loaded.
     query : dict, optional
@@ -184,8 +434,8 @@ def load_databroker(
     data : pandas.DataFrame
         Table with the data from the primary stream.
     """
-    if db is None or not _is_tiled(db):
-        db = getDatabase(db=db)
+    db = _resolve_db(db)
+    if not _is_tiled(db):
         _db = db_query(db, query) if query else db
         if use_db_v1:
             if stream in _db.v1[scan_id].stream_names:
@@ -501,8 +751,9 @@ def show_meta(
     scans_to : int, list
         Final scan number to process. Note that this is only meaningful if
         an integer is passed to `scans`.
-    db : databroker database (optional)
-        Searcheable database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     query : dictionary, optional
         Search parameters.
     meta_keys : string or iterable, optional
@@ -604,8 +855,9 @@ def collect_meta(scan_numbers, meta_keys, db=None, query=None):
     ----------
     scan_numbers : list
         List of scan number range to be displayed
-    db : databroker database
-        Searcheable database
+    db : databroker or tiled catalog, optional
+        Defaults to the catalog last returned by :func:`load_catalog` or
+        :func:`load_experiment`, else "4id_polar".
     meta_keys : iterable
         List with metadata keys to read.
     query : dictionary, optional
@@ -617,8 +869,7 @@ def collect_meta(scan_numbers, meta_keys, db=None, query=None):
         Metadata organized by scan number or uid (whatever is given in
         `scans`).
     """
-    if db is None or not _is_tiled(db):
-        db = getDatabase(db=db)
+    db = _resolve_db(db)
     # print(f"db = {db}")
     # print(f"scan_numbers = {scan_numbers}")
     db_range = db_query(db, query=query) if query else db

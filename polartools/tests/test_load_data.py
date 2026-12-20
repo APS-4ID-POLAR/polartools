@@ -313,3 +313,189 @@ def test_load_table_hdf5_kwargs_raise_no_warning(make_master, recwarn):
         7, "hdf5", folder=str(path.parent), fname_format="other_{}.h5"
     )
     assert not [w for w in recwarn if "not used" in str(w.message)]
+
+
+class _FakeRunStarts:
+    def __init__(self, rows):
+        self.rows = rows
+        self.pipeline = None
+
+    def aggregate(self, pipeline):
+        self.pipeline = pipeline
+        return iter(self.rows)
+
+
+class _FakeMongoCatalog:
+    def __init__(self, rows, query=None):
+        self._run_start_collection = _FakeRunStarts(rows)
+        self._query = query
+
+
+_EXPERIMENT_ROWS = [
+    {
+        "_id": {"name": "old", "path": "/data/2025/old"},
+        "runs": 3,
+        "first": 1.7e9,
+        "last": 1.7e9 + 100,
+        "scan_lo": 1,
+        "scan_hi": 3,
+        "esaf": 11,
+        "proposal": 22,
+        "samples": ["b", None, "a", ""],
+    },
+    {
+        "_id": {"name": "new", "path": "/data/2026/new"},
+        "runs": 5,
+        "first": 1.8e9,
+        "last": 1.8e9 + 100,
+        "scan_lo": 4,
+        "scan_hi": 8,
+        "esaf": 33,
+        "proposal": 44,
+        "samples": [],
+    },
+]
+
+
+def test_list_experiments():
+    from datetime import datetime
+
+    cat = _FakeMongoCatalog(_EXPERIMENT_ROWS)
+    table = load_data.list_experiments(cat)
+    assert list(table.columns) == list(load_data.EXPERIMENT_COLUMNS)
+    assert list(table["experiment_name"]) == ["new", "old"]
+    assert table.loc[1, "samples"] == ["a", "b"]
+    assert table.loc[0, "runs"] == 5
+    assert table.loc[0, "first"] == datetime.fromtimestamp(1.8e9)
+    match, group = cat._run_start_collection.pipeline
+    assert "time" not in match["$match"]
+    assert group["$group"]["_id"] == {
+        "name": "$experiment_name",
+        "path": "$experiment_path",
+    }
+
+
+def test_list_experiments_time_and_search():
+    from datetime import datetime
+
+    cat = _FakeMongoCatalog([], query={"sample": "x"})
+    table = load_data.list_experiments(cat, since="2026-01-01", until=2e9)
+    assert len(table) == 0
+    match = cat._run_start_collection.pipeline[0]["$match"]
+    assert match["$and"][0] == {"sample": "x"}
+    assert match["$and"][1]["time"] == {
+        "$gte": datetime(2026, 1, 1).timestamp(),
+        "$lt": 2e9,
+    }
+
+
+def test_list_experiments_needs_mongo(db):
+    with pytest.raises(TypeError, match="MongoDB"):
+        load_data.list_experiments(CATALOG_NAME)
+
+
+def test_load_experiment():
+    from unittest.mock import patch
+
+    table = load_data.list_experiments(
+        _FakeMongoCatalog(
+            _EXPERIMENT_ROWS
+            + [
+                {
+                    "_id": {"name": "old", "path": "/data/2025/old2"},
+                    "runs": 1,
+                    "last": 1.0,
+                }
+            ]
+        )
+    )
+    with (
+        patch("polartools.load_data.list_experiments", return_value=table),
+        patch("polartools.load_data.load_catalog") as lc,
+    ):
+        load_data.load_experiment(0, name="cat")
+        lc.assert_called_with(
+            "cat",
+            query={
+                "experiment_path": "/data/2026/new",
+                "experiment_name": "new",
+            },
+            handlers=None,
+        )
+        load_data.load_experiment("new", query={"since": "2026-01-01"})
+        assert lc.call_args.kwargs["query"]["since"] == "2026-01-01"
+        assert lc.call_args.kwargs["query"]["experiment_path"] == (
+            "/data/2026/new"
+        )
+        load_data.load_experiment("/any/path")
+        assert lc.call_args.kwargs["query"] == {"experiment_path": "/any/path"}
+        load_data.load_experiment(table.iloc[1])
+        assert lc.call_args.kwargs["query"]["experiment_name"] == "old"
+        with pytest.raises(ValueError, match="several"):
+            load_data.load_experiment("old")
+        with pytest.raises(ValueError, match="No experiment"):
+            load_data.load_experiment("missing")
+        with pytest.raises(ValueError, match="No experiment number"):
+            load_data.load_experiment(7)
+
+
+def test_load_experiment_sample():
+    from unittest.mock import patch
+
+    rows = [
+        dict(r, samples=s)
+        for r, s in zip(_EXPERIMENT_ROWS, (["Re", "Ir"], ["Re"]))
+    ]
+    rows.append(
+        {
+            "_id": {"name": "old", "path": "/data/old2"},
+            "last": 1.0,
+            "samples": ["Si"],
+        }
+    )
+    table = load_data.list_experiments(_FakeMongoCatalog(rows))
+    with (
+        patch("polartools.load_data.list_experiments", return_value=table),
+        patch("polartools.load_data.load_catalog") as lc,
+    ):
+        load_data.load_experiment("new", sample="Re")
+        assert lc.call_args.kwargs["query"] == {
+            "experiment_path": "/data/2026/new",
+            "experiment_name": "new",
+            "sample": "Re",
+        }
+        # the sample picks the folder of an experiment name with several
+        load_data.load_experiment("old", sample="Si")
+        assert lc.call_args.kwargs["query"]["experiment_path"] == "/data/old2"
+        with pytest.raises(ValueError, match="several"):
+            load_data.load_experiment("old")
+        with pytest.raises(ValueError, match="its samples are: Re"):
+            load_data.load_experiment("new", sample="Ir")
+        # a path is used as given, without listing
+        load_data.load_experiment("/any/path", sample="Re")
+        assert lc.call_args.kwargs["query"] == {
+            "experiment_path": "/any/path",
+            "sample": "Re",
+        }
+
+
+def test_db_none_reads_last_loaded_catalog(monkeypatch):
+    from unittest.mock import MagicMock
+
+    loaded = MagicMock()
+    monkeypatch.setattr(load_data, "_current_catalog", None)
+    monkeypatch.setattr(
+        load_data,
+        "getDatabase",
+        lambda catalog_name=None, db=None: db or loaded,
+    )
+    monkeypatch.setattr(load_data, "_is_tiled", lambda obj: False)
+    # nothing loaded yet: "4id_polar" is opened and remembered
+    assert load_data._resolve_db(None) is loaded
+    assert load_data._current_catalog is loaded
+
+    other = MagicMock()
+    monkeypatch.setattr(load_data, "_current_catalog", other)
+    assert load_data._resolve_db(None) is other
+    given = MagicMock()
+    assert load_data._resolve_db(given) is given
