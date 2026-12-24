@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=1164e362"></script>
+    <script src="../../../_static/documentation_options.js?v=66a20d06"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post96+g1a0a14967" />
+  <meta name="docsearch:version" content="0.7.0.post95+g0b0243c8b" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -520,11 +520,9 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../absorption/index.html">polartools.absorption</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../db_scans/index.html">polartools.db_scans</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../dichro_maps/index.html">polartools.dichro_maps</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../diffraction/index.html">polartools.diffraction</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../gui/index.html">polartools.gui</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../gui/experiment_dialog/index.html">polartools.gui.experiment_dialog</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../gui/flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../gui/image_viewer/index.html">polartools.gui.image_viewer</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../gui/scan_viewer/index.html">polartools.gui.scan_viewer</a></li>
@@ -616,20 +614,6 @@ files that belong to them.</p>
 viewer (<a class="reference internal" href="../gui/scan_viewer/index.html#module-polartools.gui.scan_viewer" title="polartools.gui.scan_viewer"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.gui.scan_viewer</span></code></a>). Moved out of the viewer
 unchanged (#135), so the reasoning in the docstrings – and the scan numbers
 behind each default – still speak of the viewer’s behaviour.</p>
-<p>A master need not be a file. A run of the database whose master this computer
-cannot reach (<a class="reference internal" href="../db_scans/index.html#module-polartools.db_scans" title="polartools.db_scans"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.db_scans</span></code></a>) is registered under the path its
-master was written to, with <a class="reference internal" href="#polartools.master_file.register_database_runs" title="polartools.master_file.register_database_runs"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_database_runs()</span></code></a>. Every function
-here then answers for that path from the run: <a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> and the
-detector-file lookups from its documents alone, the rest from a master built
-in memory the first time it is opened (<a class="reference internal" href="#polartools.master_file.open_master" title="polartools.master_file.open_master"><code class="xref py py-func docutils literal notranslate"><span class="pre">open_master()</span></code></a>). Listing a folder
-of such runs (<a class="reference internal" href="#polartools.master_file.list_hdf_files" title="polartools.master_file.list_hdf_files"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_hdf_files()</span></code></a>) lists the runs. Nothing else changes, so
-a path that is not registered is read from its file exactly as before.</p>
-<p>A run still going has no master file anywhere yet: the beamline writes it
-once the run ends. Such a run can be registered as <em>live</em>
-(<a class="reference internal" href="#polartools.master_file.register_live_run" title="polartools.master_file.register_live_run"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_live_run()</span></code></a>), in whichever folder its master will be written
-to. It is listed with that folder’s files and read like any database run,
-until a finished run from the database or the file itself can take over
-(<a class="reference internal" href="#polartools.master_file.prune_live_runs" title="polartools.master_file.prune_live_runs"><code class="xref py py-func docutils literal notranslate"><span class="pre">prune_live_runs()</span></code></a>).</p>
 <section id="attributes">
 <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
@@ -729,36 +713,6 @@ until a finished run from the database or the file itself can take over
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.register_database_runs" title="polartools.master_file.register_database_runs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_database_runs</span></code></a>(folder, runs) → None</p></td>
-<td><p>Answer for each of <em>runs</em> under its master's path, in <em>folder</em>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.forget_database_runs" title="polartools.master_file.forget_database_runs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">forget_database_runs</span></code></a>([folder]) → None</p></td>
-<td><p>Drop the runs registered in <em>folder</em>, or all of them.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.register_live_run" title="polartools.master_file.register_live_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_live_run</span></code></a>(run) → None</p></td>
-<td><p>Answer for <em>run</em>, a run still going, under its master's path.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.forget_live_runs" title="polartools.master_file.forget_live_runs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">forget_live_runs</span></code></a>([folder]) → None</p></td>
-<td><p>Drop the live runs of <em>folder</em>, or all of them.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.live_runs" title="polartools.master_file.live_runs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">live_runs</span></code></a>([folder]) → list</p></td>
-<td><p>The live runs registered in <em>folder</em>, or all of them.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.prune_live_runs" title="polartools.master_file.prune_live_runs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prune_live_runs</span></code></a>() → list[pathlib.Path]</p></td>
-<td><p>Drop the live runs that have ended and are answered for otherwise:</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.database_run" title="polartools.master_file.database_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">database_run</span></code></a>(path)</p></td>
-<td><p>The run registered under <em>path</em> (finished, else live), or None for a</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.database_files" title="polartools.master_file.database_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">database_files</span></code></a>(directory) → list[pathlib.Path] | None</p></td>
-<td><p>The masters registered in <em>directory</em>, live runs included, or None if</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.with_live_files" title="polartools.master_file.with_live_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_live_files</span></code></a>(directory, paths) → list[pathlib.Path]</p></td>
-<td><p><em>paths</em> (a folder's masters) with the live runs of <em>directory</em> that</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.open_master" title="polartools.master_file.open_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_master</span></code></a>(path)</p></td>
-<td><p>An open, read-only h5py file of the master at <em>path</em>: the file, or</p></td>
-</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.list_hdf_files" title="polartools.master_file.list_hdf_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_hdf_files</span></code></a>(directory) → list[pathlib.Path]</p></td>
 <td><p>Return the HDF5 files directly inside <em>directory</em>, sorted by name.</p></td>
 </tr>
@@ -798,85 +752,76 @@ until a finished run from the database or the file itself can take over
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.format_scan_hkl" title="polartools.master_file.format_scan_hkl"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_scan_hkl</span></code></a>(values[, decimals]) → str</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">H</span> <span class="pre">1.0135</span>&#160; <span class="pre">K</span> <span class="pre">-0.4926</span> <span class="pre">±</span> <span class="pre">0.0386</span>&#160; <span class="pre">L</span> <span class="pre">7.4840</span></code> for one scan.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.blank_scan_info" title="polartools.master_file.blank_scan_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">blank_scan_info</span></code></a>(name) → dict</p></td>
-<td><p>What <a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> gives before anything is read.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.fill_scan_info_metadata" title="polartools.master_file.fill_scan_info_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fill_scan_info_metadata</span></code></a>(info, text) → None</p></td>
-<td><p>Fill <em>info</em> from a scan's run-start metadata.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.dwell_time" title="polartools.master_file.dwell_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dwell_time</span></code></a>(seconds) → float | None</p></td>
-<td><p>The dwell per point from a scaler clock's readings (see <code class="docutils literal notranslate"><span class="pre">_dwell</span></code>).</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_scan_info</span></code></a>(path) → dict</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_scan_info</span></code></a>(path) → dict</p></td>
 <td><p>What the scan was: plan, points, motors and the range they covered.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.inner_axis_fields" title="polartools.master_file.inner_axis_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inner_axis_fields</span></code></a>(path, stream) → list[tuple[str, str, str]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.inner_axis_fields" title="polartools.master_file.inner_axis_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inner_axis_fields</span></code></a>(path, stream) → list[tuple[str, str, str]]</p></td>
 <td><p>The scan's inner mesh axes, as <code class="docutils literal notranslate"><span class="pre">(motor,</span> <span class="pre">readback,</span> <span class="pre">setpoint)</span></code> each.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.confirms_period" title="polartools.master_file.confirms_period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confirms_period</span></code></a>(columns, steps) → bool</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.confirms_period" title="polartools.master_file.confirms_period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">confirms_period</span></code></a>(columns, steps) → bool</p></td>
 <td><p>Whether <em>columns</em> really do hold one value per step of the raster.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.is_mesh_scan" title="polartools.master_file.is_mesh_scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_mesh_scan</span></code></a>(path) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.is_mesh_scan" title="polartools.master_file.is_mesh_scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_mesh_scan</span></code></a>(path) → bool</p></td>
 <td><p>Whether the scan declares itself a rectilinear mesh.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.has_dichro_stream" title="polartools.master_file.has_dichro_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_dichro_stream</span></code></a>(path) → bool</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.has_dichro_stream" title="polartools.master_file.has_dichro_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_dichro_stream</span></code></a>(path) → bool</p></td>
 <td><p>True when the scan carries a dichro_monitor stream with XAS and XMCD.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.scan_kind" title="polartools.master_file.scan_kind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_kind</span></code></a>(path, fields, stream) → tuple</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.scan_kind" title="polartools.master_file.scan_kind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan_kind</span></code></a>(path, fields, stream) → tuple</p></td>
 <td><p>The stream, its columns, and what the scan's hints make of X, Y and Norm.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.reduce_mode" title="polartools.master_file.reduce_mode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_mode</span></code></a>(path) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.reduce_mode" title="polartools.master_file.reduce_mode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_mode</span></code></a>(path) → str</p></td>
 <td><p>Which of the two reductions a scan asks for.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.reduce_channels" title="polartools.master_file.reduce_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_channels</span></code></a>(path) → list[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.reduce_channels" title="polartools.master_file.reduce_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reduce_channels</span></code></a>(path) → list[str]</p></td>
 <td><p>The channels a four-contrast reduction can run on, or <code class="docutils literal notranslate"><span class="pre">[]</span></code> for none.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.split_axes" title="polartools.master_file.split_axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_axes</span></code></a>(path, stream) → tuple[list[str], list[str], list[str]]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.split_axes" title="polartools.master_file.split_axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_axes</span></code></a>(path, stream) → tuple[list[str], list[str], list[str]]</p></td>
 <td><p>What this stream splits into curves: axis names, values, setpoints.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.read_stream" title="polartools.master_file.read_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_stream</span></code></a>(path, fields[, stream]) → dict[str, numpy.ndarray]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.read_stream" title="polartools.master_file.read_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_stream</span></code></a>(path, fields[, stream]) → dict[str, numpy.ndarray]</p></td>
 <td><p>Read the <code class="docutils literal notranslate"><span class="pre">value</span></code> array of each of <em>fields</em> from one stream.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.mesh_step_count" title="polartools.master_file.mesh_step_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mesh_step_count</span></code></a>(path, points) → int</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.mesh_step_count" title="polartools.master_file.mesh_step_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mesh_step_count</span></code></a>(path, points) → int</p></td>
 <td><p>How many of a stream's points belong to one row of the scan's mesh.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.read_baseline" title="polartools.master_file.read_baseline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_baseline</span></code></a>(path) → dict[str, tuple[object, object]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.read_baseline" title="polartools.master_file.read_baseline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_baseline</span></code></a>(path) → dict[str, tuple[object, object]]</p></td>
 <td><p>Return <code class="docutils literal notranslate"><span class="pre">{field:</span> <span class="pre">(before,</span> <span class="pre">after)}</span></code> from the baseline stream.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.read_metadata" title="polartools.master_file.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>(path) → dict[str, object]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.read_metadata" title="polartools.master_file.read_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_metadata</span></code></a>(path) → dict[str, object]</p></td>
 <td><p>Every run-start metadata key of <em>path</em>, sorted, as Python values.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.stream_statistics" title="polartools.master_file.stream_statistics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_statistics</span></code></a>(path[, stream]) → dict[str, tuple[float, float]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.stream_statistics" title="polartools.master_file.stream_statistics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stream_statistics</span></code></a>(path[, stream]) → dict[str, tuple[float, float]]</p></td>
 <td><p>Mean and spread (max - min) of every 1-D numeric field of <em>stream</em>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.baseline_values" title="polartools.master_file.baseline_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_values</span></code></a>(path, fields) → dict[str, float]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.baseline_values" title="polartools.master_file.baseline_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">baseline_values</span></code></a>(path, fields) → dict[str, float]</p></td>
 <td><p>The mean of each named baseline field's before and after reading.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.recorded_detector_file" title="polartools.master_file.recorded_detector_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_detector_file</span></code></a>(master[, detector]) → str | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.recorded_detector_file" title="polartools.master_file.recorded_detector_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recorded_detector_file</span></code></a>(master[, detector]) → str | None</p></td>
 <td><p>The file <em>master</em> records for <em>detector</em>, exactly as written.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.image_path_for_master" title="polartools.master_file.image_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.image_path_for_master" title="polartools.master_file.image_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">image_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
 <td><p>The image file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_image" title="polartools.master_file.master_path_for_image"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_image</span></code></a>(image) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_image" title="polartools.master_file.master_path_for_image"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_image</span></code></a>(image) → pathlib.Path | None</p></td>
 <td><p>The master file this image file belongs to, beside it or one level up.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.is_image_file" title="polartools.master_file.is_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_image_file</span></code></a>(path) → bool</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.is_image_file" title="polartools.master_file.is_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_image_file</span></code></a>(path) → bool</p></td>
 <td><p>Whether <em>path</em> is itself an image file (i.e. it holds an image stack).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.resolve_image_file" title="polartools.master_file.resolve_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_image_file</span></code></a>(path) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.resolve_image_file" title="polartools.master_file.resolve_image_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_image_file</span></code></a>(path) → pathlib.Path | None</p></td>
 <td><p>The image file to open for <em>path</em>, which may be a master or an image file.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.spectrum_path_for_master" title="polartools.master_file.spectrum_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.spectrum_path_for_master" title="polartools.master_file.spectrum_path_for_master"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum_path_for_master</span></code></a>(master) → pathlib.Path | None</p></td>
 <td><p>The spectrum file belonging to <em>master</em>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if none was found.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.is_spectrum_file" title="polartools.master_file.is_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_spectrum_file</span></code></a>(path) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.is_spectrum_file" title="polartools.master_file.is_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_spectrum_file</span></code></a>(path) → bool</p></td>
 <td><p>Whether <em>path</em> is itself a spectrum file (a 3-D MCA cube).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.resolve_spectrum_file" title="polartools.master_file.resolve_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_spectrum_file</span></code></a>(path) → pathlib.Path | None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.resolve_spectrum_file" title="polartools.master_file.resolve_spectrum_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_spectrum_file</span></code></a>(path) → pathlib.Path | None</p></td>
 <td><p>The spectrum file to open for <em>path</em>, master or spectrum file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_spectrum" title="polartools.master_file.master_path_for_spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_spectrum</span></code></a>(spectrum) → pathlib.Path | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.master_file.master_path_for_spectrum" title="polartools.master_file.master_path_for_spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">master_path_for_spectrum</span></code></a>(spectrum) → pathlib.Path | None</p></td>
 <td><p>The master whose scan wrote <em>spectrum</em>, one directory up.</p></td>
 </tr>
 </tbody>
@@ -885,83 +830,6 @@ until a finished run from the database or the file itself can take over
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.register_database_runs">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">register_database_runs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runs</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#register_database_runs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.register_database_runs" title="Link to this definition">#</a></dt>
-<dd><p>Answer for each of <em>runs</em> under its master’s path, in <em>folder</em>.</p>
-<p>A run is anything with a <code class="docutils literal notranslate"><span class="pre">path</span></code> (where its master was written),
-<code class="docutils literal notranslate"><span class="pre">open()</span></code> (an open, read-only h5py file of its master),
-<code class="docutils literal notranslate"><span class="pre">scan_info()</span></code> (what <a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> gives for it) and
-<code class="docutils literal notranslate"><span class="pre">metadata_text(key)</span></code> (a run-start value as the master’s metadata
-holds it). Adds to what <em>folder</em> has registered already.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.forget_database_runs">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">forget_database_runs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#forget_database_runs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.forget_database_runs" title="Link to this definition">#</a></dt>
-<dd><p>Drop the runs registered in <em>folder</em>, or all of them.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.register_live_run">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">register_live_run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">run</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#register_live_run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.register_live_run" title="Link to this definition">#</a></dt>
-<dd><p>Answer for <em>run</em>, a run still going, under its master’s path.</p>
-<p>Listed by <a class="reference internal" href="#polartools.master_file.list_hdf_files" title="polartools.master_file.list_hdf_files"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_hdf_files()</span></code></a> with the files of the folder that path
-is in, and read as a database run is (see <a class="reference internal" href="#polartools.master_file.register_database_runs" title="polartools.master_file.register_database_runs"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_database_runs()</span></code></a>
-for what a run must have). A finished run registered from the database
-under the same path answers instead.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.forget_live_runs">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">forget_live_runs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#forget_live_runs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.forget_live_runs" title="Link to this definition">#</a></dt>
-<dd><p>Drop the live runs of <em>folder</em>, or all of them.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.live_runs">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">live_runs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#live_runs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.live_runs" title="Link to this definition">#</a></dt>
-<dd><p>The live runs registered in <em>folder</em>, or all of them.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.prune_live_runs">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">prune_live_runs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#prune_live_runs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.prune_live_runs" title="Link to this definition">#</a></dt>
-<dd><p>Drop the live runs that have ended and are answered for otherwise:
-by a run registered from the database, or by their master file, once it
-can be read (it is written after the run ends, and cannot be opened
-until it is whole). Returns the paths dropped.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.database_run">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">database_run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/master_file.html#database_run"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.database_run" title="Link to this definition">#</a></dt>
-<dd><p>The run registered under <em>path</em> (finished, else live), or None for a
-plain file.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.database_files">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">database_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#database_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.database_files" title="Link to this definition">#</a></dt>
-<dd><p>The masters registered in <em>directory</em>, live runs included, or None if
-it is not a database folder (one registered, even with no run yet, gives
-a list).</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.with_live_files">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">with_live_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">paths</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#with_live_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.with_live_files" title="Link to this definition">#</a></dt>
-<dd><p><em>paths</em> (a folder’s masters) with the live runs of <em>directory</em> that
-are not among them yet, in name order.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.open_master">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">open_master</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/polartools/master_file.html#open_master"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.open_master" title="Link to this definition">#</a></dt>
-<dd><p>An open, read-only h5py file of the master at <em>path</em>: the file, or
-for a run of the database, its master built in memory.</p>
-</dd></dl>
-
 <dl class="py data">
 <dt class="sig sig-object py" id="polartools.master_file.STREAMS_PATH">
 <span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">STREAMS_PATH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'entry/instrument/bluesky/streams'</span></span><a class="headerlink" href="#polartools.master_file.STREAMS_PATH" title="Link to this definition">#</a></dt>
@@ -1071,8 +939,6 @@ for a run of the database, its master built in memory.</p>
 <dt class="sig sig-object py" id="polartools.master_file.list_hdf_files">
 <span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">list_hdf_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#list_hdf_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.list_hdf_files" title="Link to this definition">#</a></dt>
 <dd><p>Return the HDF5 files directly inside <em>directory</em>, sorted by name.</p>
-<p>For a folder of runs registered from the database, those runs; live
-runs (see <a class="reference internal" href="#polartools.master_file.register_live_run" title="polartools.master_file.register_live_run"><code class="xref py py-func docutils literal notranslate"><span class="pre">register_live_run()</span></code></a>) are listed with either.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1189,27 +1055,6 @@ would read like a fixed position.</p>
 <dt class="sig sig-object py" id="polartools.master_file.format_scan_hkl">
 <span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">format_scan_hkl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decimals</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#format_scan_hkl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.format_scan_hkl" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">H</span> <span class="pre">1.0135</span>&#160; <span class="pre">K</span> <span class="pre">-0.4926</span> <span class="pre">±</span> <span class="pre">0.0386</span>&#160; <span class="pre">L</span> <span class="pre">7.4840</span></code> for one scan.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.blank_scan_info">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">blank_scan_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#blank_scan_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.blank_scan_info" title="Link to this definition">#</a></dt>
-<dd><p>What <a class="reference internal" href="#polartools.master_file.read_scan_info" title="polartools.master_file.read_scan_info"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a> gives before anything is read.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.fill_scan_info_metadata">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">fill_scan_info_metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#fill_scan_info_metadata"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.fill_scan_info_metadata" title="Link to this definition">#</a></dt>
-<dd><p>Fill <em>info</em> from a scan’s run-start metadata.</p>
-<p><code class="docutils literal notranslate"><span class="pre">text(key)</span></code> gives a metadata value as the master holds it: plain text,
-or YAML for a list or dict. Shared by a master file and a run of the
-database (<a class="reference internal" href="../db_scans/index.html#module-polartools.db_scans" title="polartools.db_scans"><code class="xref py py-mod docutils literal notranslate"><span class="pre">polartools.db_scans</span></code></a>), so both are read alike.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="polartools.master_file.dwell_time">
-<span class="sig-prename descclassname"><span class="pre">polartools.master_file.</span></span><span class="sig-name descname"><span class="pre">dwell_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seconds</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../../../_modules/polartools/master_file.html#dwell_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#polartools.master_file.dwell_time" title="Link to this definition">#</a></dt>
-<dd><p>The dwell per point from a scaler clock’s readings (see <code class="docutils literal notranslate"><span class="pre">_dwell</span></code>).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1644,16 +1489,6 @@ Only wanted for the scan point count, so a miss costs nothing but the
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.register_database_runs"><code class="docutils literal notranslate"><span class="pre">register_database_runs()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.forget_database_runs"><code class="docutils literal notranslate"><span class="pre">forget_database_runs()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.register_live_run"><code class="docutils literal notranslate"><span class="pre">register_live_run()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.forget_live_runs"><code class="docutils literal notranslate"><span class="pre">forget_live_runs()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.live_runs"><code class="docutils literal notranslate"><span class="pre">live_runs()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.prune_live_runs"><code class="docutils literal notranslate"><span class="pre">prune_live_runs()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.database_run"><code class="docutils literal notranslate"><span class="pre">database_run()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.database_files"><code class="docutils literal notranslate"><span class="pre">database_files()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.with_live_files"><code class="docutils literal notranslate"><span class="pre">with_live_files()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.open_master"><code class="docutils literal notranslate"><span class="pre">open_master()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.STREAMS_PATH"><code class="docutils literal notranslate"><span class="pre">STREAMS_PATH</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.PRIMARY_STREAM"><code class="docutils literal notranslate"><span class="pre">PRIMARY_STREAM</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.PRIMARY_PATH"><code class="docutils literal notranslate"><span class="pre">PRIMARY_PATH</span></code></a></li>
@@ -1689,9 +1524,6 @@ Only wanted for the scan point count, so a miss costs nothing but the
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.HUBER_HKL_FIELDS"><code class="docutils literal notranslate"><span class="pre">HUBER_HKL_FIELDS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.scan_hkl"><code class="docutils literal notranslate"><span class="pre">scan_hkl()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.format_scan_hkl"><code class="docutils literal notranslate"><span class="pre">format_scan_hkl()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.blank_scan_info"><code class="docutils literal notranslate"><span class="pre">blank_scan_info()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.fill_scan_info_metadata"><code class="docutils literal notranslate"><span class="pre">fill_scan_info_metadata()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.dwell_time"><code class="docutils literal notranslate"><span class="pre">dwell_time()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.read_scan_info"><code class="docutils literal notranslate"><span class="pre">read_scan_info()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.inner_axis_fields"><code class="docutils literal notranslate"><span class="pre">inner_axis_fields()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.master_file.confirms_period"><code class="docutils literal notranslate"><span class="pre">confirms_period()</span></code></a></li>

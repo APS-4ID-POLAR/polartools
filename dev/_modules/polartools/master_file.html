@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=1164e362"></script>
+    <script src="../../_static/documentation_options.js?v=66a20d06"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -54,7 +54,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post96+g1a0a14967" />
+  <meta name="docsearch:version" content="0.7.0.post95+g0b0243c8b" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -567,22 +567,6 @@
 <span class="sd">viewer (:mod:`polartools.gui.scan_viewer`). Moved out of the viewer</span>
 <span class="sd">unchanged (#135), so the reasoning in the docstrings -- and the scan numbers</span>
 <span class="sd">behind each default -- still speak of the viewer's behaviour.</span>
-
-<span class="sd">A master need not be a file. A run of the database whose master this computer</span>
-<span class="sd">cannot reach (:mod:`polartools.db_scans`) is registered under the path its</span>
-<span class="sd">master was written to, with :func:`register_database_runs`. Every function</span>
-<span class="sd">here then answers for that path from the run: :func:`read_scan_info` and the</span>
-<span class="sd">detector-file lookups from its documents alone, the rest from a master built</span>
-<span class="sd">in memory the first time it is opened (:func:`open_master`). Listing a folder</span>
-<span class="sd">of such runs (:func:`list_hdf_files`) lists the runs. Nothing else changes, so</span>
-<span class="sd">a path that is not registered is read from its file exactly as before.</span>
-
-<span class="sd">A run still going has no master file anywhere yet: the beamline writes it</span>
-<span class="sd">once the run ends. Such a run can be registered as *live*</span>
-<span class="sd">(:func:`register_live_run`), in whichever folder its master will be written</span>
-<span class="sd">to. It is listed with that folder's files and read like any database run,</span>
-<span class="sd">until a finished run from the database or the file itself can take over</span>
-<span class="sd">(:func:`prune_live_runs`).</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -593,167 +577,6 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
-
-
-<span class="c1"># -- Runs of the database standing in for files ---------------------------</span>
-
-<span class="c1"># str(master path) -&gt; the run (polartools.db_scans.DatabaseRun), and</span>
-<span class="c1"># str(folder) -&gt; the paths registered in it, in name order.</span>
-<span class="n">_DATABASE_RUNS</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="n">_DATABASE_FOLDERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="c1"># str(master path) -&gt; a run still going (see register_live_run).</span>
-<span class="n">_LIVE_RUNS</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
-
-
-<div class="viewcode-block" id="register_database_runs">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.register_database_runs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">register_database_runs</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">runs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Answer for each of *runs* under its master's path, in *folder*.</span>
-
-<span class="sd">    A run is anything with a ``path`` (where its master was written),</span>
-<span class="sd">    ``open()`` (an open, read-only h5py file of its master),</span>
-<span class="sd">    ``scan_info()`` (what :func:`read_scan_info` gives for it) and</span>
-<span class="sd">    ``metadata_text(key)`` (a run-start value as the master's metadata</span>
-<span class="sd">    holds it). Adds to what *folder* has registered already.</span>
-<span class="sd">    """</span>
-    <span class="n">folder</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
-    <span class="n">listed</span> <span class="o">=</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">):</span> <span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_DATABASE_FOLDERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="p">[])}</span>
-    <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">runs</span><span class="p">:</span>
-        <span class="n">_DATABASE_RUNS</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">path</span><span class="p">)]</span> <span class="o">=</span> <span class="n">run</span>
-        <span class="n">listed</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">path</span><span class="p">)]</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">_DATABASE_FOLDERS</span><span class="p">[</span><span class="n">folder</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">listed</span><span class="o">.</span><span class="n">values</span><span class="p">())</span></div>
-
-
-
-<div class="viewcode-block" id="forget_database_runs">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.forget_database_runs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">forget_database_runs</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Drop the runs registered in *folder*, or all of them."""</span>
-    <span class="n">folders</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">)]</span> <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">_DATABASE_FOLDERS</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">folders</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">_DATABASE_FOLDERS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[]):</span>
-            <span class="n">_DATABASE_RUNS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span></div>
-
-
-
-<div class="viewcode-block" id="register_live_run">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.register_live_run">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">register_live_run</span><span class="p">(</span><span class="n">run</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Answer for *run*, a run still going, under its master's path.</span>
-
-<span class="sd">    Listed by :func:`list_hdf_files` with the files of the folder that path</span>
-<span class="sd">    is in, and read as a database run is (see :func:`register_database_runs`</span>
-<span class="sd">    for what a run must have). A finished run registered from the database</span>
-<span class="sd">    under the same path answers instead.</span>
-<span class="sd">    """</span>
-    <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">path</span><span class="p">)]</span> <span class="o">=</span> <span class="n">run</span></div>
-
-
-
-<div class="viewcode-block" id="forget_live_runs">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.forget_live_runs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">forget_live_runs</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Drop the live runs of *folder*, or all of them."""</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">_LIVE_RUNS</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
-            <span class="k">del</span> <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span></div>
-
-
-
-<div class="viewcode-block" id="live_runs">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.live_runs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">live_runs</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The live runs registered in *folder*, or all of them."""</span>
-    <span class="k">return</span> <span class="p">[</span>
-        <span class="n">run</span>
-        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">folder</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
-    <span class="p">]</span></div>
-
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_readable_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">STREAMS_PATH</span> <span class="ow">in</span> <span class="n">f</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">False</span>
-
-
-<div class="viewcode-block" id="prune_live_runs">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.prune_live_runs">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">prune_live_runs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Drop the live runs that have ended and are answered for otherwise:</span>
-<span class="sd">    by a run registered from the database, or by their master file, once it</span>
-<span class="sd">    can be read (it is written after the run ends, and cannot be opened</span>
-<span class="sd">    until it is whole). Returns the paths dropped."""</span>
-    <span class="n">dropped</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">run</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
-        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="s2">"running"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-            <span class="k">continue</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_DATABASE_RUNS</span> <span class="ow">or</span> <span class="n">_readable_master</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
-            <span class="k">del</span> <span class="n">_LIVE_RUNS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-            <span class="n">dropped</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">dropped</span></div>
-
-
-
-<div class="viewcode-block" id="database_run">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.database_run">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">database_run</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The run registered under *path* (finished, else live), or None for a</span>
-<span class="sd">    plain file."""</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_DATABASE_RUNS</span> <span class="ow">or</span> <span class="n">_LIVE_RUNS</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">_DATABASE_RUNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_LIVE_RUNS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span></div>
-
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_live_paths</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-    <span class="k">return</span> <span class="p">[</span>
-        <span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_LIVE_RUNS</span>
-        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
-    <span class="p">]</span>
-
-
-<div class="viewcode-block" id="database_files">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.database_files">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">database_files</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The masters registered in *directory*, live runs included, or None if</span>
-<span class="sd">    it is not a database folder (one registered, even with no run yet, gives</span>
-<span class="sd">    a list)."""</span>
-    <span class="n">found</span> <span class="o">=</span> <span class="n">_DATABASE_FOLDERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">))</span>
-    <span class="k">if</span> <span class="n">found</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">None</span>
-    <span class="k">return</span> <span class="n">with_live_files</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span></div>
-
-
-
-<div class="viewcode-block" id="with_live_files">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.with_live_files">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">with_live_files</span><span class="p">(</span><span class="n">directory</span><span class="p">,</span> <span class="n">paths</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""*paths* (a folder's masters) with the live runs of *directory* that</span>
-<span class="sd">    are not among them yet, in name order."""</span>
-    <span class="n">live</span> <span class="o">=</span> <span class="n">_live_paths</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="k">if</span> <span class="n">_LIVE_RUNS</span> <span class="k">else</span> <span class="p">[]</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">live</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
-    <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">}</span>
-    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">live</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">])</span></div>
-
-
-
-<div class="viewcode-block" id="open_master">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.open_master">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""An open, read-only h5py file of the master at *path*: the file, or</span>
-<span class="sd">    for a run of the database, its master built in memory."""</span>
-    <span class="n">run</span> <span class="o">=</span> <span class="n">database_run</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">run</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">run</span><span class="o">.</span><span class="n">open</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span></div>
-
 
 
 <span class="n">STREAMS_PATH</span> <span class="o">=</span> <span class="s2">"entry/instrument/bluesky/streams"</span>
@@ -847,21 +670,11 @@
 <div class="viewcode-block" id="list_hdf_files">
 <a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.list_hdf_files">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">list_hdf_files</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the HDF5 files directly inside *directory*, sorted by name.</span>
-
-<span class="sd">    For a folder of runs registered from the database, those runs; live</span>
-<span class="sd">    runs (see :func:`register_live_run`) are listed with either.</span>
-<span class="sd">    """</span>
-    <span class="n">registered</span> <span class="o">=</span> <span class="n">database_files</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">registered</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">registered</span>
-    <span class="k">return</span> <span class="n">with_live_files</span><span class="p">(</span>
-        <span class="n">directory</span><span class="p">,</span>
-        <span class="nb">sorted</span><span class="p">(</span>
-            <span class="n">p</span>
-            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">HDF_SUFFIXES</span>
-        <span class="p">),</span>
+<span class="w">    </span><span class="sd">"""Return the HDF5 files directly inside *directory*, sorted by name."""</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="n">p</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">directory</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">HDF_SUFFIXES</span>
     <span class="p">)</span></div>
 
 
@@ -880,7 +693,7 @@
 <span class="sd">    (:data:`NON_PLOT_STREAMS`). A dichro scan adds :data:`DICHRO_STREAM`.</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">STREAMS_PATH</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="p">[]</span>
@@ -910,7 +723,7 @@
 <span class="sd">    is also the order ``default_x_field`` treats as "last".</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">STREAMS_PATH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">stream</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="p">[]</span>
@@ -1332,12 +1145,26 @@
     <span class="k">return</span> <span class="n">_stream_rows</span><span class="p">(</span><span class="n">primary</span><span class="p">)</span> <span class="k">if</span> <span class="n">primary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
 
 
-<div class="viewcode-block" id="blank_scan_info">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.blank_scan_info">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">blank_scan_info</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What :func:`read_scan_info` gives before anything is read."""</span>
-    <span class="k">return</span> <span class="p">{</span>
-        <span class="s2">"file"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+<div class="viewcode-block" id="read_scan_info">
+<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.read_scan_info">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_scan_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What the scan was: plan, points, motors and the range they covered.</span>
+
+<span class="sd">    The motor names come from the ``motors`` metadata, and each one's actual</span>
+<span class="sd">    travel is read back from its own field in the primary stream -- the</span>
+<span class="sd">    requested range in ``plan_args`` is not necessarily what the motor did.</span>
+<span class="sd">    """</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">stat</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_mtime</span><span class="p">,</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_size</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_SCAN_INFO_CACHE</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_SCAN_INFO_CACHE</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"file"</span><span class="p">:</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
         <span class="s2">"is_scan"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"plan"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
         <span class="s2">"points"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
@@ -1362,84 +1189,39 @@
         <span class="s2">"uid"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
         <span class="c1"># How many of "points" the file holds -- see _recorded_points.</span>
         <span class="s2">"recorded"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">}</span></div>
-
-
-
-<div class="viewcode-block" id="fill_scan_info_metadata">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.fill_scan_info_metadata">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">fill_scan_info_metadata</span><span class="p">(</span><span class="n">info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Fill *info* from a scan's run-start metadata.</span>
-
-<span class="sd">    ``text(key)`` gives a metadata value as the master holds it: plain text,</span>
-<span class="sd">    or YAML for a list or dict. Shared by a master file and a run of the</span>
-<span class="sd">    database (:mod:`polartools.db_scans`), so both are read alike.</span>
-<span class="sd">    """</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"is_scan"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"plan"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">"plan_name"</span><span class="p">)</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"points"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">"num_points"</span><span class="p">)</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"motors"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"motors"</span><span class="p">))</span>
-    <span class="c1"># grid_scan records the raster size here; a 1-D plan has none.</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"shape"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"shape"</span><span class="p">))</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span>
-    <span class="p">]</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"detectors"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"detectors"</span><span class="p">))</span>
-    <span class="n">hints</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">"hints"</span><span class="p">)</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"hints"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">"dimensions"</span><span class="p">:</span> <span class="n">_hint_dimensions</span><span class="p">(</span><span class="n">hints</span><span class="p">),</span>
-        <span class="s2">"detectors"</span><span class="p">:</span> <span class="n">_yaml_block_items</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"detectors"</span><span class="p">),</span>
-        <span class="c1"># Read because the file says it, but nothing ticks Norm</span>
-        <span class="c1"># from it -- see :func:`default_monitor_field`.</span>
-        <span class="s2">"monitor"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"monitor"</span><span class="p">),</span>
-        <span class="c1"># ``grid_scan`` and its relatives declare their raster</span>
-        <span class="c1"># here; ``list_grid_scan``, which the magneto-chiral</span>
-        <span class="c1"># macros use, does not -- see :func:`is_mesh_scan`.</span>
-        <span class="s2">"gridding"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"gridding"</span><span class="p">),</span>
-        <span class="c1"># ``lockin``, ``dichro`` or ``fixed``. Only the first is</span>
-        <span class="c1"># acted on -- see :func:`reduce_mode`.</span>
-        <span class="s2">"polarization"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"polarization"</span><span class="p">),</span>
     <span class="p">}</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"plan_args"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">"plan_args"</span><span class="p">)</span>
-    <span class="n">info</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span><span class="p">(</span><span class="s2">"run_start_uid"</span><span class="p">)</span></div>
-
-
-
-<div class="viewcode-block" id="dwell_time">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.dwell_time">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">dwell_time</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The dwell per point from a scaler clock's readings (see ``_dwell``)."""</span>
-    <span class="k">return</span> <span class="n">_dwell</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">seconds</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span></div>
-
-
-
-<div class="viewcode-block" id="read_scan_info">
-<a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.read_scan_info">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">read_scan_info</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What the scan was: plan, points, motors and the range they covered.</span>
-
-<span class="sd">    The motor names come from the ``motors`` metadata, and each one's actual</span>
-<span class="sd">    travel is read back from its own field in the primary stream -- the</span>
-<span class="sd">    requested range in ``plan_args`` is not necessarily what the motor did.</span>
-<span class="sd">    """</span>
-    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">run</span> <span class="o">=</span> <span class="n">database_run</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">run</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># From the run's documents: the listing builds nothing.</span>
-        <span class="k">return</span> <span class="n">run</span><span class="o">.</span><span class="n">scan_info</span><span class="p">()</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">stat</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
-        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_mtime</span><span class="p">,</span> <span class="n">stat</span><span class="o">.</span><span class="n">st_size</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
-        <span class="n">key</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">if</span> <span class="n">key</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_SCAN_INFO_CACHE</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">_SCAN_INFO_CACHE</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-
-    <span class="n">info</span> <span class="o">=</span> <span class="n">blank_scan_info</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">meta</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">METADATA_PATH</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">meta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">fill_scan_info_metadata</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">key</span><span class="p">:</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="n">key</span><span class="p">))</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"is_scan"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"plan"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"plan_name"</span><span class="p">)</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"points"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"num_points"</span><span class="p">)</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"motors"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"motors"</span><span class="p">))</span>
+                <span class="c1"># grid_scan records the raster size here; a 1-D plan has none.</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"shape"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"shape"</span><span class="p">))</span>
+                    <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span>
+                <span class="p">]</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"detectors"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_yaml_items</span><span class="p">(</span><span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"detectors"</span><span class="p">))</span>
+                <span class="n">hints</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"hints"</span><span class="p">)</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"hints"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">"dimensions"</span><span class="p">:</span> <span class="n">_hint_dimensions</span><span class="p">(</span><span class="n">hints</span><span class="p">),</span>
+                    <span class="s2">"detectors"</span><span class="p">:</span> <span class="n">_yaml_block_items</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"detectors"</span><span class="p">),</span>
+                    <span class="c1"># Read because the file says it, but nothing ticks Norm</span>
+                    <span class="c1"># from it -- see :func:`default_monitor_field`.</span>
+                    <span class="s2">"monitor"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"monitor"</span><span class="p">),</span>
+                    <span class="c1"># ``grid_scan`` and its relatives declare their raster</span>
+                    <span class="c1"># here; ``list_grid_scan``, which the magneto-chiral</span>
+                    <span class="c1"># macros use, does not -- see :func:`is_mesh_scan`.</span>
+                    <span class="s2">"gridding"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"gridding"</span><span class="p">),</span>
+                    <span class="c1"># ``lockin``, ``dichro`` or ``fixed``. Only the first is</span>
+                    <span class="c1"># acted on -- see :func:`reduce_mode`.</span>
+                    <span class="s2">"polarization"</span><span class="p">:</span> <span class="n">_yaml_scalar</span><span class="p">(</span><span class="n">hints</span><span class="p">,</span> <span class="s2">"polarization"</span><span class="p">),</span>
+                <span class="p">}</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"plan_args"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"plan_args"</span><span class="p">)</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"uid"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_meta_text</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"run_start_uid"</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"is_scan"</span><span class="p">]:</span>
                 <span class="n">info</span><span class="p">[</span><span class="s2">"recorded"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_recorded_points</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
@@ -1804,7 +1586,7 @@
 <span class="sd">    have no number to plot, and casting them raised.</span>
 <span class="sd">    """</span>
     <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">STREAMS_PATH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">stream</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">out</span>
@@ -1878,7 +1660,7 @@
 <span class="sd">    for an array-valued one (see :func:`_scalarize`).</span>
 <span class="sd">    """</span>
     <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">object</span><span class="p">,</span> <span class="nb">object</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">BASELINE_PATH</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">out</span>
@@ -1995,7 +1777,7 @@
 <span class="sd">    other text as text. A file without the metadata group gives ``{}``.</span>
 <span class="sd">    """</span>
     <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">METADATA_PATH</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">out</span>
@@ -2091,7 +1873,7 @@
         <span class="k">return</span> <span class="n">_STREAM_STATS_CACHE</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
     <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">with</span> <span class="n">open_master</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">group</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">STREAMS_PATH</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">stream</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="k">if</span> <span class="n">group</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">():</span>
                 <span class="n">item</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
@@ -2206,14 +1988,6 @@
 <span class="sd">    a beamline mount, so a second open per master is worth avoiding.</span>
 <span class="sd">    """</span>
     <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">run</span> <span class="o">=</span> <span class="n">database_run</span><span class="p">(</span><span class="n">master</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">run</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># From the run's documents, without building its master.</span>
-        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">RECORDED_IMAGE_SOURCES</span><span class="p">:</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">_block_value</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">metadata_text</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">key</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
-                <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">found</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">RECORDED_IMAGE_SOURCES</span><span class="p">:</span>
@@ -2251,10 +2025,6 @@
 <span class="sd">    What comes back is a *claim*, not a path that exists: see</span>
 <span class="sd">    :func:`spectrum_path_for_master` for how far it can be trusted.</span>
 <span class="sd">    """</span>
-    <span class="n">run</span> <span class="o">=</span> <span class="n">database_run</span><span class="p">(</span><span class="n">master</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">run</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">metadata_text</span><span class="p">(</span><span class="n">DETECTORS_FILE_PATH</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
-        <span class="k">return</span> <span class="n">_block_value</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">detector</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">master</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">item</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">DETECTORS_FILE_PATH</span><span class="p">)</span>
@@ -2337,8 +2107,6 @@
 <a class="viewcode-back" href="../../api/polartools/master_file/index.html#polartools.master_file.is_image_file">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">is_image_file</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Whether *path* is itself an image file (i.e. it holds an image stack)."""</span>
-    <span class="k">if</span> <span class="n">database_run</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">False</span>  <span class="c1"># a master of the database, never an image file</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">IMAGE_DATA_PATH</span><span class="p">),</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Dataset</span><span class="p">)</span>

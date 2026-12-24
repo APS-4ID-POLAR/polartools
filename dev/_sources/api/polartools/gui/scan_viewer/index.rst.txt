@@ -25,17 +25,6 @@ polartools.gui.scan_viewer
    2714-scan directory is the difference between 0.05 s and 82 s; and an Auto
    refresh button that adds scans to the listing as they land.
 
-   With Auto refresh on, the browser also follows the measurement. If the
-   newest scan is the one selected, a scan that arrives is selected in its
-   place and plotted. And a scan still running is shown live where the
-   database can be reached: its master file is only written once the run
-   ends, so until then the run is read from the database every
-   :data:`LIVE_INTERVAL_MS` (:class:`~polartools.gui.experiment_dialog.LiveScan`),
-   listed under the name its file will have, and replotted as points arrive
-   while it is selected. Once the run has ended and its file can be read (or,
-   for an experiment read from the database, its finished run is), that takes
-   over under the same name.
-
    Listing a scan whose file is still being written is the one place this
    edition deliberately shows something the plain browser does not: that file
    is there, so it gets a row with its scan number and blank cells, rather than
@@ -70,7 +59,6 @@ Attributes
    polartools.gui.scan_viewer.PREFETCH_PROBE
    polartools.gui.scan_viewer.PREFETCH_IDLE_S
    polartools.gui.scan_viewer.REFRESH_INTERVAL_MS
-   polartools.gui.scan_viewer.LIVE_INTERVAL_MS
    polartools.gui.scan_viewer.HEADER_BOLD_STYLE
 
 
@@ -124,10 +112,6 @@ Module Contents
 
 .. py:data:: REFRESH_INTERVAL_MS
    :value: 5000
-
-
-.. py:data:: LIVE_INTERVAL_MS
-   :value: 2000
 
 
 .. py:data:: HEADER_BOLD_STYLE

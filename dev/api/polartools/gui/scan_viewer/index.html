@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=1164e362"></script>
+    <script src="../../../../_static/documentation_options.js?v=66a20d06"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0.post96+g1a0a14967" />
+  <meta name="docsearch:version" content="0.7.0.post95+g0b0243c8b" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -520,11 +520,9 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../absorption/index.html">polartools.absorption</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../area_detector_handlers/index.html">polartools.area_detector_handlers</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../db_scans/index.html">polartools.db_scans</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../dichro_maps/index.html">polartools.dichro_maps</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../diffraction/index.html">polartools.diffraction</a></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">polartools.gui</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="../experiment_dialog/index.html">polartools.gui.experiment_dialog</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../flyscan_dichro/index.html">polartools.gui.flyscan_dichro</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../image_viewer/index.html">polartools.gui.image_viewer</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">polartools.gui.scan_viewer</a></li>
@@ -626,16 +624,6 @@ Baseline window that jumps to a field by part of its name; a directory listing t
 appears at once instead of after every file has been read, which on a
 2714-scan directory is the difference between 0.05 s and 82 s; and an Auto
 refresh button that adds scans to the listing as they land.</p>
-<p>With Auto refresh on, the browser also follows the measurement. If the
-newest scan is the one selected, a scan that arrives is selected in its
-place and plotted. And a scan still running is shown live where the
-database can be reached: its master file is only written once the run
-ends, so until then the run is read from the database every
-<a class="reference internal" href="#polartools.gui.scan_viewer.LIVE_INTERVAL_MS" title="polartools.gui.scan_viewer.LIVE_INTERVAL_MS"><code class="xref py py-data docutils literal notranslate"><span class="pre">LIVE_INTERVAL_MS</span></code></a> (<a class="reference internal" href="../experiment_dialog/index.html#polartools.gui.experiment_dialog.LiveScan" title="polartools.gui.experiment_dialog.LiveScan"><code class="xref py py-class docutils literal notranslate"><span class="pre">LiveScan</span></code></a>),
-listed under the name its file will have, and replotted as points arrive
-while it is selected. Once the run has ended and its file can be read (or,
-for an experiment read from the database, its finished run is), that takes
-over under the same name.</p>
 <p>Listing a scan whose file is still being written is the one place this
 edition deliberately shows something the plain browser does not: that file
 is there, so it gets a row with its scan number and blank cells, rather than
@@ -681,10 +669,7 @@ way:</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS" title="polartools.gui.scan_viewer.REFRESH_INTERVAL_MS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REFRESH_INTERVAL_MS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.LIVE_INTERVAL_MS" title="polartools.gui.scan_viewer.LIVE_INTERVAL_MS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LIVE_INTERVAL_MS</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE" title="polartools.gui.scan_viewer.HEADER_BOLD_STYLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HEADER_BOLD_STYLE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE" title="polartools.gui.scan_viewer.HEADER_BOLD_STYLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HEADER_BOLD_STYLE</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -761,11 +746,6 @@ way:</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="polartools.gui.scan_viewer.REFRESH_INTERVAL_MS">
 <span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">REFRESH_INTERVAL_MS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5000</span></span><a class="headerlink" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="polartools.gui.scan_viewer.LIVE_INTERVAL_MS">
-<span class="sig-prename descclassname"><span class="pre">polartools.gui.scan_viewer.</span></span><span class="sig-name descname"><span class="pre">LIVE_INTERVAL_MS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2000</span></span><a class="headerlink" href="#polartools.gui.scan_viewer.LIVE_INTERVAL_MS" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py data">
@@ -878,7 +858,6 @@ method that can carry it.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.PREFETCH_PROBE"><code class="docutils literal notranslate"><span class="pre">PREFETCH_PROBE</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.PREFETCH_IDLE_S"><code class="docutils literal notranslate"><span class="pre">PREFETCH_IDLE_S</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.REFRESH_INTERVAL_MS"><code class="docutils literal notranslate"><span class="pre">REFRESH_INTERVAL_MS</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.LIVE_INTERVAL_MS"><code class="docutils literal notranslate"><span class="pre">LIVE_INTERVAL_MS</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.HEADER_BOLD_STYLE"><code class="docutils literal notranslate"><span class="pre">HEADER_BOLD_STYLE</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.apply_header_bold"><code class="docutils literal notranslate"><span class="pre">apply_header_bold()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#polartools.gui.scan_viewer.SgHdfViewer"><code class="docutils literal notranslate"><span class="pre">SgHdfViewer</span></code></a><ul class="nav section-nav flex-column">

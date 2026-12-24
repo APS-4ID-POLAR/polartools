@@ -36,7 +36,6 @@ Submodules
 
    /api/polartools/absorption/index
    /api/polartools/area_detector_handlers/index
-   /api/polartools/db_scans/index
    /api/polartools/dichro_maps/index
    /api/polartools/diffraction/index
    /api/polartools/gui/index

@@ -18,22 +18,6 @@ polartools.master_file
    unchanged (#135), so the reasoning in the docstrings -- and the scan numbers
    behind each default -- still speak of the viewer's behaviour.
 
-   A master need not be a file. A run of the database whose master this computer
-   cannot reach (:mod:`polartools.db_scans`) is registered under the path its
-   master was written to, with :func:`register_database_runs`. Every function
-   here then answers for that path from the run: :func:`read_scan_info` and the
-   detector-file lookups from its documents alone, the rest from a master built
-   in memory the first time it is opened (:func:`open_master`). Listing a folder
-   of such runs (:func:`list_hdf_files`) lists the runs. Nothing else changes, so
-   a path that is not registered is read from its file exactly as before.
-
-   A run still going has no master file anywhere yet: the beamline writes it
-   once the run ends. Such a run can be registered as *live*
-   (:func:`register_live_run`), in whichever folder its master will be written
-   to. It is listed with that folder's files and read like any database run,
-   until a finished run from the database or the file itself can take over
-   (:func:`prune_live_runs`).
-
    ..
        !! processed by numpydoc !!
 
@@ -79,16 +63,6 @@ Functions
 
 .. autoapisummary::
 
-   polartools.master_file.register_database_runs
-   polartools.master_file.forget_database_runs
-   polartools.master_file.register_live_run
-   polartools.master_file.forget_live_runs
-   polartools.master_file.live_runs
-   polartools.master_file.prune_live_runs
-   polartools.master_file.database_run
-   polartools.master_file.database_files
-   polartools.master_file.with_live_files
-   polartools.master_file.open_master
    polartools.master_file.list_hdf_files
    polartools.master_file.scan_streams
    polartools.master_file.stream_fields
@@ -102,9 +76,6 @@ Functions
    polartools.master_file.scan_tags
    polartools.master_file.scan_hkl
    polartools.master_file.format_scan_hkl
-   polartools.master_file.blank_scan_info
-   polartools.master_file.fill_scan_info_metadata
-   polartools.master_file.dwell_time
    polartools.master_file.read_scan_info
    polartools.master_file.inner_axis_fields
    polartools.master_file.confirms_period
@@ -133,253 +104,6 @@ Functions
 
 Module Contents
 ---------------
-
-.. py:function:: register_database_runs(folder, runs) -> None
-
-   
-   Answer for each of *runs* under its master's path, in *folder*.
-
-   A run is anything with a ``path`` (where its master was written),
-   ``open()`` (an open, read-only h5py file of its master),
-   ``scan_info()`` (what :func:`read_scan_info` gives for it) and
-   ``metadata_text(key)`` (a run-start value as the master's metadata
-   holds it). Adds to what *folder* has registered already.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: forget_database_runs(folder=None) -> None
-
-   
-   Drop the runs registered in *folder*, or all of them.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: register_live_run(run) -> None
-
-   
-   Answer for *run*, a run still going, under its master's path.
-
-   Listed by :func:`list_hdf_files` with the files of the folder that path
-   is in, and read as a database run is (see :func:`register_database_runs`
-   for what a run must have). A finished run registered from the database
-   under the same path answers instead.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: forget_live_runs(folder=None) -> None
-
-   
-   Drop the live runs of *folder*, or all of them.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: live_runs(folder=None) -> list
-
-   
-   The live runs registered in *folder*, or all of them.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: prune_live_runs() -> list[pathlib.Path]
-
-   
-   Drop the live runs that have ended and are answered for otherwise:
-   by a run registered from the database, or by their master file, once it
-   can be read (it is written after the run ends, and cannot be opened
-   until it is whole). Returns the paths dropped.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: database_run(path)
-
-   
-   The run registered under *path* (finished, else live), or None for a
-   plain file.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: database_files(directory) -> list[pathlib.Path] | None
-
-   
-   The masters registered in *directory*, live runs included, or None if
-   it is not a database folder (one registered, even with no run yet, gives
-   a list).
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: with_live_files(directory, paths) -> list[pathlib.Path]
-
-   
-   *paths* (a folder's masters) with the live runs of *directory* that
-   are not among them yet, in name order.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: open_master(path)
-
-   
-   An open, read-only h5py file of the master at *path*: the file, or
-   for a run of the database, its master built in memory.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
 
 .. py:data:: STREAMS_PATH
    :value: 'entry/instrument/bluesky/streams'
@@ -462,8 +186,6 @@ Module Contents
    
    Return the HDF5 files directly inside *directory*, sorted by name.
 
-   For a folder of runs registered from the database, those runs; live
-   runs (see :func:`register_live_run`) are listed with either.
 
 
 
@@ -782,78 +504,6 @@ Module Contents
 
    
    ``H 1.0135  K -0.4926 ± 0.0386  L 7.4840`` for one scan.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: blank_scan_info(name: str) -> dict
-
-   
-   What :func:`read_scan_info` gives before anything is read.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: fill_scan_info_metadata(info: dict, text) -> None
-
-   
-   Fill *info* from a scan's run-start metadata.
-
-   ``text(key)`` gives a metadata value as the master holds it: plain text,
-   or YAML for a list or dict. Shared by a master file and a run of the
-   database (:mod:`polartools.db_scans`), so both are read alike.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   ..
-       !! processed by numpydoc !!
-
-.. py:function:: dwell_time(seconds) -> float | None
-
-   
-   The dwell per point from a scaler clock's readings (see ``_dwell``).
 
 
 

@@ -101,14 +101,7 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   early how many were recorded: `13/89`, or `16/101x101` for a grid.
 - **Auto refresh** adds scans to the listing as they land, so the browser can
   be left open during a run. A scan whose file is still being written gets a
-  row with blank cells rather than being dropped. While the newest scan is
-  the one selected, each new scan is selected and plotted as it arrives.
-  Where the beamline database can be reached, a scan that is still running
-  is shown live: its file is only written once it ends, so until then it is
-  read from the database every 2 s, listed under the name its file will
-  have, and replotted as points come in. Once the file is written, it takes
-  over. Where the database cannot be reached, Auto refresh says so once
-  and works from the files alone.
+  row with blank cells rather than being dropped.
 - **Baseline… / Metadata…** — open windows for one selected file at a time.
   Baseline shows each baseline field before and after the scan. Metadata
   shows the run-start metadata in `entry/instrument/bluesky/metadata` (plan,
@@ -116,35 +109,6 @@ Select one scan, or ctrl/shift-click several, and they are overlaid:
   list values as YAML text, and this window opens them back up as trees, with
   numpy arrays decoded. A filter box finds a key or value anywhere in the
   tree.
-
-### Opening an experiment from the database
-
-**Open from Database…** lists the experiments in the beamline's database and
-opens the one you pick. The database is chosen from the MongoDB databroker
-catalogs on this computer; the one you used last comes first, otherwise
-`4id_polar`. The list can be limited to runs from the past month, three
-months or year, and filtered by experiment, folder or sample. Its last column
-says how each experiment will be read:
-
-- **files** — this computer sees the experiment's folder, so it opens
-  exactly as **Open Directory…** would. Reading the files is the fast path.
-- **database** — the folder is out of reach (`/gdata` is not mounted
-  everywhere), so the scans are read from the database, as pydiffit reads
-  them. The list comes from the runs' documents (a few seconds for an
-  experiment of 470 scans), and a scan's master file is built in memory when
-  you select it (about 0.2 s). Nothing is written to disk. The PAD and Vortex
-  files are looked for where the run recorded them, so **Img** and **Spc**
-  work wherever those files are reachable.
-
-An experiment read from the database stays in step with it: **Refresh**,
-**Auto refresh** and reopening it (also after a restart) add new scans. With
-**Auto refresh** on, a scan that is still running is shown live as well.
-Exports go to
-`~/scan-viewer-exports/<experiment>/<folder>`.
-
-From Python, the same experiments are listed by
-`polartools.load_data.list_experiments` and opened as a catalog by
-`load_experiment`.
 
 :::{note}
 Read the module docstrings for the full behaviour — they are long and they
