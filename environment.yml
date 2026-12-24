@@ -16,6 +16,5 @@ dependencies:
   # PyQt6 wheel does not, and Qt >=6.5 cannot load the xcb platform plugin
   # without it.
   - pyqt6
-  - suitcase-utils=0.5.3  # pinned to match older databroker-pack output
   - pip:
       - -e .[dev,docs]
